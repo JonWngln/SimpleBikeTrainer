@@ -1,15 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { flatRoadPower, steadyStateFlatSpeed, type PhysicsConfig } from './speedModel';
+import { testPhysics } from '../../../test/testPhysics';
+import { flatRoadPower, requiredPower, RoadSpeedModel, steadyStateFlatSpeed, type PhysicsConfig, type SpeedInput } from './speedModel';
 
-const config: PhysicsConfig = {
-  riderMassKg: 75,
-  bikeMassKg: 8,
-  cdaM2: 0.32,
-  crr: 0.004,
-  airDensityKgM3: 1.225,
-  gravityMS2: 9.81,
-  drivetrainEfficiency: 0.975,
-};
+const config: PhysicsConfig = testPhysics;
 
 describe('steadyStateFlatSpeed', () => {
   it('is 0 for no power', () => {
@@ -29,5 +22,66 @@ describe('steadyStateFlatSpeed', () => {
     expect(kmh(200)).toBeGreaterThan(31);
     expect(kmh(200)).toBeLessThan(36);
     expect(kmh(100)).toBeLessThan(kmh(200));
+  });
+});
+
+describe('requiredPower', () => {
+  const mass = 83;
+  it('matches flatRoadPower on the flat (pedal side, before drivetrain loss)', () => {
+    expect(requiredPower(10, 0, mass, config) * config.drivetrainEfficiency).toBeCloseTo(flatRoadPower(10, config), 6);
+  });
+
+  it('needs far more power uphill and goes negative on steep descents', () => {
+    expect(requiredPower(4, 8, mass, config)).toBeGreaterThan(250);
+    expect(requiredPower(10, -8, mass, config)).toBeLessThan(0);
+  });
+});
+
+describe('RoadSpeedModel', () => {
+  const settle = (model: RoadSpeedModel, input: Omit<SpeedInput, 'dtS'>, seconds = 300) => {
+    let v = 0;
+    for (let t = 0; t < seconds; t++) v = model.update({ ...input, dtS: 1 });
+    return v;
+  };
+
+  it('accelerates gradually instead of jumping to speed', () => {
+    const model = new RoadSpeedModel(config, () => 83);
+    const first = model.update({ powerW: 200, gradePct: 0, dtS: 1 });
+    expect(first).toBeGreaterThan(0);
+    expect(first).toBeLessThan(steadyStateFlatSpeed(200, config) / 2);
+  });
+
+  it('settles at the flat-road steady state', () => {
+    const model = new RoadSpeedModel(config, () => 83);
+    expect(settle(model, { powerW: 200, gradePct: 0 })).toBeCloseTo(steadyStateFlatSpeed(200, config), 2);
+  });
+
+  it('settles at the speed where required power equals pedal power on a climb', () => {
+    const model = new RoadSpeedModel(config, () => 83);
+    const v = settle(model, { powerW: 250, gradePct: 6 });
+    expect(requiredPower(v, 6, 83, config)).toBeCloseTo(250, 0);
+    expect(v * 3.6).toBeGreaterThan(10);
+    expect(v * 3.6).toBeLessThan(16);
+  });
+
+  it('rolls downhill without pedaling and stops on a climb', () => {
+    const down = new RoadSpeedModel(config, () => 83);
+    expect(settle(down, { powerW: 0, gradePct: -6 }) * 3.6).toBeGreaterThan(50);
+    const up = new RoadSpeedModel(config, () => 83);
+    settle(up, { powerW: 200, gradePct: 0 }, 60);
+    expect(settle(up, { powerW: 0, gradePct: 5 }, 60)).toBe(0);
+  });
+
+  it('is slower uphill for a heavier rider', () => {
+    const light = settle(new RoadSpeedModel(config, () => 70), { powerW: 250, gradePct: 8 });
+    const heavy = settle(new RoadSpeedModel(config, () => 100), { powerW: 250, gradePct: 8 });
+    expect(heavy).toBeLessThan(light);
+  });
+
+  it('resets to standstill', () => {
+    const model = new RoadSpeedModel(config, () => 83);
+    settle(model, { powerW: 200, gradePct: 0 }, 10);
+    model.reset();
+    expect(model.speed).toBe(0);
   });
 });

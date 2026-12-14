@@ -1,0 +1,8 @@
+{
+  "ftpW": 250,
+  "limits": {
+    "riderMassKg": [30, 200],
+    "bikeMassKg": [3, 30],
+    "ftpW": [50, 600]
+  }
+}

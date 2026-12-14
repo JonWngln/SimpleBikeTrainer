@@ -1,0 +1,3107 @@
+{
+ "format": "sbt-ble-log",
+ "version": 1,
+ "entries": [
+  {
+   "t": 1797274977450,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad8",
+   "hex": "00 00 a0 0f 01 00"
+  },
+  {
+   "t": 1797274977455,
+   "device": "DIRETO XR",
+   "dir": "tx",
+   "characteristic": "0x2ad9",
+   "hex": "00"
+  },
+  {
+   "t": 1797274977540,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad9",
+   "hex": "80 00 01"
+  },
+  {
+   "t": 1797274977542,
+   "device": "DIRETO XR",
+   "dir": "tx",
+   "characteristic": "0x2ad9",
+   "hex": "07"
+  },
+  {
+   "t": 1797274977630,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad9",
+   "hex": "80 07 01"
+  },
+  {
+   "t": 1797274977633,
+   "device": "DIRETO XR",
+   "dir": "tx",
+   "characteristic": "0x2ad9",
+   "hex": "11 00 00 00 00 28 33"
+  },
+  {
+   "t": 1797274977691,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad9",
+   "hex": "80 11 01"
+  },
+  {
+   "t": 1797274978350,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 00 00 00 00 e4 2e 00 00 00 00 00"
+  },
+  {
+   "t": 1797274979311,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 00 00 00 00 e4 2e 00 00 00 01 00"
+  },
+  {
+   "t": 1797274980302,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 00 00 00 00 e4 2e 00 00 00 02 00"
+  },
+  {
+   "t": 1797274981291,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 00 00 00 00 e4 2e 00 00 00 03 00"
+  },
+  {
+   "t": 1797274982311,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 00 00 00 00 e4 2e 00 00 00 04 00"
+  },
+  {
+   "t": 1797274983300,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 00 00 00 00 e4 2e 00 00 00 05 00"
+  },
+  {
+   "t": 1797274984291,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 00 00 00 00 e4 2e 00 00 00 06 00"
+  },
+  {
+   "t": 1797274985280,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 00 00 00 00 e4 2e 00 00 00 07 00"
+  },
+  {
+   "t": 1797274986301,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 00 00 00 00 e4 2e 00 00 00 08 00"
+  },
+  {
+   "t": 1797274987238,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 5c 14 03"
+  },
+  {
+   "t": 1797274987295,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 00 00 00 00 e4 2e 00 00 00 09 00"
+  },
+  {
+   "t": 1797274988257,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 52 dd 02 b2 02"
+  },
+  {
+   "t": 1797274988281,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 00 00 00 00 e4 2e 00 00 00 0a 00"
+  },
+  {
+   "t": 1797274989249,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 50 92 02 86 02"
+  },
+  {
+   "t": 1797274989300,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 00 00 00 00 e4 2e 00 00 00 0b 00"
+  },
+  {
+   "t": 1797274990239,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 50 76 02"
+  },
+  {
+   "t": 1797274990292,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 00 00 00 00 e4 2e 00 00 00 0c 00"
+  },
+  {
+   "t": 1797274991259,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 57 6e 02 72 02"
+  },
+  {
+   "t": 1797274991281,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 00 00 00 00 e4 2e 00 00 00 0d 00"
+  },
+  {
+   "t": 1797274992247,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 5c 79 02 79 02"
+  },
+  {
+   "t": 1797274992271,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 00 00 00 00 e4 2e 00 00 00 0e 00"
+  },
+  {
+   "t": 1797274993237,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 5e 82 02"
+  },
+  {
+   "t": 1797274993322,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 00 00 00 00 e4 2e 00 00 00 0f 00"
+  },
+  {
+   "t": 1797274994259,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 60 86 02 86 02"
+  },
+  {
+   "t": 1797274994282,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 00 00 00 00 e4 2e 00 00 00 10 00"
+  },
+  {
+   "t": 1797274995247,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 60 95 02"
+  },
+  {
+   "t": 1797274995274,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 00 00 00 00 e4 2e 00 00 00 11 00"
+  },
+  {
+   "t": 1797274996239,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 60 a5 02"
+  },
+  {
+   "t": 1797274996261,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 00 00 00 00 e4 2e 00 00 00 12 00"
+  },
+  {
+   "t": 1797274997258,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 5f a5 02 9d 02"
+  },
+  {
+   "t": 1797274997280,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 00 00 00 00 e4 2e 00 00 00 13 00"
+  },
+  {
+   "t": 1797274998247,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 5e 9d 02 8a 02"
+  },
+  {
+   "t": 1797274998269,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 00 00 00 00 e4 2e 00 00 00 14 00"
+  },
+  {
+   "t": 1797274999237,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 5d 8e 02"
+  },
+  {
+   "t": 1797274999260,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 00 00 00 00 e4 2e 00 00 00 15 00"
+  },
+  {
+   "t": 1797275000250,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 00 00 00 00 e5 2e 00 00 00 16 00"
+  },
+  {
+   "t": 1797275000259,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 5d 8e 02 8e 02"
+  },
+  {
+   "t": 1797275001247,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 5d 82 02 79 02"
+  },
+  {
+   "t": 1797275001270,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 dd 01 00 00 e8 2e 00 97 00 17 00"
+  },
+  {
+   "t": 1797275002239,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 5e 6e 02"
+  },
+  {
+   "t": 1797275002260,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 81 04 1a 00 ed 2e 00 7a 00 18 00"
+  },
+  {
+   "t": 1797275003251,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 da 05 36 00 f1 2e 00 7e 00 19 00"
+  },
+  {
+   "t": 1797275003259,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 5f 6a 02 62 02"
+  },
+  {
+   "t": 1797275004240,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 b1 06 58 00 f6 2e 00 6a 00 1a 00"
+  },
+  {
+   "t": 1797275004247,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 61 5a 02 4e 02"
+  },
+  {
+   "t": 1797275005237,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 63 4e 02 46 02"
+  },
+  {
+   "t": 1797275005260,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 3f 07 7a 00 fc 2e 00 80 00 1b 00"
+  },
+  {
+   "t": 1797275006250,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 01 08 90 00 02 2f 00 71 00 1c 00"
+  },
+  {
+   "t": 1797275006260,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 64 4a 02"
+  },
+  {
+   "t": 1797275007240,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 68 08 96 00 08 2f 00 57 00 1d 00"
+  },
+  {
+   "t": 1797275007247,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 66 46 02 46 02"
+  },
+  {
+   "t": 1797275008237,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 68 42 02 42 02"
+  },
+  {
+   "t": 1797275008260,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 9e 08 a2 00 0e 2f 00 6b 00 1e 00"
+  },
+  {
+   "t": 1797275009255,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 d9 08 a6 00 15 2f 00 50 00 1f 00"
+  },
+  {
+   "t": 1797275009257,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 69 42 02 42 02"
+  },
+  {
+   "t": 1797275010240,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 f1 08 aa 00 1b 2f 00 67 00 20 00"
+  },
+  {
+   "t": 1797275010247,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 69 37 02"
+  },
+  {
+   "t": 1797275011083,
+   "device": "DIRETO XR",
+   "dir": "tx",
+   "characteristic": "0x2ad9",
+   "hex": "05 5f 00"
+  },
+  {
+   "t": 1797275011140,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad9",
+   "hex": "80 05 01"
+  },
+  {
+   "t": 1797275011229,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 3a 09 ae 00 22 2f 00 69 00 21 00"
+  },
+  {
+   "t": 1797275011237,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6a 37 02 33 02"
+  },
+  {
+   "t": 1797275012250,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 60 09 b2 00 28 2f 00 6b 00 22 00"
+  },
+  {
+   "t": 1797275012259,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6b 33 02 26 02"
+  },
+  {
+   "t": 1797275013242,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 99 09 b4 00 2f 2f 00 63 00 23 00"
+  },
+  {
+   "t": 1797275013247,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6c 26 02 22 02"
+  },
+  {
+   "t": 1797275014229,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 a2 09 b6 00 36 2f 00 55 00 24 00"
+  },
+  {
+   "t": 1797275014237,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6e 26 02 26 02"
+  },
+  {
+   "t": 1797275015223,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 a6 09 b8 00 3d 2f 00 57 00 25 00"
+  },
+  {
+   "t": 1797275015224,
+   "device": "DIRETO XR",
+   "dir": "tx",
+   "characteristic": "0x2ad9",
+   "hex": "05 91 00"
+  },
+  {
+   "t": 1797275015258,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6f 2b 02 2f 02"
+  },
+  {
+   "t": 1797275015310,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad9",
+   "hex": "80 05 01"
+  },
+  {
+   "t": 1797275016242,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 c0 09 bc 00 44 2f 00 6d 00 26 00"
+  },
+  {
+   "t": 1797275016277,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6f 33 02 33 02"
+  },
+  {
+   "t": 1797275017233,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 c3 09 be 00 4b 2f 00 81 00 27 00"
+  },
+  {
+   "t": 1797275017267,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6f 3a 02"
+  },
+  {
+   "t": 1797275018250,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 c2 09 be 00 52 2f 00 7f 00 28 00"
+  },
+  {
+   "t": 1797275018257,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6e 3e 02 42 02"
+  },
+  {
+   "t": 1797275019210,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 a1 09 ba 00 58 2f 00 82 00 29 00"
+  },
+  {
+   "t": 1797275019247,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6d 42 02 42 02"
+  },
+  {
+   "t": 1797275020230,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 79 09 b6 00 5f 2f 00 80 00 2a 00"
+  },
+  {
+   "t": 1797275020237,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6c 46 02"
+  },
+  {
+   "t": 1797275021250,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 44 09 b4 00 65 2f 00 7f 00 2b 00"
+  },
+  {
+   "t": 1797275021257,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6b 3e 02 46 02"
+  },
+  {
+   "t": 1797275022212,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 29 09 b0 00 6c 2f 00 92 00 2c 00"
+  },
+  {
+   "t": 1797275022248,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6a 42 02 46 02"
+  },
+  {
+   "t": 1797275023200,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 2a 09 b2 00 72 2f 00 81 00 2d 00"
+  },
+  {
+   "t": 1797275023237,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6a 46 02 46 02"
+  },
+  {
+   "t": 1797275024221,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 f3 08 b0 00 79 2f 00 7e 00 2e 00"
+  },
+  {
+   "t": 1797275024260,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6a 46 02 42 02"
+  },
+  {
+   "t": 1797275025209,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 d4 08 b2 00 7f 2f 00 95 00 2f 00"
+  },
+  {
+   "t": 1797275025246,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6a 46 02"
+  },
+  {
+   "t": 1797275026202,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 ef 08 ac 00 85 2f 00 87 00 30 00"
+  },
+  {
+   "t": 1797275026239,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6a 4a 02 4e 02"
+  },
+  {
+   "t": 1797275026892,
+   "device": "DIRETO XR",
+   "dir": "tx",
+   "characteristic": "0x2ad9",
+   "hex": "05 c3 00"
+  },
+  {
+   "t": 1797275026980,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad9",
+   "hex": "80 05 01"
+  },
+  {
+   "t": 1797275027220,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 e6 08 aa 00 8c 2f 00 9b 00 31 00"
+  },
+  {
+   "t": 1797275027259,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 69 4e 02 4e 02"
+  },
+  {
+   "t": 1797275028211,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 f0 08 a8 00 92 2f 00 ab 00 32 00"
+  },
+  {
+   "t": 1797275028249,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 69 4e 02"
+  },
+  {
+   "t": 1797275029199,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 f8 08 9c 00 98 2f 00 bd 00 33 00"
+  },
+  {
+   "t": 1797275029237,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 69 52 02 4e 02"
+  },
+  {
+   "t": 1797275030222,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 f0 08 9e 00 9e 2f 00 b3 00 34 00"
+  },
+  {
+   "t": 1797275030258,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 68 4a 02 42 02"
+  },
+  {
+   "t": 1797275031213,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 bd 08 9e 00 a5 2f 00 b9 00 35 00"
+  },
+  {
+   "t": 1797275031247,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 68 46 02 3e 02"
+  },
+  {
+   "t": 1797275032203,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 c5 08 aa 00 ab 2f 00 cc 00 36 00"
+  },
+  {
+   "t": 1797275032242,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 69 3e 02 42 02"
+  },
+  {
+   "t": 1797275033190,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 ef 08 aa 00 b1 2f 00 c7 00 37 00"
+  },
+  {
+   "t": 1797275033267,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 69 42 02"
+  },
+  {
+   "t": 1797275034210,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 ed 08 ac 00 b8 2f 00 b8 00 38 00"
+  },
+  {
+   "t": 1797275034249,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6a 42 02 42 02"
+  },
+  {
+   "t": 1797275035199,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 d4 08 ac 00 be 2f 00 c2 00 39 00"
+  },
+  {
+   "t": 1797275035237,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6a 42 02 3e 02"
+  },
+  {
+   "t": 1797275036191,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 d1 08 aa 00 c4 2f 00 bf 00 3a 00"
+  },
+  {
+   "t": 1797275036258,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6a 3e 02 3e 02"
+  },
+  {
+   "t": 1797275037242,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 d9 08 a8 00 ca 2f 00 cb 00 3b 00"
+  },
+  {
+   "t": 1797275037250,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6a 3a 02"
+  },
+  {
+   "t": 1797275038229,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 ed 08 aa 00 d1 2f 00 be 00 3c 00"
+  },
+  {
+   "t": 1797275038239,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6b 37 02 37 02"
+  },
+  {
+   "t": 1797275039192,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 d9 08 aa 00 d7 2f 00 bf 00 3d 00"
+  },
+  {
+   "t": 1797275039257,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6b 33 02 33 02"
+  },
+  {
+   "t": 1797275040182,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 dd 08 aa 00 dd 2f 00 cb 00 3e 00"
+  },
+  {
+   "t": 1797275040249,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6c 2f 02 2f 02"
+  },
+  {
+   "t": 1797275040981,
+   "device": "DIRETO XR",
+   "dir": "tx",
+   "characteristic": "0x2ad9",
+   "hex": "05 f5 00"
+  },
+  {
+   "t": 1797275041022,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad9",
+   "hex": "80 05 01"
+  },
+  {
+   "t": 1797275041170,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 0b 09 ac 00 e4 2f 00 ce 00 3f 00"
+  },
+  {
+   "t": 1797275041238,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6d 33 02 33 02"
+  },
+  {
+   "t": 1797275042162,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 1d 09 ac 00 ea 2f 00 c5 00 40 00"
+  },
+  {
+   "t": 1797275042260,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6d 2f 02 33 02"
+  },
+  {
+   "t": 1797275042758,
+   "device": "DIRETO XR",
+   "dir": "tx",
+   "characteristic": "0x2ad9",
+   "hex": "05 27 01"
+  },
+  {
+   "t": 1797275042850,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad9",
+   "hex": "80 05 01"
+  },
+  {
+   "t": 1797275043183,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 ee 08 ae 00 f1 2f 00 06 01 41 00"
+  },
+  {
+   "t": 1797275043249,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6d 33 02 2f 02"
+  },
+  {
+   "t": 1797275044170,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 d7 08 ae 00 f7 2f 00 17 01 42 00"
+  },
+  {
+   "t": 1797275044237,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6d 2f 02"
+  },
+  {
+   "t": 1797275045192,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 ad 08 ac 00 fd 2f 00 16 01 43 00"
+  },
+  {
+   "t": 1797275045259,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6e 2b 02 26 02"
+  },
+  {
+   "t": 1797275046181,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 6a 08 a6 00 03 30 00 28 01 44 00"
+  },
+  {
+   "t": 1797275046248,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6e 26 02 1e 02"
+  },
+  {
+   "t": 1797275047170,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 58 08 a4 00 08 30 00 2f 01 45 00"
+  },
+  {
+   "t": 1797275047237,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6f 1a 02 1e 02"
+  },
+  {
+   "t": 1797275048190,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 6e 08 a2 00 0e 30 00 35 01 46 00"
+  },
+  {
+   "t": 1797275048289,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 70 1a 02 17 02"
+  },
+  {
+   "t": 1797275049184,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 89 08 a4 00 15 30 00 31 01 47 00"
+  },
+  {
+   "t": 1797275049279,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 71 17 02 13 02"
+  },
+  {
+   "t": 1797275050169,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 a7 08 a6 00 1b 30 00 2b 01 48 00"
+  },
+  {
+   "t": 1797275050268,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 72 13 02 13 02"
+  },
+  {
+   "t": 1797275051189,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 b2 08 a8 00 21 30 00 37 01 49 00"
+  },
+  {
+   "t": 1797275051257,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 73 0b 02 0b 02"
+  },
+  {
+   "t": 1797275052186,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 d9 08 a8 00 27 30 00 30 01 4a 00"
+  },
+  {
+   "t": 1797275052248,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 74 07 02 07 02"
+  },
+  {
+   "t": 1797275053140,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 f6 08 aa 00 2e 30 00 2a 01 4b 00"
+  },
+  {
+   "t": 1797275053237,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 75 03 02 03 02"
+  },
+  {
+   "t": 1797275053590,
+   "device": "DIRETO XR",
+   "dir": "tx",
+   "characteristic": "0x2ad9",
+   "hex": "05 f5 00"
+  },
+  {
+   "t": 1797275053681,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad9",
+   "hex": "80 05 01"
+  },
+  {
+   "t": 1797275054161,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 e6 08 ac 00 34 30 00 0b 01 4c 00"
+  },
+  {
+   "t": 1797275054239,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 76 fe 01 fe 01"
+  },
+  {
+   "t": 1797275055150,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 ef 08 ac 00 3b 30 00 18 01 4d 00"
+  },
+  {
+   "t": 1797275055250,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 77 fe 01 fb 01"
+  },
+  {
+   "t": 1797275056170,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 17 09 ac 00 41 30 00 d6 00 4e 00"
+  },
+  {
+   "t": 1797275056238,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 78 f7 01 f7 01"
+  },
+  {
+   "t": 1797275057130,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 0c 09 ae 00 47 30 00 f0 00 4f 00"
+  },
+  {
+   "t": 1797275057227,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 79 f3 01 f7 01"
+  },
+  {
+   "t": 1797275058180,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 27 09 b0 00 4e 30 00 f7 00 50 00"
+  },
+  {
+   "t": 1797275058247,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 79 ef 01 ef 01"
+  },
+  {
+   "t": 1797275059170,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 10 09 ae 00 54 30 00 d9 00 51 00"
+  },
+  {
+   "t": 1797275059267,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7a f3 01 ef 01"
+  },
+  {
+   "t": 1797275060130,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 ef 08 ae 00 5b 30 00 f5 00 52 00"
+  },
+  {
+   "t": 1797275060227,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7b ef 01 ef 01"
+  },
+  {
+   "t": 1797275061150,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 ea 08 ac 00 61 30 00 ec 00 53 00"
+  },
+  {
+   "t": 1797275061249,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7b ef 01 eb 01"
+  },
+  {
+   "t": 1797275062170,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 df 08 ac 00 67 30 00 f9 00 54 00"
+  },
+  {
+   "t": 1797275062238,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7c ef 01 ef 01 eb 01"
+  },
+  {
+   "t": 1797275063130,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 f0 08 ac 00 6d 30 00 ef 00 55 00"
+  },
+  {
+   "t": 1797275063227,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7c eb 01"
+  },
+  {
+   "t": 1797275064120,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 e8 08 ac 00 73 30 00 f0 00 56 00"
+  },
+  {
+   "t": 1797275064249,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7c ef 01 ef 01"
+  },
+  {
+   "t": 1797275065110,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 e3 08 ac 00 7a 30 00 fe 00 57 00"
+  },
+  {
+   "t": 1797275065237,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7c ef 01 f3 01 eb 01"
+  },
+  {
+   "t": 1797275066132,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 f8 08 ac 00 80 30 00 ec 00 58 00"
+  },
+  {
+   "t": 1797275066227,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7c eb 01 ef 01"
+  },
+  {
+   "t": 1797275067122,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 da 08 ac 00 87 30 00 f0 00 59 00"
+  },
+  {
+   "t": 1797275067250,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7c f3 01 eb 01"
+  },
+  {
+   "t": 1797275068112,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 d3 08 aa 00 8d 30 00 f3 00 5a 00"
+  },
+  {
+   "t": 1797275068241,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7c ef 01 eb 01"
+  },
+  {
+   "t": 1797275069160,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 c3 08 a8 00 93 30 00 f1 00 5b 00"
+  },
+  {
+   "t": 1797275069227,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7c e7 01 ef 01"
+  },
+  {
+   "t": 1797275070151,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 b8 08 a8 00 99 30 00 f4 00 5c 00"
+  },
+  {
+   "t": 1797275070250,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7c ef 01 eb 01"
+  },
+  {
+   "t": 1797275071111,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 bb 08 a8 00 9f 30 00 f6 00 5d 00"
+  },
+  {
+   "t": 1797275071240,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7d ef 01 eb 01"
+  },
+  {
+   "t": 1797275072100,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 cb 08 aa 00 a6 30 00 fa 00 5e 00"
+  },
+  {
+   "t": 1797275072227,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7d eb 01 ef 01"
+  },
+  {
+   "t": 1797275073150,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 df 08 aa 00 ac 30 00 f3 00 5f 00"
+  },
+  {
+   "t": 1797275073249,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7d ef 01 eb 01"
+  },
+  {
+   "t": 1797275074111,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 d4 08 aa 00 b2 30 00 fa 00 60 00"
+  },
+  {
+   "t": 1797275074240,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7d eb 01 eb 01"
+  },
+  {
+   "t": 1797275075101,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 d9 08 aa 00 b9 30 00 fa 00 61 00"
+  },
+  {
+   "t": 1797275075228,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7d eb 01 ef 01"
+  },
+  {
+   "t": 1797275076092,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 dd 08 aa 00 bf 30 00 ef 00 62 00"
+  },
+  {
+   "t": 1797275076249,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7d eb 01 ef 01 e7 01"
+  },
+  {
+   "t": 1797275077109,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 c4 08 ac 00 c5 30 00 ef 00 63 00"
+  },
+  {
+   "t": 1797275077237,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7d f3 01"
+  },
+  {
+   "t": 1797275078102,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 b5 08 aa 00 cb 30 00 ef 00 64 00"
+  },
+  {
+   "t": 1797275078229,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7d ef 01 eb 01"
+  },
+  {
+   "t": 1797275079090,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 af 08 a8 00 d1 30 00 fd 00 65 00"
+  },
+  {
+   "t": 1797275079249,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7c ef 01 eb 01 ef 01"
+  },
+  {
+   "t": 1797275080082,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 bd 08 a8 00 d8 30 00 f1 00 66 00"
+  },
+  {
+   "t": 1797275080241,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7c eb 01 e7 01"
+  },
+  {
+   "t": 1797275081100,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 ba 08 a8 00 de 30 00 fc 00 67 00"
+  },
+  {
+   "t": 1797275081230,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7d eb 01 ef 01"
+  },
+  {
+   "t": 1797275082091,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 d2 08 a8 00 e4 30 00 f4 00 68 00"
+  },
+  {
+   "t": 1797275082279,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7d e7 01 e7 01"
+  },
+  {
+   "t": 1797275083080,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 d4 08 a8 00 ea 30 00 f4 00 69 00"
+  },
+  {
+   "t": 1797275083269,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7d ef 01 eb 01"
+  },
+  {
+   "t": 1797275084100,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 cd 08 aa 00 f1 30 00 f4 00 6a 00"
+  },
+  {
+   "t": 1797275084228,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7d e7 01 e3 01"
+  },
+  {
+   "t": 1797275085091,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 d3 08 aa 00 f7 30 00 f6 00 6b 00"
+  },
+  {
+   "t": 1797275085249,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7d e7 01 e7 01"
+  },
+  {
+   "t": 1797275086079,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 cd 08 aa 00 fd 30 00 ef 00 6c 00"
+  },
+  {
+   "t": 1797275086237,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7e e3 01 e7 01"
+  },
+  {
+   "t": 1797275087070,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 c8 08 aa 00 03 31 00 01 01 6d 00"
+  },
+  {
+   "t": 1797275087228,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7e df 01 df 01 e7 01"
+  },
+  {
+   "t": 1797275088123,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 db 08 aa 00 09 31 00 ef 00 6e 00"
+  },
+  {
+   "t": 1797275088248,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7f e3 01 df 01"
+  },
+  {
+   "t": 1797275089082,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 ca 08 aa 00 10 31 00 f9 00 6f 00"
+  },
+  {
+   "t": 1797275089237,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7f dc 01 dc 01"
+  },
+  {
+   "t": 1797275090078,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 d1 08 aa 00 16 31 00 f8 00 70 00"
+  },
+  {
+   "t": 1797275090230,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 80 d8 01 e3 01"
+  },
+  {
+   "t": 1797275091089,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 d6 08 aa 00 1c 31 00 f0 00 71 00"
+  },
+  {
+   "t": 1797275091251,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 80 dc 01 d8 01"
+  },
+  {
+   "t": 1797275092080,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 ba 08 aa 00 22 31 00 ed 00 72 00"
+  },
+  {
+   "t": 1797275092240,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 81 d3 01 d8 01"
+  },
+  {
+   "t": 1797275093100,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 a7 08 a8 00 28 31 00 f3 00 73 00"
+  },
+  {
+   "t": 1797275093227,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 82 d8 01 d8 01 d3 01"
+  },
+  {
+   "t": 1797275094120,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 a2 08 a8 00 2f 31 00 f2 00 74 00"
+  },
+  {
+   "t": 1797275094248,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 82 d3 01 d3 01"
+  },
+  {
+   "t": 1797275095052,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 9e 08 a6 00 34 31 00 f3 00 75 00"
+  },
+  {
+   "t": 1797275095237,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 83 d3 01 d8 01"
+  },
+  {
+   "t": 1797275096100,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 a5 08 a8 00 3b 31 00 fb 00 76 00"
+  },
+  {
+   "t": 1797275096227,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 83 d3 01 cf 01"
+  },
+  {
+   "t": 1797275097090,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 ba 08 a6 00 41 31 00 ff 00 77 00"
+  },
+  {
+   "t": 1797275097247,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 83 d8 01 d8 01"
+  },
+  {
+   "t": 1797275098053,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 dd 08 a8 00 47 31 00 f6 00 78 00"
+  },
+  {
+   "t": 1797275098238,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 83 d3 01 d3 01"
+  },
+  {
+   "t": 1797275099040,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 d9 08 a8 00 4e 31 00 ef 00 79 00"
+  },
+  {
+   "t": 1797275099228,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 83 d8 01 d3 01"
+  },
+  {
+   "t": 1797275100060,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 c5 08 aa 00 54 31 00 f6 00 7a 00"
+  },
+  {
+   "t": 1797275100249,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 83 d8 01 d8 01 d3 01"
+  },
+  {
+   "t": 1797275101049,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 c9 08 aa 00 5a 31 00 f8 00 7b 00"
+  },
+  {
+   "t": 1797275101238,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 83 dc 01 d8 01"
+  },
+  {
+   "t": 1797275102042,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 d6 08 aa 00 60 31 00 fa 00 7c 00"
+  },
+  {
+   "t": 1797275102228,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 83 d3 01 d3 01"
+  },
+  {
+   "t": 1797275103032,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 d5 08 ac 00 67 31 00 f2 00 7d 00"
+  },
+  {
+   "t": 1797275103248,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 83 d3 01 d3 01"
+  },
+  {
+   "t": 1797275104050,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 cf 08 aa 00 6d 31 00 f7 00 7e 00"
+  },
+  {
+   "t": 1797275104237,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 83 d8 01 d8 01"
+  },
+  {
+   "t": 1797275105101,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 d7 08 a8 00 73 31 00 fd 00 7f 00"
+  },
+  {
+   "t": 1797275105227,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 83 d8 01 d8 01"
+  },
+  {
+   "t": 1797275106032,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 df 08 aa 00 79 31 00 ed 00 80 00"
+  },
+  {
+   "t": 1797275106250,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 83 d8 01 dc 01 df 01"
+  },
+  {
+   "t": 1797275107053,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 cd 08 ac 00 80 31 00 f7 00 81 00"
+  },
+  {
+   "t": 1797275107237,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 82 df 01 e3 01"
+  },
+  {
+   "t": 1797275108040,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 cf 08 aa 00 86 31 00 f5 00 82 00"
+  },
+  {
+   "t": 1797275108229,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 81 e3 01 e3 01"
+  },
+  {
+   "t": 1797275109031,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 d9 08 aa 00 8c 31 00 fa 00 83 00"
+  },
+  {
+   "t": 1797275109249,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 80 e3 01 e7 01"
+  },
+  {
+   "t": 1797275110021,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 e6 08 aa 00 92 31 00 f6 00 84 00"
+  },
+  {
+   "t": 1797275110241,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 80 e3 01 e3 01"
+  },
+  {
+   "t": 1797275111040,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 e2 08 aa 00 99 31 00 f4 00 85 00"
+  },
+  {
+   "t": 1797275111259,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7f e3 01 e3 01 df 01"
+  },
+  {
+   "t": 1797275112035,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 03 09 ac 00 9f 31 00 00 01 86 00"
+  },
+  {
+   "t": 1797275112251,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7f dc 01 df 01"
+  },
+  {
+   "t": 1797275113024,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 12 09 ae 00 a6 31 00 ed 00 87 00"
+  },
+  {
+   "t": 1797275113241,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7f df 01"
+  },
+  {
+   "t": 1797275114012,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 f3 08 ac 00 ac 31 00 f6 00 88 00"
+  },
+  {
+   "t": 1797275114227,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 80 df 01 dc 01 dc 01"
+  },
+  {
+   "t": 1797275115029,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 f5 08 ae 00 b2 31 00 f9 00 89 00"
+  },
+  {
+   "t": 1797275115279,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 80 dc 01 d8 01"
+  },
+  {
+   "t": 1797275116053,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 05 09 ae 00 b9 31 00 f5 00 8a 00"
+  },
+  {
+   "t": 1797275116241,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 81 dc 01 d8 01"
+  },
+  {
+   "t": 1797275117010,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 0c 09 ae 00 bf 31 00 fa 00 8b 00"
+  },
+  {
+   "t": 1797275117227,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 81 d8 01 dc 01"
+  },
+  {
+   "t": 1797275118001,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 0f 09 ae 00 c6 31 00 f2 00 8c 00"
+  },
+  {
+   "t": 1797275118249,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 82 d8 01 d8 01"
+  },
+  {
+   "t": 1797275119020,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 14 09 ae 00 cc 31 00 f4 00 8d 00"
+  },
+  {
+   "t": 1797275119237,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 82 d8 01 d8 01 d8 01"
+  },
+  {
+   "t": 1797275120010,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 0e 09 ae 00 d2 31 00 ee 00 8e 00"
+  },
+  {
+   "t": 1797275120229,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 82 d8 01 d8 01"
+  },
+  {
+   "t": 1797275121000,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 01 09 ae 00 d9 31 00 f1 00 8f 00"
+  },
+  {
+   "t": 1797275121249,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 82 d8 01 d8 01"
+  },
+  {
+   "t": 1797275122020,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 f7 08 ae 00 df 31 00 f9 00 90 00"
+  },
+  {
+   "t": 1797275122238,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 82 d3 01 d8 01"
+  },
+  {
+   "t": 1797275123010,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 ea 08 ae 00 e5 31 00 ef 00 91 00"
+  },
+  {
+   "t": 1797275123229,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 82 dc 01 d8 01"
+  },
+  {
+   "t": 1797275123999,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 d7 08 ac 00 ec 31 00 f0 00 92 00"
+  },
+  {
+   "t": 1797275124249,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 82 d8 01 d8 01"
+  },
+  {
+   "t": 1797275125021,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 cf 08 ac 00 f2 31 00 f8 00 93 00"
+  },
+  {
+   "t": 1797275125237,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 82 d8 01 d8 01 dc 01"
+  },
+  {
+   "t": 1797275126010,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 ce 08 aa 00 f8 31 00 f0 00 94 00"
+  },
+  {
+   "t": 1797275126229,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 82 d8 01 d8 01"
+  },
+  {
+   "t": 1797275127001,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 c5 08 aa 00 fe 31 00 f4 00 95 00"
+  },
+  {
+   "t": 1797275127248,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 82 d8 01 dc 01"
+  },
+  {
+   "t": 1797275127989,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 bc 08 aa 00 04 32 00 ef 00 96 00"
+  },
+  {
+   "t": 1797275128241,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 82 df 01 dc 01"
+  },
+  {
+   "t": 1797275128981,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 aa 08 a8 00 0b 32 00 f3 00 97 00"
+  },
+  {
+   "t": 1797275129229,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 82 dc 01 dc 01"
+  },
+  {
+   "t": 1797275130000,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 a7 08 a8 00 11 32 00 f2 00 98 00"
+  },
+  {
+   "t": 1797275130248,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 81 df 01 df 01 df 01"
+  },
+  {
+   "t": 1797275130992,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 ac 08 a6 00 17 32 00 fe 00 99 00"
+  },
+  {
+   "t": 1797275131237,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 81 df 01 e3 01"
+  },
+  {
+   "t": 1797275131980,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 b8 08 a8 00 1d 32 00 f1 00 9a 00"
+  },
+  {
+   "t": 1797275132227,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 81 df 01"
+  },
+  {
+   "t": 1797275132969,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 bf 08 a8 00 23 32 00 f9 00 9b 00"
+  },
+  {
+   "t": 1797275133249,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 80 e3 01 e3 01 e3 01"
+  },
+  {
+   "t": 1797275133991,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 c4 08 aa 00 29 32 00 f3 00 9c 00"
+  },
+  {
+   "t": 1797275134240,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 80 e3 01 e7 01"
+  },
+  {
+   "t": 1797275134982,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 be 08 aa 00 30 32 00 f6 00 9d 00"
+  },
+  {
+   "t": 1797275135227,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7f df 01 e3 01"
+  },
+  {
+   "t": 1797275135970,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 bd 08 a8 00 36 32 00 f6 00 9e 00"
+  },
+  {
+   "t": 1797275136248,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7f e7 01 e3 01"
+  },
+  {
+   "t": 1797275136959,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 bb 08 a8 00 3c 32 00 f3 00 9f 00"
+  },
+  {
+   "t": 1797275137237,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7f e7 01 e7 01"
+  },
+  {
+   "t": 1797275137981,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 b3 08 a8 00 42 32 00 f3 00 a0 00"
+  },
+  {
+   "t": 1797275138227,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7f e3 01 e7 01"
+  },
+  {
+   "t": 1797275138970,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 b0 08 a8 00 48 32 00 f6 00 a1 00"
+  },
+  {
+   "t": 1797275139248,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7f e7 01 e7 01"
+  },
+  {
+   "t": 1797275139960,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 ba 08 a8 00 4f 32 00 f7 00 a2 00"
+  },
+  {
+   "t": 1797275140237,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7e e3 01 df 01"
+  },
+  {
+   "t": 1797275140952,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 bd 08 a8 00 55 32 00 f2 00 a3 00"
+  },
+  {
+   "t": 1797275141227,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7f e7 01 e3 01 e3 01"
+  },
+  {
+   "t": 1797275141970,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 b5 08 a8 00 5b 32 00 f1 00 a4 00"
+  },
+  {
+   "t": 1797275142249,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7f e3 01 e7 01"
+  },
+  {
+   "t": 1797275142960,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 af 08 a8 00 61 32 00 f8 00 a5 00"
+  },
+  {
+   "t": 1797275143237,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7f e7 01 e7 01"
+  },
+  {
+   "t": 1797275143950,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 b4 08 a6 00 67 32 00 f3 00 a6 00"
+  },
+  {
+   "t": 1797275144227,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7f e7 01 e7 01"
+  },
+  {
+   "t": 1797275144970,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 b4 08 a8 00 6e 32 00 f7 00 a7 00"
+  },
+  {
+   "t": 1797275145249,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7e eb 01 e7 01"
+  },
+  {
+   "t": 1797275145961,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 b4 08 a6 00 74 32 00 f2 00 a8 00"
+  },
+  {
+   "t": 1797275146240,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7e eb 01 eb 01"
+  },
+  {
+   "t": 1797275146951,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 af 08 a8 00 79 32 00 f5 00 a9 00"
+  },
+  {
+   "t": 1797275147228,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7e ef 01 ef 01"
+  },
+  {
+   "t": 1797275147940,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 b8 08 a8 00 80 32 00 fa 00 aa 00"
+  },
+  {
+   "t": 1797275148277,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7d ef 01 eb 01"
+  },
+  {
+   "t": 1797275149020,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 c9 08 a8 00 86 32 00 f9 00 ab 00"
+  },
+  {
+   "t": 1797275149237,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7d f3 01 ef 01"
+  },
+  {
+   "t": 1797275149950,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 d8 08 aa 00 8d 32 00 fc 00 ac 00"
+  },
+  {
+   "t": 1797275150257,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7c ef 01 eb 01"
+  },
+  {
+   "t": 1797275150941,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 e7 08 aa 00 93 32 00 f2 00 ad 00"
+  },
+  {
+   "t": 1797275151251,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7c eb 01 eb 01"
+  },
+  {
+   "t": 1797275151932,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 e8 08 ac 00 99 32 00 f1 00 ae 00"
+  },
+  {
+   "t": 1797275152241,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7c eb 01 eb 01 eb 01"
+  },
+  {
+   "t": 1797275152952,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 d7 08 ac 00 9f 32 00 f3 00 af 00"
+  },
+  {
+   "t": 1797275153229,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7d eb 01 e7 01"
+  },
+  {
+   "t": 1797275153940,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 cc 08 aa 00 a5 32 00 f1 00 b0 00"
+  },
+  {
+   "t": 1797275154249,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7d e3 01 e3 01"
+  },
+  {
+   "t": 1797275154934,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 c3 08 aa 00 ac 32 00 f3 00 b1 00"
+  },
+  {
+   "t": 1797275155240,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7e df 01 e3 01"
+  },
+  {
+   "t": 1797275155923,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 be 08 a8 00 b2 32 00 f4 00 b2 00"
+  },
+  {
+   "t": 1797275156229,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7e df 01 df 01"
+  },
+  {
+   "t": 1797275156942,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 bf 08 a8 00 b8 32 00 f6 00 b3 00"
+  },
+  {
+   "t": 1797275157247,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7f e3 01 df 01"
+  },
+  {
+   "t": 1797275157929,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 c1 08 a8 00 be 32 00 f7 00 b4 00"
+  },
+  {
+   "t": 1797275158237,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7f e7 01 e3 01"
+  },
+  {
+   "t": 1797275158921,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 c5 08 aa 00 c5 32 00 f7 00 b5 00"
+  },
+  {
+   "t": 1797275159231,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7f e3 01 e3 01"
+  },
+  {
+   "t": 1797275159910,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 cb 08 aa 00 cb 32 00 f9 00 b6 00"
+  },
+  {
+   "t": 1797275160248,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7f e7 01 e3 01 e3 01"
+  },
+  {
+   "t": 1797275160932,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 cf 08 aa 00 d1 32 00 f1 00 b7 00"
+  },
+  {
+   "t": 1797275161239,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7f df 01 df 01"
+  },
+  {
+   "t": 1797275161919,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 c3 08 aa 00 d7 32 00 f0 00 b8 00"
+  },
+  {
+   "t": 1797275162227,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7f e7 01 df 01"
+  },
+  {
+   "t": 1797275162910,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 b4 08 aa 00 dd 32 00 f5 00 b9 00"
+  },
+  {
+   "t": 1797275163250,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7f e3 01 df 01"
+  },
+  {
+   "t": 1797275163768,
+   "device": "DIRETO XR",
+   "dir": "tx",
+   "characteristic": "0x2ad9",
+   "hex": "05 c3 00"
+  },
+  {
+   "t": 1797275163841,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad9",
+   "hex": "80 05 01"
+  },
+  {
+   "t": 1797275163932,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 c1 08 aa 00 e4 32 00 ff 00 ba 00"
+  },
+  {
+   "t": 1797275164237,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7f e7 01 e7 01"
+  },
+  {
+   "t": 1797275164921,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 e8 08 a8 00 ea 32 00 f2 00 bb 00"
+  },
+  {
+   "t": 1797275165228,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7f e3 01 e7 01"
+  },
+  {
+   "t": 1797275165910,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 07 09 aa 00 f0 32 00 ba 00 bc 00"
+  },
+  {
+   "t": 1797275166247,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7f eb 01 eb 01"
+  },
+  {
+   "t": 1797275166960,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 e3 08 aa 00 f7 32 00 b5 00 bd 00"
+  },
+  {
+   "t": 1797275167239,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7e eb 01 e7 01"
+  },
+  {
+   "t": 1797275167920,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 e3 08 aa 00 fc 32 00 00 00 be 00"
+  },
+  {
+   "t": 1797275168229,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7e eb 01 eb 01"
+  },
+  {
+   "t": 1797275168389,
+   "device": "DIRETO XR",
+   "dir": "tx",
+   "characteristic": "0x2ad9",
+   "hex": "11 00 00 00 00 28 33"
+  },
+  {
+   "t": 1797275168431,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad9",
+   "hex": "80 11 01"
+  },
+  {
+   "t": 1797275168909,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 96 08 aa 00 00 33 00 00 00 bf 00"
+  },
+  {
+   "t": 1797275169249,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7d ef 01 eb 01"
+  },
+  {
+   "t": 1797275169901,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 59 07 aa 00 04 33 00 00 00 c0 00"
+  },
+  {
+   "t": 1797275170238,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7d ef 01 ef 01"
+  },
+  {
+   "t": 1797275170889,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 59 07 aa 00 07 33 00 00 00 c1 00"
+  },
+  {
+   "t": 1797275171229,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7d f3 01 f7 01"
+  },
+  {
+   "t": 1797275171942,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 59 07 00 00 09 33 00 00 00 c2 00"
+  },
+  {
+   "t": 1797275172251,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7c fb 01 07 02"
+  },
+  {
+   "t": 1797275172902,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 59 07 00 00 0c 33 00 00 00 c3 00"
+  },
+  {
+   "t": 1797275173246,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 7b 0b 02 17 02"
+  },
+  {
+   "t": 1797275173891,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 2d 06 00 00 0e 33 00 00 00 c4 00"
+  },
+  {
+   "t": 1797275174228,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 79 13 02 17 02"
+  },
+  {
+   "t": 1797275174879,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 15 05 00 00 0f 33 00 00 00 c5 00"
+  },
+  {
+   "t": 1797275175247,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 76 22 02 2b 02"
+  },
+  {
+   "t": 1797275175900,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 15 05 00 00 11 33 00 00 00 c6 00"
+  },
+  {
+   "t": 1797275176239,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 75 2f 02"
+  },
+  {
+   "t": 1797275176891,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 15 05 00 00 12 33 00 00 00 c7 00"
+  },
+  {
+   "t": 1797275177229,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 71 33 02 2b 02 33 02"
+  },
+  {
+   "t": 1797275177910,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 15 05 00 00 13 33 00 00 00 c8 00"
+  },
+  {
+   "t": 1797275178248,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 70 3a 02"
+  },
+  {
+   "t": 1797275178901,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 15 05 00 00 14 33 00 00 00 c9 00"
+  },
+  {
+   "t": 1797275179263,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6f 33 02 2b 02"
+  },
+  {
+   "t": 1797275179889,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 00 00 00 00 14 33 00 00 00 ca 00"
+  },
+  {
+   "t": 1797275180228,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6e 3a 02 33 02"
+  },
+  {
+   "t": 1797275180881,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 00 00 00 00 14 33 00 00 00 cb 00"
+  },
+  {
+   "t": 1797275181278,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6d 22 02 2f 02"
+  },
+  {
+   "t": 1797275181870,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 00 00 00 00 14 33 00 00 00 cc 00"
+  },
+  {
+   "t": 1797275182243,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6d 33 02 22 02"
+  },
+  {
+   "t": 1797275182920,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 00 00 00 00 14 33 00 00 00 cd 00"
+  },
+  {
+   "t": 1797275183228,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6e 2f 02"
+  },
+  {
+   "t": 1797275183881,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 00 00 00 00 14 33 00 00 00 ce 00"
+  },
+  {
+   "t": 1797275184247,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6e 2f 02 2f 02"
+  },
+  {
+   "t": 1797275184871,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 00 00 00 00 14 33 00 00 00 cf 00"
+  },
+  {
+   "t": 1797275185238,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6e 2f 02 2b 02"
+  },
+  {
+   "t": 1797275185860,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 00 00 00 00 14 33 00 00 00 d0 00"
+  },
+  {
+   "t": 1797275186227,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6e 2f 02 2f 02"
+  },
+  {
+   "t": 1797275186880,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 00 00 00 00 14 33 00 00 00 d1 00"
+  },
+  {
+   "t": 1797275187247,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6e 42 02"
+  },
+  {
+   "t": 1797275187871,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 00 00 00 00 14 33 00 00 00 d2 00"
+  },
+  {
+   "t": 1797275188237,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6d 57 02 57 02"
+  },
+  {
+   "t": 1797275188889,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 00 00 00 00 14 33 00 00 00 d3 00"
+  },
+  {
+   "t": 1797275189228,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6c 52 02 62 02"
+  },
+  {
+   "t": 1797275189852,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 00 00 00 00 14 33 00 00 00 d4 00"
+  },
+  {
+   "t": 1797275190247,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 6a 62 02 5a 02"
+  },
+  {
+   "t": 1797275190869,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 00 00 00 00 14 33 00 00 00 d5 00"
+  },
+  {
+   "t": 1797275191238,
+   "device": "HR strap",
+   "dir": "rx",
+   "characteristic": "0x2a37",
+   "hex": "16 68 57 02"
+  },
+  {
+   "t": 1797275191862,
+   "device": "DIRETO XR",
+   "dir": "rx",
+   "characteristic": "0x2ad2",
+   "hex": "54 08 00 00 00 00 14 33 00 00 00 d6 00"
+  }
+ ]
+}

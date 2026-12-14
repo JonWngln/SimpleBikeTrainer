@@ -1,0 +1,77 @@
+import { useEffect, useState } from 'react';
+import type { Drivetrain } from '../../core/physics/drivetrain';
+import type { RiderSettings, RiderSettingsStore } from '../../core/settings/riderSettings';
+import { useStore } from '../hooks';
+
+type NumberField = 'riderMassKg' | 'bikeMassKg' | 'ftpW';
+
+const FIELDS: { key: NumberField; label: string; unit: string }[] = [
+  { key: 'riderMassKg', label: 'Rider weight', unit: 'kg' },
+  { key: 'bikeMassKg', label: 'Bike weight', unit: 'kg' },
+  { key: 'ftpW', label: 'FTP', unit: 'W' },
+];
+
+/** Rider settings (SPEC §6). Saved on blur / Enter; everything else is tuned in JSON. */
+export function RiderSettingsPanel({ store, drivetrains }: { store: RiderSettingsStore; drivetrains: Drivetrain[] }) {
+  const settings = useStore(store);
+  return (
+    <section className="settings">
+      <h2>Rider</h2>
+      <div className="settings__grid">
+        {FIELDS.map((field) => (
+          <NumberInput key={field.key} field={field} settings={settings} store={store} />
+        ))}
+        <label className="settings__wide">
+          Drivetrain
+          <select value={settings.drivetrainId} onChange={(e) => void store.update({ drivetrainId: e.target.value })}>
+            {drivetrains.map((drivetrain) => (
+              <option key={drivetrain.id} value={drivetrain.id}>
+                {drivetrain.name} ({drivetrain.gears.length} gears)
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+    </section>
+  );
+}
+
+function NumberInput({
+  field,
+  settings,
+  store,
+}: {
+  field: (typeof FIELDS)[number];
+  settings: RiderSettings;
+  store: RiderSettingsStore;
+}) {
+  const stored = settings[field.key];
+  const [draft, setDraft] = useState(String(stored));
+  // Follow the store (initial load, clamping) unless the user is typing something else.
+  useEffect(() => setDraft(String(stored)), [stored]);
+
+  const commit = () => {
+    const value = Number(draft.replace(',', '.'));
+    if (draft.trim() === '' || !Number.isFinite(value)) {
+      setDraft(String(stored));
+      return;
+    }
+    void store.update({ [field.key]: value }).then(() => setDraft(String(store.getSnapshot()[field.key])));
+  };
+
+  return (
+    <label>
+      {field.label}
+      <span className="settings__input">
+        <input
+          inputMode="decimal"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
+        />
+        <small>{field.unit}</small>
+      </span>
+    </label>
+  );
+}

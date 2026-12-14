@@ -1,0 +1,51 @@
+import 'fake-indexeddb/auto';
+import { afterEach, describe, expect, it } from 'vitest';
+import { SbtDatabase } from '../storage/db';
+import { RiderSettingsStore, sanitizeRiderSettings, type RiderSettings, type RiderSettingsLimits } from './riderSettings';
+
+const defaults: RiderSettings = { riderMassKg: 75, bikeMassKg: 8, ftpW: 250, drivetrainId: 'a' };
+const limits: RiderSettingsLimits = { riderMassKg: [30, 200], bikeMassKg: [3, 30], ftpW: [50, 600] };
+const ids = ['a', 'b'];
+
+let counter = 0;
+const dbs: SbtDatabase[] = [];
+function database() {
+  const db = new SbtDatabase(`settings-test-${counter++}`);
+  dbs.push(db);
+  return db;
+}
+
+afterEach(async () => {
+  for (const db of dbs.splice(0)) await db.delete();
+});
+
+describe('sanitizeRiderSettings', () => {
+  it('clamps numbers, replaces garbage and unknown drivetrains', () => {
+    expect(
+      sanitizeRiderSettings({ riderMassKg: 500, bikeMassKg: Number.NaN, ftpW: 300, drivetrainId: 'zzz' }, defaults, limits, ids),
+    ).toEqual({ riderMassKg: 200, bikeMassKg: 8, ftpW: 300, drivetrainId: 'a' });
+  });
+});
+
+describe('RiderSettingsStore', () => {
+  it('persists updates across instances', async () => {
+    const db = database();
+    const store = new RiderSettingsStore(db, defaults, limits, ids);
+    let calls = 0;
+    store.subscribe(() => calls++);
+    await store.update({ riderMassKg: 82, drivetrainId: 'b' });
+    expect(store.totalMassKg).toBe(90);
+    expect(calls).toBe(1);
+
+    const reloaded = new RiderSettingsStore(db, defaults, limits, ids);
+    expect(reloaded.getSnapshot()).toEqual(defaults);
+    await reloaded.load();
+    expect(reloaded.getSnapshot()).toEqual({ ...defaults, riderMassKg: 82, drivetrainId: 'b' });
+  });
+
+  it('keeps the defaults when nothing is stored', async () => {
+    const store = new RiderSettingsStore(database(), defaults, limits, ids);
+    await store.load();
+    expect(store.getSnapshot()).toEqual(defaults);
+  });
+});

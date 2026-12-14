@@ -491,3 +491,53 @@ button.primary {
 .ble-log span {
   flex: 1;
 }
+
+/* --- Rider settings (milestone 4) --- */
+
+.settings {
+  background: var(--panel);
+  border-radius: 8px;
+  padding: 0.75rem;
+}
+
+.settings h2 {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+}
+
+.settings__grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
+.settings label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.settings__wide {
+  grid-column: 1 / -1;
+}
+
+.settings__input {
+  display: flex;
+  align-items: baseline;
+  gap: 0.25rem;
+}
+
+.settings input,
+.settings select {
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  font-size: 0.9rem;
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid #343d49;
+  border-radius: 6px;
+  padding: 0.3rem 0.5rem;
+}

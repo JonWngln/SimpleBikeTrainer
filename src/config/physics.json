@@ -5,5 +5,8 @@
   "crr": 0.004,
   "airDensityKgM3": 1.225,
   "gravityMS2": 9.81,
-  "drivetrainEfficiency": 0.975
+  "drivetrainEfficiency": 0.975,
+  "rotatingMassKg": 1.2,
+  "substeps": 10,
+  "minDriveSpeedMps": 1
 }

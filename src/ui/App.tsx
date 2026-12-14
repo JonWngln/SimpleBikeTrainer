@@ -8,16 +8,19 @@ import { ElevationProfile } from './components/ElevationProfile';
 import { Hud } from './components/Hud';
 import { MapView } from './components/MapView';
 import { RideControls } from './components/RideControls';
+import { RiderSettingsPanel } from './components/RiderSettingsPanel';
 import { RouteLibraryPanel } from './components/RouteLibraryPanel';
 import { SimPanel } from './components/SimPanel';
 import { WattLockControls } from './components/WattLockControls';
-import { useRide, useSlot, useWattLock } from './hooks';
+import { useRide, useSlot, useStore } from './hooks';
 import { useRoutes } from './useRoutes';
 
 export function App({ session }: { session: Session }) {
-  const { engine, wattLock, trainerSlot, heartRateSlot, controller, packetLog, routes: library, builtInRoutes } = session;
+  const { engine, wattLock, shifting, trainerControl, settings, drivetrains, trainerSlot, heartRateSlot, controller, packetLog } = session;
+  const { routes: library, builtInRoutes } = session;
   const ride = useRide(engine);
-  const lock = useWattLock(wattLock);
+  const control = useStore(trainerControl);
+  const gear = useStore(shifting);
   const { device: trainer } = useSlot(trainerSlot);
   const routes = useRoutes(library, engine, builtInRoutes);
   const [headingUp, setHeadingUp] = useState(mapConfig.headingUpByDefault);
@@ -39,14 +42,15 @@ export function App({ session }: { session: Session }) {
             <button type="button" className="map-toggle" onClick={() => setHeadingUp((v) => !v)}>
               {headingUp ? 'Heading up' : 'North up'}
             </button>
-            <WattLockControls wattLock={wattLock} />
+            <WattLockControls wattLock={wattLock} shifting={shifting} />
           </div>
           {route && <ElevationProfile route={route} progress={ride.route} />}
-          <Hud ride={ride} wattLock={lock} />
+          <Hud ride={ride} control={control} gear={gear} />
         </div>
         <div className="app__side">
           <DeviceTiles trainerSlot={trainerSlot} heartRateSlot={heartRateSlot} controller={controller} locked={inRide} />
           <RouteLibraryPanel state={routes} locked={inRide} />
+          <RiderSettingsPanel store={settings} drivetrains={drivetrains} />
           <SimPanel trainer={trainer instanceof SimTrainer ? trainer : null} controller={controller} />
           <BleLogPanel log={packetLog} />
         </div>

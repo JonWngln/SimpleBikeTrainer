@@ -16,7 +16,8 @@ function instanceKey(object: object): string {
 
 /**
  * Dev panel to play the rider: power and cadence of the simulated trainer, and the
- * simulated controller's buttons. ERG is driven by the watt lock, not from here.
+ * simulated controller's buttons. While riding, the trainer is in ERG (virtual shifting or
+ * watt lock), so power follows the target and cadence is what you control.
  */
 export function SimPanel({ trainer, controller }: { trainer: SimTrainer | null; controller: SimController }) {
   return (
@@ -46,7 +47,7 @@ function SimRider({ trainer }: { trainer: SimTrainer }) {
   return (
     <>
       <label>
-        Rider power (no ERG) <strong>{riderPower} W</strong>
+        Rider power (outside a ride) <strong>{riderPower} W</strong>
         <input
           type="range"
           min={0}

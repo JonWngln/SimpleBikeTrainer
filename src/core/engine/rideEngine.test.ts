@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { testPhysics } from '../../../test/testPhysics';
 import { SimHeartRate } from '../devices/sim/simHeartRate';
 import { SimTrainer } from '../devices/sim/simTrainer';
 import { steadyStateFlatSpeed, SteadyStateFlatSpeedModel, type PhysicsConfig, type SpeedInput } from '../physics/speedModel';
@@ -7,15 +8,7 @@ import { syntheticLoop } from '../route/synthetic';
 import { ManualClock } from '../time/clock';
 import { RideEngine, type EngineConfig } from './rideEngine';
 
-const physics: PhysicsConfig = {
-  riderMassKg: 75,
-  bikeMassKg: 8,
-  cdaM2: 0.32,
-  crr: 0.004,
-  airDensityKgM3: 1.225,
-  gravityMS2: 9.81,
-  drivetrainEfficiency: 0.975,
-};
+const physics: PhysicsConfig = testPhysics;
 
 const engineConfig: EngineConfig = {
   tickMs: 1000,

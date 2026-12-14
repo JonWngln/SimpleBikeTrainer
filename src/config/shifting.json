@@ -1,0 +1,16 @@
+{
+  "virtualShifting": {
+    "wheelCircumferenceM": 2.105,
+    "startRatio": 2.4,
+    "longPressGears": 3,
+    "targetSmoothingS": 1.5,
+    "maxTargetW": 1000,
+    "floorW": 30,
+    "lowCadenceRpm": 40,
+    "gradeScale": 1,
+    "freewheelMarginPct": 3
+  },
+  "trainerControl": {
+    "minChangeW": 2
+  }
+}

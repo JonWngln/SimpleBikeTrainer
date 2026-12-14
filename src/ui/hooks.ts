@@ -1,16 +1,21 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import type { DeviceSlot, SlotSnapshot } from '../app/deviceSlot';
-import type { WattLock, WattLockState } from '../core/control/wattLock';
 import type { ConnectionState, Device } from '../core/devices/types';
 import type { RideEngine, RideSnapshot } from '../core/engine/rideEngine';
 import type { Unsubscribe } from '../core/util/emitter';
 
-export function useRide(engine: RideEngine): RideSnapshot {
-  return useSyncExternalStore(engine.subscribe, engine.getSnapshot);
+interface Store<T> {
+  subscribe(listener: () => void): Unsubscribe;
+  getSnapshot(): T;
 }
 
-export function useWattLock(wattLock: WattLock): WattLockState {
-  return useSyncExternalStore(wattLock.subscribe, wattLock.getSnapshot);
+/** Any framework-free store with subscribe/getSnapshot. */
+export function useStore<T>(store: Store<T>): T {
+  return useSyncExternalStore(store.subscribe, store.getSnapshot);
+}
+
+export function useRide(engine: RideEngine): RideSnapshot {
+  return useSyncExternalStore(engine.subscribe, engine.getSnapshot);
 }
 
 export function useSlot<T extends Device>(slot: DeviceSlot<T>): SlotSnapshot<T> {

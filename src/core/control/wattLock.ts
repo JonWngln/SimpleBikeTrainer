@@ -1,4 +1,3 @@
-import type { Trainer } from '../devices/types';
 import { Emitter, type Unsubscribe } from '../util/emitter';
 
 export interface WattLockConfig {
@@ -21,11 +20,10 @@ export interface WattLockState {
 
 /**
  * Free Roam watt lock: holds a fixed power in ERG mode, adjustable in steps,
- * toggleable at any time (SPEC §3.1). While off, ERG is released.
+ * toggleable at any time (SPEC §3.1). Only state: TrainerControl turns it into ERG targets.
  */
 export class WattLock {
   private state: WattLockState;
-  private trainer: Trainer | null = null;
   private readonly changes = new Emitter<WattLockState>();
 
   constructor(
@@ -38,12 +36,6 @@ export class WattLock {
   subscribe = (listener: () => void): Unsubscribe => this.changes.on(listener);
 
   getSnapshot = (): WattLockState => this.state;
-
-  /** Attach the active trainer; the current lock state is applied to it immediately. */
-  setTrainer(trainer: Trainer | null): void {
-    this.trainer = trainer;
-    this.apply();
-  }
 
   /** Switches on, taking over the current power (rounded), or switches off. */
   toggle(): void {
@@ -82,12 +74,6 @@ export class WattLock {
   private set(next: WattLockState): void {
     this.state = next;
     this.changes.emit(next);
-    this.apply();
-  }
-
-  private apply(): void {
-    const target = this.state.enabled ? this.state.targetW : null;
-    this.trainer?.setErgTarget(target).catch((error: unknown) => console.warn('Failed to set ERG target', error));
   }
 
   private round(watts: number): number {

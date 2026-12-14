@@ -18,6 +18,7 @@ Core idea: instead of a 3D world, the rider sees a **map view** of a real GPX ro
 - Mobile layout
 - Safari, Firefox, iOS, Linux
 - Workout editor
+- Shifting with the bike's own levers (SRAM AXS, Shimano Di2). AXS is encrypted and would need a proprietary pairing with the derailleur; Di2 via D-Fly channels would be feasible but the author rides AXS. Revisit later.
 
 All data stays local in the browser.
 
@@ -93,7 +94,7 @@ Map fills most of the screen; overlays:
 
 Notes: Direto XR allows only one BLE connection at a time; ERG step response ~3–4 s (150→450 W).
 
-FTMS control flow: Request Control → Start/Resume ("not supported" is tolerated) → Set Target Power. Releasing ERG (watt lock off, before milestone 4) sends Indoor Bike Simulation with a flat road (`src/config/ble.json`). The last ERG target is re-applied after an automatic reconnect.
+FTMS control flow: Request Control → Start/Resume ("not supported" is tolerated) → Set Target Power. While riding, the trainer is always in ERG: the target comes from virtual shifting or the watt lock. Outside a ride or while paused, ERG is released by sending Indoor Bike Simulation with a flat road (`src/config/ble.json`). The last ERG target is re-applied after an automatic reconnect.
 
 ### 5.2 Heart rate
 
@@ -129,6 +130,11 @@ Keyboard fallback: ↑/↓ = +/B, `W` = watt lock, Space = pause.
 
 - Rider settings (UI): rider weight, bike weight, FTP, drivetrain preset (e.g. 2×12 50/34 + 11–34, or a virtual 1×24).
 - Everything else lives in a **JSON physics config** for tuning by feel: CdA (hoods/drops defaults), Crr, air density, drivetrain inertia/smoothing, ERG target smoothing, power cap, low-cadence threshold and reduction, downhill floor, grade scaling.
+  - `src/config/physics.json`: road model (CdA, Crr, air density, rotating mass, default masses).
+  - `src/config/shifting.json`: virtual shifting (wheel circumference, start ratio, target smoothing, cap, floor, low-cadence threshold, grade scale, freewheel margin) and the minimum ERG change worth re-sending.
+  - `src/config/drivetrains.json`: drivetrain presets.
+- Road model: speed is integrated from measured power (m·dv/dt = P·η/v − gravity − rolling − aero), so climbs slow you down, descents speed you up, and the bike carries momentum.
+- Virtual shifting: gear speed = cadence × ratio × wheel circumference; the ERG target is the power needed to hold that speed on the current grade. If the bike is faster than the gear speed (e.g. after a descent), the pedals don't engage and the target drops to the floor (freewheeling). 2× drivetrains are shifted as one sequence: all cogs on the small ring, then the big ring for the harder gears.
 - Tuning is done by editing the JSON and reloading. Keep all constants out of code.
 
 ## 7. Routes & GPX
