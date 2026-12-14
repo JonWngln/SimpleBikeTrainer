@@ -1,30 +1,73 @@
-import { engineConfig, physicsConfig, routeConfig, simHeartRateConfig, simTrainerConfig } from '../config';
+import {
+  bleConfig,
+  engineConfig,
+  physicsConfig,
+  routeConfig,
+  simHeartRateConfig,
+  simTrainerConfig,
+  wattLockConfig,
+} from '../config';
+import { PacketLog } from '../core/ble/packetLog';
+import { webBluetoothConnector } from '../core/ble/webBluetooth';
+import { WattLock } from '../core/control/wattLock';
+import { BleHeartRate } from '../core/devices/ble/bleHeartRate';
+import { FtmsTrainer } from '../core/devices/ble/ftmsTrainer';
 import { SimController } from '../core/devices/sim/simController';
 import { SimHeartRate } from '../core/devices/sim/simHeartRate';
 import { SimTrainer } from '../core/devices/sim/simTrainer';
+import type { HeartRateMonitor, Trainer } from '../core/devices/types';
 import { RideEngine } from '../core/engine/rideEngine';
 import { SteadyStateFlatSpeedModel } from '../core/physics/speedModel';
 import { RouteLibrary } from '../core/route/routeLibrary';
-import { RealClock } from '../core/time/clock';
 import { SbtDatabase } from '../core/storage/db';
+import { RealClock } from '../core/time/clock';
 import { builtInRoutes } from './builtInRoutes';
+import { DeviceSlot } from './deviceSlot';
 
 /** Composition root: wires devices, storage and engine together. Framework-free. */
 export function createSession() {
   const clock = new RealClock();
   const db = new SbtDatabase();
   const routes = new RouteLibrary(db, routeConfig);
-  const trainer = new SimTrainer(clock, simTrainerConfig);
-  const heartRate = new SimHeartRate(clock, simHeartRateConfig, () => trainer.riderPower);
-  const controller = new SimController(clock);
+  const packetLog = new PacketLog();
+  const connector = webBluetoothConnector(packetLog);
+
   const engine = new RideEngine({
     clock,
     config: engineConfig,
     speedModel: new SteadyStateFlatSpeedModel(physicsConfig),
-    trainer,
-    heartRate,
   });
-  return { clock, db, routes, builtInRoutes, trainer, heartRate, controller, engine };
+  const wattLock = new WattLock(wattLockConfig, () => engine.getSnapshot().powerAvgW);
+
+  const trainerSlot = new DeviceSlot<Trainer>({
+    sim: () => new SimTrainer(clock, simTrainerConfig),
+    bluetooth: () => new FtmsTrainer(connector, clock, bleConfig),
+  });
+  const heartRateSlot = new DeviceSlot<HeartRateMonitor>({
+    // The simulated strap follows whatever power the engine sees (sim or real trainer).
+    sim: () => new SimHeartRate(clock, simHeartRateConfig, () => engine.getSnapshot().powerW),
+    bluetooth: () => new BleHeartRate(connector, clock, bleConfig.reconnect),
+  });
+  const controller = new SimController(clock);
+
+  const attachTrainer = () => {
+    engine.setTrainer(trainerSlot.device);
+    wattLock.setTrainer(trainerSlot.device);
+  };
+  attachTrainer();
+  trainerSlot.subscribe(attachTrainer);
+  engine.setHeartRate(heartRateSlot.device);
+  heartRateSlot.subscribe(() => engine.setHeartRate(heartRateSlot.device));
+
+  // Ending a ride releases the trainer.
+  let lastStatus = engine.getSnapshot().status;
+  engine.subscribe(() => {
+    const { status } = engine.getSnapshot();
+    if (status === 'finished' && lastStatus !== 'finished') wattLock.disable();
+    lastStatus = status;
+  });
+
+  return { clock, db, routes, builtInRoutes, packetLog, engine, wattLock, trainerSlot, heartRateSlot, controller };
 }
 
 export type Session = ReturnType<typeof createSession>;

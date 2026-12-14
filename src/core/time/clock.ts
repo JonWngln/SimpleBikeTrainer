@@ -1,7 +1,7 @@
 import type { Unsubscribe } from '../util/emitter';
 
 /**
- * Source of time and periodic callbacks. Injected everywhere so that domain logic
+ * Source of time and timers. Injected everywhere so that domain logic
  * can be driven deterministically in tests (see ManualClock).
  */
 export interface Clock {
@@ -9,6 +9,8 @@ export interface Clock {
   now(): number;
   /** Calls `callback` every `intervalMs` until the returned function is called. */
   every(intervalMs: number, callback: () => void): Unsubscribe;
+  /** Calls `callback` once after `delayMs`, unless cancelled first. */
+  after(delayMs: number, callback: () => void): Unsubscribe;
 }
 
 export class RealClock implements Clock {
@@ -20,10 +22,16 @@ export class RealClock implements Clock {
     const id = setInterval(callback, intervalMs);
     return () => clearInterval(id);
   }
+
+  after(delayMs: number, callback: () => void): Unsubscribe {
+    const id = setTimeout(callback, delayMs);
+    return () => clearTimeout(id);
+  }
 }
 
 interface Timer {
   id: number;
+  /** 0 for one-shot timers. */
   intervalMs: number;
   nextAt: number;
   callback: () => void;
@@ -45,11 +53,11 @@ export class ManualClock implements Clock {
 
   every(intervalMs: number, callback: () => void): Unsubscribe {
     if (intervalMs <= 0) throw new Error('intervalMs must be positive');
-    const id = this.nextId++;
-    this.timers.set(id, { id, intervalMs, nextAt: this.current + intervalMs, callback });
-    return () => {
-      this.timers.delete(id);
-    };
+    return this.add(intervalMs, this.current + intervalMs, callback);
+  }
+
+  after(delayMs: number, callback: () => void): Unsubscribe {
+    return this.add(0, this.current + Math.max(0, delayMs), callback);
   }
 
   advance(ms: number): void {
@@ -61,9 +69,38 @@ export class ManualClock implements Clock {
       }
       if (due === undefined) break;
       this.current = due.nextAt;
-      due.nextAt += due.intervalMs;
+      if (due.intervalMs > 0) due.nextAt += due.intervalMs;
+      else this.timers.delete(due.id);
       due.callback();
     }
     this.current = target;
   }
+
+  /** Advances time timer by timer, letting pending promise callbacks run after each one. */
+  async advanceAsync(ms: number): Promise<void> {
+    const target = this.current + ms;
+    await flushPromises();
+    for (;;) {
+      let next = Number.POSITIVE_INFINITY;
+      for (const timer of this.timers.values()) next = Math.min(next, timer.nextAt);
+      if (next > target) break;
+      this.advance(next - this.current);
+      await flushPromises();
+    }
+    this.current = target;
+  }
+
+  private add(intervalMs: number, nextAt: number, callback: () => void): Unsubscribe {
+    const id = this.nextId++;
+    this.timers.set(id, { id, intervalMs, nextAt, callback });
+    return () => {
+      this.timers.delete(id);
+    };
+  }
+}
+
+/** Resolves after all pending microtasks (including chains they queue) have run. */
+export function flushPromises(): Promise<void> {
+  // A macrotask runs only once the microtask queue is fully drained.
+  return new Promise((resolve) => setTimeout(resolve, 0));
 }

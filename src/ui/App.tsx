@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { Session } from '../app/session';
 import { mapConfig } from '../config';
+import { SimTrainer } from '../core/devices/sim/simTrainer';
+import { BleLogPanel } from './components/BleLogPanel';
 import { DeviceTiles } from './components/DeviceTiles';
 import { ElevationProfile } from './components/ElevationProfile';
 import { Hud } from './components/Hud';
@@ -8,12 +10,15 @@ import { MapView } from './components/MapView';
 import { RideControls } from './components/RideControls';
 import { RouteLibraryPanel } from './components/RouteLibraryPanel';
 import { SimPanel } from './components/SimPanel';
-import { useRide } from './hooks';
+import { WattLockControls } from './components/WattLockControls';
+import { useRide, useSlot, useWattLock } from './hooks';
 import { useRoutes } from './useRoutes';
 
 export function App({ session }: { session: Session }) {
-  const { engine, trainer, heartRate, controller, routes: library, builtInRoutes } = session;
+  const { engine, wattLock, trainerSlot, heartRateSlot, controller, packetLog, routes: library, builtInRoutes } = session;
   const ride = useRide(engine);
+  const lock = useWattLock(wattLock);
+  const { device: trainer } = useSlot(trainerSlot);
   const routes = useRoutes(library, engine, builtInRoutes);
   const [headingUp, setHeadingUp] = useState(mapConfig.headingUpByDefault);
 
@@ -34,14 +39,16 @@ export function App({ session }: { session: Session }) {
             <button type="button" className="map-toggle" onClick={() => setHeadingUp((v) => !v)}>
               {headingUp ? 'Heading up' : 'North up'}
             </button>
+            <WattLockControls wattLock={wattLock} />
           </div>
           {route && <ElevationProfile route={route} progress={ride.route} />}
-          <Hud ride={ride} />
+          <Hud ride={ride} wattLock={lock} />
         </div>
         <div className="app__side">
-          <DeviceTiles trainer={trainer} heartRate={heartRate} controller={controller} />
+          <DeviceTiles trainerSlot={trainerSlot} heartRateSlot={heartRateSlot} controller={controller} locked={inRide} />
           <RouteLibraryPanel state={routes} locked={inRide} />
-          <SimPanel trainer={trainer} controller={controller} />
+          <SimPanel trainer={trainer instanceof SimTrainer ? trainer : null} controller={controller} />
+          <BleLogPanel log={packetLog} />
         </div>
       </main>
     </div>

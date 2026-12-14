@@ -5,23 +5,48 @@ import type { ControllerButton } from '../../core/devices/types';
 
 const BUTTONS: ControllerButton[] = ['plus', 'b', 'a', 'y', 'z'];
 
-/** Dev panel to play the rider: power, cadence, ERG target and controller buttons. */
-export function SimPanel({ trainer, controller }: { trainer: SimTrainer; controller: SimController }) {
-  const [riderPower, setRiderPower] = useState(trainer.riderPower);
-  const [cadence, setCadence] = useState(trainer.cadence);
-  const [ergInput, setErgInput] = useState('200');
-  const [ergTarget, setErgTarget] = useState(trainer.ergTarget);
+// Stable React keys per trainer instance, so the sliders reset when the trainer is swapped.
+const instanceIds = new WeakMap<object, number>();
+let nextInstanceId = 0;
+function instanceKey(object: object): string {
+  let id = instanceIds.get(object);
+  if (id === undefined) instanceIds.set(object, (id = nextInstanceId++));
+  return String(id);
+}
 
-  const applyErg = (watts: number | null) => {
-    void trainer.setErgTarget(watts);
-    setErgTarget(watts);
-  };
-
+/**
+ * Dev panel to play the rider: power and cadence of the simulated trainer, and the
+ * simulated controller's buttons. ERG is driven by the watt lock, not from here.
+ */
+export function SimPanel({ trainer, controller }: { trainer: SimTrainer | null; controller: SimController }) {
   return (
     <aside className="sim-panel">
       <h2>Simulator</h2>
+      {trainer ? <SimRider key={instanceKey(trainer)} trainer={trainer} /> : <p className="tile__detail">Trainer is on Bluetooth.</p>}
+      <div className="sim-panel__buttons">
+        {BUTTONS.map((button) => (
+          <button
+            key={button}
+            type="button"
+            onPointerDown={() => controller.press(button)}
+            onPointerUp={() => controller.release(button)}
+            onPointerLeave={(e) => e.buttons > 0 && controller.release(button)}
+          >
+            {button === 'plus' ? '+' : button.toUpperCase()}
+          </button>
+        ))}
+      </div>
+    </aside>
+  );
+}
+
+function SimRider({ trainer }: { trainer: SimTrainer }) {
+  const [riderPower, setRiderPower] = useState(trainer.riderPower);
+  const [cadence, setCadence] = useState(trainer.cadence);
+  return (
+    <>
       <label>
-        Rider power <strong>{riderPower} W</strong>
+        Rider power (no ERG) <strong>{riderPower} W</strong>
         <input
           type="range"
           min={0}
@@ -50,29 +75,6 @@ export function SimPanel({ trainer, controller }: { trainer: SimTrainer; control
           }}
         />
       </label>
-      <div className="sim-panel__erg">
-        <span>ERG target: {ergTarget === null ? 'off' : `${ergTarget} W`}</span>
-        <input type="number" min={0} max={1500} value={ergInput} onChange={(e) => setErgInput(e.target.value)} />
-        <button type="button" onClick={() => applyErg(Number(ergInput))}>
-          Set
-        </button>
-        <button type="button" onClick={() => applyErg(null)} disabled={ergTarget === null}>
-          Release
-        </button>
-      </div>
-      <div className="sim-panel__buttons">
-        {BUTTONS.map((button) => (
-          <button
-            key={button}
-            type="button"
-            onPointerDown={() => controller.press(button)}
-            onPointerUp={() => controller.release(button)}
-            onPointerLeave={(e) => e.buttons > 0 && controller.release(button)}
-          >
-            {button === 'plus' ? '+' : button.toUpperCase()}
-          </button>
-        ))}
-      </div>
-    </aside>
+    </>
   );
 }

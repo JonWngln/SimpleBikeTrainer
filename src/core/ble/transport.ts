@@ -1,0 +1,50 @@
+import type { Unsubscribe } from '../util/emitter';
+
+/** 16-bit SIG UUID as number, or full 128-bit UUID string. */
+export type BleUuid = number | string;
+
+/**
+ * Minimal view of a GATT connection to one device. Protocol code depends on this
+ * interface only, so it can be tested with a fake (see test/fakeBle.ts).
+ */
+export interface BleConnection {
+  readonly deviceName: string;
+  readonly connected: boolean;
+  /** (Re)establishes the GATT connection. Subscriptions must be renewed afterwards. */
+  connect(): Promise<void>;
+  /** User-initiated disconnect. Does not fire onDisconnected listeners. */
+  disconnect(): void;
+  /** Fires when the link drops without disconnect() being called. */
+  onDisconnected(listener: () => void): Unsubscribe;
+  read(service: BleUuid, characteristic: BleUuid): Promise<DataView>;
+  write(service: BleUuid, characteristic: BleUuid, data: Uint8Array): Promise<void>;
+  /** Starts notifications or indications. */
+  subscribe(service: BleUuid, characteristic: BleUuid, listener: (value: DataView) => void): Promise<void>;
+}
+
+export interface BleDeviceRequest {
+  /** Services the device must advertise (any of them). */
+  services: BleUuid[];
+  /** Further services we need access to. */
+  optionalServices?: BleUuid[];
+}
+
+/** Shows the browser's device chooser and returns a (not yet connected) connection. */
+export type BleConnector = (request: BleDeviceRequest) => Promise<BleConnection>;
+
+export function toHex(view: DataView): string {
+  return Array.from(new Uint8Array(view.buffer, view.byteOffset, view.byteLength), (b) => b.toString(16).padStart(2, '0')).join(' ');
+}
+
+export function fromHex(hex: string): DataView {
+  const bytes = hex
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((b) => Number.parseInt(b, 16));
+  return new DataView(new Uint8Array(bytes).buffer);
+}
+
+export function uuidLabel(uuid: BleUuid): string {
+  return typeof uuid === 'number' ? `0x${uuid.toString(16).padStart(4, '0')}` : uuid;
+}

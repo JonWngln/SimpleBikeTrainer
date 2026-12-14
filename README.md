@@ -22,6 +22,10 @@ npm run typecheck
 npm run build
 ```
 
+### Real hardware
+
+Open the app in Chrome or Edge, pick **Bluetooth** on the Trainer or Heart rate tile and choose the device in the browser's dialog. The dev server on `localhost` counts as a secure context, so Web Bluetooth works without HTTPS. The **BLE log** panel records raw packets; download it to turn real captures into test fixtures (`test/fixtures/`).
+
 Tunables live in `src/config/*.json` (physics, ride engine, simulator, route smoothing, map).
 
 Map tiles come from the [OpenStreetMap](https://www.openstreetmap.org/copyright) tile servers; please respect their [tile usage policy](https://operations.osmfoundation.org/policies/tiles/).

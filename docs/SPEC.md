@@ -93,6 +93,8 @@ Map fills most of the screen; overlays:
 
 Notes: Direto XR allows only one BLE connection at a time; ERG step response ~3–4 s (150→450 W).
 
+FTMS control flow: Request Control → Start/Resume ("not supported" is tolerated) → Set Target Power. Releasing ERG (watt lock off, before milestone 4) sends Indoor Bike Simulation with a flat road (`src/config/ble.json`). The last ERG target is re-applied after an automatic reconnect.
+
 ### 5.2 Heart rate
 
 Standard Bluetooth Heart Rate Service (0x180D).

@@ -1,3 +1,4 @@
+import type { WattLockState } from '../../core/control/wattLock';
 import type { RideSnapshot } from '../../core/engine/rideEngine';
 import { formatDuration, formatKm, formatKmh } from '../format';
 
@@ -13,10 +14,11 @@ function Metric({ label, value, unit, primary = false }: { label: string; value:
   );
 }
 
-export function Hud({ ride }: { ride: RideSnapshot }) {
+export function Hud({ ride, wattLock }: { ride: RideSnapshot; wattLock: WattLockState }) {
   return (
     <div className="hud">
       <Metric label="Power (3 s)" value={Math.round(ride.powerAvgW).toString()} unit="W" primary />
+      <Metric label="Target" value={wattLock.enabled ? wattLock.targetW.toString() : '–'} unit={wattLock.enabled ? 'W' : ''} />
       <Metric label="Heart rate" value={ride.heartRateBpm === null ? '–' : ride.heartRateBpm.toString()} unit="bpm" />
       <Metric label="Cadence" value={Math.round(ride.cadenceRpm).toString()} unit="rpm" />
       <Metric label="Speed" value={formatKmh(ride.speedMps)} unit="km/h" />

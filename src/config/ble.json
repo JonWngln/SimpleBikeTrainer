@@ -1,0 +1,14 @@
+{
+  "controlPointTimeoutMs": 3000,
+  "reconnect": {
+    "initialDelayMs": 1000,
+    "maxDelayMs": 10000,
+    "backoffFactor": 2
+  },
+  "freeRideSimulation": {
+    "windSpeedMps": 0,
+    "gradePct": 0,
+    "crr": 0.004,
+    "cwKgPerM": 0.51
+  }
+}

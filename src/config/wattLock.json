@@ -1,0 +1,8 @@
+{
+  "stepW": 5,
+  "largeStepW": 50,
+  "minW": 50,
+  "maxW": 1500,
+  "roundToW": 5,
+  "fallbackTargetW": 150
+}
