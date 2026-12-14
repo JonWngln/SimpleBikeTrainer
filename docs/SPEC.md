@@ -43,7 +43,10 @@ All data stays local in the browser.
 
 **A route is always running.** Map and elevation profile are always visible. The map is the equivalent of Zwift's 3D rendering.
 
-- **Route end:** teleport back to the start and continue indefinitely (recording continues). If start and end are within ~50 m, it is treated as a loop and continues seamlessly.
+- **Route end:** riding continues indefinitely (recording continues).
+  - **Loop** (start and end within ~50 m): wraps seamlessly to the start.
+  - **A→B route:** the rider turns around at the end and rides the route back (out & back), then turns again at the start, and so on. No jumps in position, track or elevation profile. Grade and heading are mirrored on the way back.
+  - A "lap" is one pass through the route (each loop crossing or turnaround starts a new one).
 - Position on the route is always derived from the **physics model** (speed from power, grade, mass, drag).
 
 ### 3.1 Mode: Free Roam
@@ -144,7 +147,7 @@ Keyboard fallback: ↑/↓ = +/B, `W` = watt lock, Space = pause.
 - Auto-pause when power or cadence is 0 for more than 3 s.
 - **Crash safety:** the in-progress ride is checkpointed to IndexedDB every 5–10 s; on next start the app offers to resume or save an interrupted ride.
 - Ride history in the app: list, download FIT, (re-)upload to Strava, and "export all rides as FIT".
-- FIT export as a **Virtual Ride with GPS track**. Teleports at route end appear as a jump in the track; that is accepted.
+- FIT export as a **Virtual Ride with GPS track**. The track is continuous (no teleports, see §3).
 
 ### Strava upload
 
@@ -163,7 +166,7 @@ Agents cannot pedal or drive Web Bluetooth in automation. Therefore:
 ## 11. Milestones
 
 1. **Scaffold & simulator:** repo, Vite, Vitest, device interfaces, simulated trainer, ride engine at 1 Hz.
-2. **Map & route:** GPX import, smoothing, MapLibre, elevation profile, loop/teleport. Ridden with the simulator.
+2. **Map & route:** GPX import, smoothing, MapLibre, elevation profile, loop / out-and-back. Ridden with the simulator.
 3. **Real trainer (Direto, FTMS) & heart rate**, Free Roam with watt lock. → first real ride.
 4. **Physics & virtual shifting**, JSON tuning config.
 5. **Zwift Click v2 (right pod) & keyboard.**

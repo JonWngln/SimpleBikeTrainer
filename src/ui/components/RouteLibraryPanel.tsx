@@ -74,7 +74,7 @@ export function RouteLibraryPanel({ state, locked }: { state: RoutesState; locke
                 <span className="route-item__text">
                   <strong>{route.name}</strong>
                   <small>
-                    {formatKm(route.totalDistanceM)} km · {Math.round(route.elevationGainM)} m ↑ · {route.isLoop ? 'loop' : 'A→B'}
+                    {formatKm(route.totalDistanceM)} km · {Math.round(route.elevationGainM)} m ↑ · {route.isLoop ? 'loop' : 'out & back'}
                   </small>
                 </span>
               </button>

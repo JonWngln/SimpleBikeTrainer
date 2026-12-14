@@ -20,7 +20,10 @@ export interface EngineConfig {
 export type RideStatus = 'idle' | 'riding' | 'paused' | 'finished';
 
 export interface RouteProgress extends RoutePosition {
-  /** 1-based count of times through the route. Increments at the end (loop or teleport). */
+  /**
+   * 1-based count of passes through the route. Increments each time the rider crosses the
+   * start/finish of a loop or turns around at either end of an out-and-back (A→B) route.
+   */
   lap: number;
 }
 
@@ -156,14 +159,35 @@ export class RideEngine {
   private advanceRoute(progress: RouteProgress | null, meters: number): RouteProgress | null {
     if (!this.route || !progress) return progress;
     const total = this.route.totalDistanceM;
-    let distance = progress.distanceM + meters;
+    let distance = progress.distanceM;
+    let direction = progress.direction;
     let lap = progress.lap;
-    // Loop or teleport back to the start: both are the same arithmetic, see SPEC §3.
-    while (distance >= total) {
-      distance -= total;
-      lap++;
+
+    if (this.route.isLoop) {
+      // Loops wrap seamlessly.
+      distance += meters;
+      while (distance >= total) {
+        distance -= total;
+        lap++;
+      }
+      return { ...positionOnRoute(this.route, distance, 'forward'), lap };
     }
-    return { ...positionOnRoute(this.route, distance), lap };
+
+    // A→B routes: turn around at either end and ride back, so the track never jumps (SPEC §3).
+    let remaining = meters;
+    while (remaining > 0) {
+      const toEnd = direction === 'forward' ? total - distance : distance;
+      if (remaining < toEnd) {
+        distance += direction === 'forward' ? remaining : -remaining;
+        remaining = 0;
+      } else {
+        remaining -= toEnd;
+        distance = direction === 'forward' ? total : 0;
+        direction = direction === 'forward' ? 'reverse' : 'forward';
+        lap++;
+      }
+    }
+    return { ...positionOnRoute(this.route, distance, direction), lap };
   }
 
   // --- Store interface (works with React's useSyncExternalStore) ---------------

@@ -32,14 +32,18 @@ export function ElevationProfile({ route, progress }: { route: Route; progress: 
         <path d={area} className="profile__area" />
         <path d={line} className="profile__line" vectorEffect="non-scaling-stroke" />
       </svg>
-      {position !== null && <div className="profile__marker" style={{ left: `${position}%` }} />}
+      {position !== null && progress && (
+        <div className="profile__marker" style={{ left: `${position}%` }}>
+          <span className="profile__arrow">{progress.direction === 'forward' ? '▶' : '◀'}</span>
+        </div>
+      )}
       <div className="profile__labels">
         <span>
-          {route.name} · {formatKm(route.totalDistanceM)} km · {Math.round(route.elevationGainM)} m ↑ · {route.isLoop ? 'loop' : 'A→B (teleport at end)'}
+          {route.name} · {formatKm(route.totalDistanceM)} km · {Math.round(route.elevationGainM)} m ↑ · {route.isLoop ? 'loop' : 'out & back'}
         </span>
         <span>
           {Math.round(minEle)}–{Math.round(maxEle)} m
-          {progress && ` · lap ${progress.lap} · ${formatKm(progress.distanceM)} km`}
+          {progress && ` · lap ${progress.lap}${progress.direction === 'reverse' ? ' (return)' : ''} · ${formatKm(progress.distanceM)} km`}
         </span>
       </div>
     </div>

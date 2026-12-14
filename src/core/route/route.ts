@@ -32,16 +32,23 @@ export interface Route {
   spacingM: number;
   totalDistanceM: number;
   elevationGainM: number;
-  /** true: start and end meet, riding wraps seamlessly. false: rider teleports back to the start (SPEC §3). */
+  /** true: start and end meet, riding wraps seamlessly. false: at each end the rider turns around and rides back (SPEC §3). */
   isLoop: boolean;
   headingLookaheadM: number;
 }
 
+/** Direction of travel along the route's point order. Loops are always ridden forward. */
+export type RouteDirection = 'forward' | 'reverse';
+
 export interface RoutePosition extends LatLon {
+  /** Distance from the route's first point (independent of the direction of travel). */
   distanceM: number;
   elevationM: number;
+  /** Grade in the direction of travel. */
   gradePct: number;
+  /** Bearing in the direction of travel. */
   headingDeg: number;
+  direction: RouteDirection;
 }
 
 export class RouteError extends Error {
@@ -96,31 +103,39 @@ export function buildRoute(track: GpxTrack, config: RouteConfig, fallbackName = 
   };
 }
 
-/** Position at `distanceM` from the start; the value is clamped to the route length. */
-export function positionOnRoute(route: Route, distanceM: number): RoutePosition {
-  const d = clamp(distanceM, 0, route.totalDistanceM);
+/**
+ * Position at `distanceM` from the route's first point, travelling in `direction`.
+ * The distance is clamped to the route length.
+ */
+export function positionOnRoute(route: Route, distanceM: number, direction: RouteDirection = 'forward'): RoutePosition {
+  const total = route.totalDistanceM;
+  const d = clamp(distanceM, 0, total);
   const here = interpolate(route, d);
+  const sign = direction === 'forward' ? 1 : -1;
 
-  let from: LatLon = here;
-  let toDistance = d + route.headingLookaheadM;
-  if (toDistance > route.totalDistanceM) {
+  let fromDistance = d;
+  let toDistance = d + sign * route.headingLookaheadM;
+  if (toDistance > total || toDistance < 0) {
     if (route.isLoop) {
-      toDistance -= route.totalDistanceM;
+      toDistance = ((toDistance % total) + total) % total;
     } else {
-      // Near the end of an open route: look backwards instead.
-      from = interpolate(route, Math.max(0, d - route.headingLookaheadM));
+      // Near the end we're heading for: measure from behind instead of looking ahead.
+      fromDistance = clamp(d - sign * route.headingLookaheadM, 0, total);
       toDistance = d;
     }
   }
-  const to = interpolate(route, toDistance);
-  const headingDeg = bearingDeg(from, to);
+  const headingDeg = bearingDeg(interpolate(route, fromDistance), interpolate(route, toDistance));
 
-  return { ...here, distanceM: d, headingDeg };
+  // Segment grades are stored forward. Riding backwards, the segment we're on is the one
+  // ending at d (hence the tiny offset at exact point boundaries), with its sign flipped.
+  const gradePct = direction === 'forward' ? here.gradePct : -interpolate(route, Math.max(0, d - 1e-6)).gradePct || 0;
+
+  return { ...here, gradePct, distanceM: d, headingDeg, direction };
 }
 
 // --- helpers ---------------------------------------------------------------------
 
-function interpolate(route: Route, d: number): Omit<RoutePosition, 'headingDeg' | 'distanceM'> {
+function interpolate(route: Route, d: number): Omit<RoutePosition, 'headingDeg' | 'distanceM' | 'direction'> {
   const { points, spacingM } = route;
   let i = Math.min(Math.floor(d / spacingM), points.length - 2);
   // Guard against float edge cases around segment boundaries.

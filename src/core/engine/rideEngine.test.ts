@@ -3,6 +3,7 @@ import { SimHeartRate } from '../devices/sim/simHeartRate';
 import { SimTrainer } from '../devices/sim/simTrainer';
 import { steadyStateFlatSpeed, SteadyStateFlatSpeedModel, type PhysicsConfig, type SpeedInput } from '../physics/speedModel';
 import { buildRoute, type RouteConfig } from '../route/route';
+import { syntheticLoop } from '../route/synthetic';
 import { ManualClock } from '../time/clock';
 import { RideEngine, type EngineConfig } from './rideEngine';
 
@@ -193,16 +194,51 @@ describe('RideEngine', () => {
       expect(sample?.altitudeM).toBeCloseTo(s.route!.elevationM);
     });
 
-    it('teleports back to the start at the end and counts laps', async () => {
+    it('turns around at the end of an A→B route and rides back without jumping', async () => {
       const { clock, engine, snap } = await setup();
       engine.setRoute(line);
       engine.start();
       // ~9.3 m/s at 200 W → the 500 m route takes ~54 s.
       clock.advance(60_000);
       const s = snap();
-      expect(s.route?.lap).toBe(2);
-      expect(s.route?.distanceM).toBeCloseTo(s.distanceM - line.totalDistanceM);
-      expect(s.distanceM).toBeGreaterThan(line.totalDistanceM);
+      expect(s.route).toMatchObject({ lap: 2, direction: 'reverse' });
+      expect(s.route?.distanceM).toBeCloseTo(2 * line.totalDistanceM - s.distanceM);
+      // Riding back down the 2 % climb, heading south.
+      expect(s.route?.gradePct).toBeCloseTo(-2);
+      expect(s.route?.headingDeg).toBeCloseTo(180, 3);
+
+      // The recorded track is continuous: no step is longer than one second of riding.
+      const samples = engine.getSamples();
+      for (let i = 1; i < samples.length; i++) {
+        const a = samples[i - 1]!;
+        const b = samples[i]!;
+        const stepM = Math.abs(b.lat! - a.lat!) * 111_195;
+        expect(stepM).toBeLessThanOrEqual(b.speedMps * 1.01);
+      }
+    });
+
+    it('turns around again at the start and keeps counting passes', async () => {
+      const { clock, engine, snap } = await setup();
+      engine.setRoute(line);
+      engine.start();
+      clock.advance(115_000); // ~1070 m: out (500), back (500), out again
+      const s = snap();
+      expect(s.route).toMatchObject({ lap: 3, direction: 'forward' });
+      expect(s.route?.distanceM).toBeCloseTo(s.distanceM - 2 * line.totalDistanceM);
+    });
+
+    it('wraps loops seamlessly in the forward direction', async () => {
+      const { clock, engine, snap } = await setup();
+      const loop = buildRoute(
+        syntheticLoop({ center: { lat: 0, lon: 0 }, radiusM: 80, pointCount: 60, hills: 1, hillHeightM: 0, baseElevationM: 0 }),
+        routeConfig,
+      );
+      engine.setRoute(loop);
+      engine.start();
+      clock.advance(60_000); // ~560 m on a ~500 m loop
+      const s = snap();
+      expect(s.route).toMatchObject({ lap: 2, direction: 'forward' });
+      expect(s.route?.distanceM).toBeCloseTo(s.distanceM - loop.totalDistanceM);
     });
 
     it('cannot change the route during a ride', async () => {

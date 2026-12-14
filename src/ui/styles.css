@@ -307,6 +307,15 @@ button.primary {
   background: #fff;
 }
 
+.profile__arrow {
+  position: absolute;
+  top: -2px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.6rem;
+  color: #fff;
+}
+
 .profile__labels {
   position: absolute;
   inset: 0 0.75rem auto;

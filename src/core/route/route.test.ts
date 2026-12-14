@@ -105,6 +105,26 @@ describe('positionOnRoute', () => {
     expect(positionOnRoute(line, -5).distanceM).toBe(0);
   });
 
+  it('reverses heading and grade when riding backwards', () => {
+    const pos = positionOnRoute(line, 255, 'reverse');
+    expect(pos.direction).toBe('reverse');
+    expect(pos.lat * M_PER_DEG_LAT).toBeCloseTo(255, 0);
+    expect(pos.gradePct).toBeCloseTo(-5);
+    expect(pos.headingDeg).toBeCloseTo(180, 3);
+  });
+
+  it('uses the segment behind when reversing from an exact point boundary', () => {
+    // Steep first 100 m, flat afterwards: reversing at exactly 100 m is on the steep segment.
+    const route = buildRoute(northLine(300, 10, (d) => (d <= 100 ? d * 0.1 : 10)), config);
+    expect(positionOnRoute(route, 100, 'forward').gradePct).toBeCloseTo(0);
+    expect(positionOnRoute(route, 100, 'reverse').gradePct).toBeCloseTo(-10);
+  });
+
+  it('keeps heading sensible near the start when reversing', () => {
+    expect(positionOnRoute(line, 5, 'reverse').headingDeg).toBeCloseTo(180, 3);
+    expect(Object.is(positionOnRoute(buildRoute(northLine(100, 10, () => 0), config), 50, 'reverse').gradePct, 0)).toBe(true);
+  });
+
   it('looks ahead across the seam of a loop', () => {
     const loop = buildRoute(syntheticLoop({ center: { lat: 0, lon: 0 }, radiusM: 500, pointCount: 100, hills: 1, hillHeightM: 0, baseElevationM: 0 }), config);
     // The synthetic loop starts due north of the centre and runs clockwise, so heading at the seam is ~east.
