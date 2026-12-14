@@ -1,0 +1,8 @@
+{
+  "resampleSpacingM": 10,
+  "elevationSmoothingWindowM": 100,
+  "maxGradePct": 20,
+  "loopThresholdM": 50,
+  "headingLookaheadM": 40,
+  "minPointSpacingM": 0.5
+}

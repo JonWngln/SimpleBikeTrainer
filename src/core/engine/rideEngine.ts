@@ -1,5 +1,6 @@
 import type { HeartRateData, HeartRateMonitor, Trainer, TrainerData } from '../devices/types';
 import type { SpeedModel } from '../physics/speedModel';
+import { positionOnRoute, type Route, type RoutePosition } from '../route/route';
 import type { Clock } from '../time/clock';
 import { Emitter, type Unsubscribe } from '../util/emitter';
 import { RollingAverage } from './rollingAverage';
@@ -18,6 +19,11 @@ export interface EngineConfig {
 
 export type RideStatus = 'idle' | 'riding' | 'paused' | 'finished';
 
+export interface RouteProgress extends RoutePosition {
+  /** 1-based count of times through the route. Increments at the end (loop or teleport). */
+  lap: number;
+}
+
 export interface RideSnapshot {
   status: RideStatus;
   autoPaused: boolean;
@@ -33,6 +39,8 @@ export interface RideSnapshot {
   cadenceRpm: number;
   heartRateBpm: number | null;
   sampleCount: number;
+  /** Position on the current route, or null if no route is set. */
+  route: RouteProgress | null;
 }
 
 /** One recorded second of riding. */
@@ -44,6 +52,9 @@ export interface RideSample {
   heartRateBpm: number | null;
   speedMps: number;
   distanceM: number;
+  lat: number | null;
+  lon: number | null;
+  altitudeM: number | null;
 }
 
 const INITIAL_SNAPSHOT: RideSnapshot = {
@@ -59,6 +70,7 @@ const INITIAL_SNAPSHOT: RideSnapshot = {
   cadenceRpm: 0,
   heartRateBpm: null,
   sampleCount: 0,
+  route: null,
 };
 
 export interface RideEngineDeps {
@@ -82,6 +94,7 @@ export class RideEngine {
   private readonly powerAverage: RollingAverage;
 
   private snapshot: RideSnapshot = INITIAL_SNAPSHOT;
+  private route: Route | null = null;
   private samples: RideSample[] = [];
   private stopTicking: Unsubscribe | undefined;
   private lastTickAt = 0;
@@ -121,6 +134,38 @@ export class RideEngine {
     });
   }
 
+  // --- Route ---------------------------------------------------------------------
+
+  /** Selects the route to ride. Only possible while no ride is in progress; returns false otherwise. */
+  setRoute(route: Route | null): boolean {
+    const { status } = this.snapshot;
+    if (status === 'riding' || status === 'paused') return false;
+    this.route = route;
+    this.update({ ...this.snapshot, route: this.routeStart() });
+    return true;
+  }
+
+  getRoute(): Route | null {
+    return this.route;
+  }
+
+  private routeStart(): RouteProgress | null {
+    return this.route ? { ...positionOnRoute(this.route, 0), lap: 1 } : null;
+  }
+
+  private advanceRoute(progress: RouteProgress | null, meters: number): RouteProgress | null {
+    if (!this.route || !progress) return progress;
+    const total = this.route.totalDistanceM;
+    let distance = progress.distanceM + meters;
+    let lap = progress.lap;
+    // Loop or teleport back to the start: both are the same arithmetic, see SPEC §3.
+    while (distance >= total) {
+      distance -= total;
+      lap++;
+    }
+    return { ...positionOnRoute(this.route, distance), lap };
+  }
+
   // --- Store interface (works with React's useSyncExternalStore) ---------------
 
   subscribe = (listener: () => void): Unsubscribe => this.changes.on(listener);
@@ -142,7 +187,7 @@ export class RideEngine {
     this.zeroPowerForS = 0;
     this.lastTickAt = now;
     this.stopTicking = this.clock.every(this.config.tickMs, () => this.tick());
-    this.update({ ...INITIAL_SNAPSHOT, status: 'riding', startedAt: now });
+    this.update({ ...INITIAL_SNAPSHOT, status: 'riding', startedAt: now, route: this.routeStart() });
   }
 
   pause(): void {
@@ -167,7 +212,7 @@ export class RideEngine {
   reset(): void {
     if (this.snapshot.status !== 'finished') return;
     this.samples = [];
-    this.update(INITIAL_SNAPSHOT);
+    this.update({ ...INITIAL_SNAPSHOT, route: this.routeStart() });
   }
 
   dispose(): void {
@@ -214,11 +259,23 @@ export class RideEngine {
       return;
     }
 
-    const speedMps = this.speedModel.update({ powerW, dtS });
+    const speedMps = this.speedModel.update({ powerW, dtS, gradePct: current.route?.gradePct ?? 0 });
     const distanceM = current.distanceM + speedMps * dtS;
     const movingTimeS = current.movingTimeS + dtS;
+    const route = this.advanceRoute(current.route, speedMps * dtS);
 
-    this.samples.push({ timestamp: now, movingTimeS, powerW, cadenceRpm, heartRateBpm, speedMps, distanceM });
+    this.samples.push({
+      timestamp: now,
+      movingTimeS,
+      powerW,
+      cadenceRpm,
+      heartRateBpm,
+      speedMps,
+      distanceM,
+      lat: route?.lat ?? null,
+      lon: route?.lon ?? null,
+      altitudeM: route?.elevationM ?? null,
+    });
 
     this.update({
       ...current,
@@ -229,6 +286,7 @@ export class RideEngine {
       distanceM,
       movingTimeS,
       sampleCount: this.samples.length,
+      route,
     });
   }
 

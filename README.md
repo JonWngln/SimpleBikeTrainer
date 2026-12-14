@@ -22,7 +22,9 @@ npm run typecheck
 npm run build
 ```
 
-Tunables live in `src/config/*.json` (physics, ride engine, simulator).
+Tunables live in `src/config/*.json` (physics, ride engine, simulator, route smoothing, map).
+
+Map tiles come from the [OpenStreetMap](https://www.openstreetmap.org/copyright) tile servers; please respect their [tile usage policy](https://operations.osmfoundation.org/policies/tiles/).
 
 ## License
 

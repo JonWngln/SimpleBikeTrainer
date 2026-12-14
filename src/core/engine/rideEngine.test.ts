@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { SimHeartRate } from '../devices/sim/simHeartRate';
 import { SimTrainer } from '../devices/sim/simTrainer';
-import { steadyStateFlatSpeed, SteadyStateFlatSpeedModel, type PhysicsConfig } from '../physics/speedModel';
+import { steadyStateFlatSpeed, SteadyStateFlatSpeedModel, type PhysicsConfig, type SpeedInput } from '../physics/speedModel';
+import { buildRoute, type RouteConfig } from '../route/route';
 import { ManualClock } from '../time/clock';
 import { RideEngine, type EngineConfig } from './rideEngine';
 
@@ -147,6 +148,79 @@ describe('RideEngine', () => {
     expect(snap().powerW).toBe(200);
     clock.advance(1_000);
     expect(snap()).toMatchObject({ powerW: 0, cadenceRpm: 0, speedMps: 0 });
+  });
+
+  describe('route', () => {
+    const routeConfig: RouteConfig = {
+      resampleSpacingM: 10,
+      elevationSmoothingWindowM: 0,
+      maxGradePct: 20,
+      loopThresholdM: 50,
+      headingLookaheadM: 30,
+      minPointSpacingM: 0.5,
+    };
+    // ~500 m straight line north, 2 % climb; not a loop.
+    const line = buildRoute(
+      { name: 'line', points: Array.from({ length: 51 }, (_, i) => ({ lat: (i * 10) / 111_195, lon: 0, ele: i * 0.2 })) },
+      routeConfig,
+    );
+
+    it('shows the route start before the ride begins', async () => {
+      const { engine, snap } = await setup();
+      expect(engine.setRoute(line)).toBe(true);
+      expect(snap().route).toMatchObject({ distanceM: 0, lap: 1, lat: 0, lon: 0 });
+    });
+
+    it('moves along the route, records positions and passes grade to the speed model', async () => {
+      const { clock, trainer, engine, snap } = await setup();
+      const grades: number[] = [];
+      const model = new SteadyStateFlatSpeedModel(physics);
+      const spy = { update: (input: SpeedInput) => (grades.push(input.gradePct), model.update(input)), reset: () => {} };
+      const engineWithSpy = new RideEngine({ clock, config: engineConfig, speedModel: spy, trainer });
+      engineWithSpy.setRoute(line);
+      engineWithSpy.start();
+      clock.advance(2_000);
+      expect(grades.at(-1)).toBeCloseTo(2);
+
+      engine.setRoute(line);
+      engine.start();
+      clock.advance(10_000);
+      const s = snap();
+      expect(s.route?.distanceM).toBeCloseTo(s.distanceM);
+      expect(s.route?.elevationM).toBeCloseTo(s.distanceM * 0.02, 1);
+      const sample = engine.getSamples().at(-1);
+      expect(sample?.lat).toBeCloseTo(s.route!.lat);
+      expect(sample?.altitudeM).toBeCloseTo(s.route!.elevationM);
+    });
+
+    it('teleports back to the start at the end and counts laps', async () => {
+      const { clock, engine, snap } = await setup();
+      engine.setRoute(line);
+      engine.start();
+      // ~9.3 m/s at 200 W → the 500 m route takes ~54 s.
+      clock.advance(60_000);
+      const s = snap();
+      expect(s.route?.lap).toBe(2);
+      expect(s.route?.distanceM).toBeCloseTo(s.distanceM - line.totalDistanceM);
+      expect(s.distanceM).toBeGreaterThan(line.totalDistanceM);
+    });
+
+    it('cannot change the route during a ride', async () => {
+      const { engine } = await setup();
+      engine.setRoute(line);
+      engine.start();
+      expect(engine.setRoute(null)).toBe(false);
+      expect(engine.getRoute()).toBe(line);
+      engine.stop();
+      expect(engine.setRoute(null)).toBe(true);
+    });
+
+    it('records null positions without a route', async () => {
+      const { clock, engine } = await setup();
+      engine.start();
+      clock.advance(1_000);
+      expect(engine.getSamples()[0]).toMatchObject({ lat: null, lon: null, altitudeM: null });
+    });
   });
 
   it('stop finishes the ride and freezes the snapshot; reset returns to idle', async () => {

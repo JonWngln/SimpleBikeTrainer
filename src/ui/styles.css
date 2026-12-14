@@ -76,14 +76,6 @@ button.primary {
   min-height: 0;
 }
 
-.map-placeholder {
-  flex: 1;
-  display: grid;
-  place-items: center;
-  color: var(--muted);
-  background: repeating-linear-gradient(45deg, #151a20, #151a20 12px, #171c23 12px, #171c23 24px);
-}
-
 .app__side {
   overflow-y: auto;
   padding: 1rem;
@@ -249,4 +241,185 @@ button.primary {
 .sim-panel__buttons button {
   flex: 1;
   font-weight: 600;
+}
+
+/* --- Map & elevation profile (milestone 2) --- */
+
+.map-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.map {
+  position: absolute;
+  inset: 0;
+  background: #151a20;
+}
+
+.map-toggle {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 2;
+  background: rgba(17, 20, 24, 0.85);
+}
+
+.rider-marker {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 3px solid #fff;
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.4);
+}
+
+.profile {
+  position: relative;
+  height: 110px;
+  background: var(--panel);
+  border-top: 1px solid #262d36;
+}
+
+.profile svg {
+  position: absolute;
+  inset: 18px 0 0 0;
+  width: 100%;
+  height: calc(100% - 18px);
+}
+
+.profile__area {
+  fill: rgba(255, 138, 61, 0.18);
+}
+
+.profile__line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.profile__marker {
+  position: absolute;
+  top: 18px;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: #fff;
+}
+
+.profile__labels {
+  position: absolute;
+  inset: 0 0.75rem auto;
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: var(--muted);
+  padding-top: 0.2rem;
+}
+
+/* --- Route library --- */
+
+.routes {
+  background: var(--panel);
+  border-radius: 8px;
+  padding: 0.75rem;
+  border: 2px dashed transparent;
+}
+
+.routes--drop {
+  border-color: var(--accent);
+}
+
+.routes header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.routes h2 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.routes__hint {
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin: 0.3rem 0 0.5rem;
+}
+
+.routes__error {
+  background: #3a1d1d;
+  border-radius: 6px;
+  padding: 0.5rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.8rem;
+}
+
+.routes__error pre {
+  white-space: pre-wrap;
+  margin: 0 0 0.4rem;
+  font-family: inherit;
+}
+
+.routes__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.route-item {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.route-item__main {
+  flex: 1;
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  text-align: left;
+  padding: 0.35rem 0.5rem;
+  min-width: 0;
+}
+
+.route-item--selected .route-item__main {
+  border-color: var(--accent);
+}
+
+.route-item__preview {
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+
+.route-item__preview path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.route-item__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.route-item__text strong {
+  font-size: 0.85rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.route-item__text small {
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.route-item__delete {
+  padding: 0 0.6rem;
 }

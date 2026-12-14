@@ -1,0 +1,10 @@
+{
+  "tileUrl": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+  "tileSize": 256,
+  "maxZoom": 19,
+  "attribution": "© <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">OpenStreetMap</a> contributors",
+  "followZoom": 16,
+  "followPitchDeg": 0,
+  "cameraEaseMs": 1000,
+  "headingUpByDefault": true
+}

@@ -20,6 +20,7 @@ export function Hud({ ride }: { ride: RideSnapshot }) {
       <Metric label="Heart rate" value={ride.heartRateBpm === null ? '–' : ride.heartRateBpm.toString()} unit="bpm" />
       <Metric label="Cadence" value={Math.round(ride.cadenceRpm).toString()} unit="rpm" />
       <Metric label="Speed" value={formatKmh(ride.speedMps)} unit="km/h" />
+      <Metric label="Grade" value={ride.route ? ride.route.gradePct.toFixed(1) : '–'} unit="%" />
       <Metric label="Distance" value={formatKm(ride.distanceM)} unit="km" />
       <Metric label="Moving time" value={formatDuration(ride.movingTimeS)} />
       <Metric label="Elapsed" value={formatDuration(ride.elapsedTimeS)} />

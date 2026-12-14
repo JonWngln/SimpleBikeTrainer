@@ -11,6 +11,8 @@ export interface PhysicsConfig {
 export interface SpeedInput {
   powerW: number;
   dtS: number;
+  /** Grade at the rider's position. Ignored by the milestone-1 flat model. */
+  gradePct: number;
 }
 
 /** Turns rider power into road speed. Swapped for the full dynamic model in milestone 4. */

@@ -1,6 +1,6 @@
 import type { RideEngine, RideSnapshot } from '../../core/engine/rideEngine';
 
-export function RideControls({ engine, ride }: { engine: RideEngine; ride: RideSnapshot }) {
+export function RideControls({ engine, ride, canStart }: { engine: RideEngine; ride: RideSnapshot; canStart: boolean }) {
   return (
     <div className="ride-controls">
       <span className={`status status--${ride.status}`}>
@@ -8,7 +8,13 @@ export function RideControls({ engine, ride }: { engine: RideEngine; ride: RideS
         {ride.autoPaused && ' (auto-paused)'}
       </span>
       {ride.status === 'idle' && (
-        <button type="button" className="primary" onClick={() => engine.start()}>
+        <button
+          type="button"
+          className="primary"
+          disabled={!canStart}
+          title={canStart ? undefined : 'Choose a route first'}
+          onClick={() => engine.start()}
+        >
           Start ride
         </button>
       )}
