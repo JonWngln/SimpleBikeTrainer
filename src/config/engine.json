@@ -1,0 +1,9 @@
+{
+  "tickMs": 1000,
+  "powerAverageWindowS": 3,
+  "dataTimeoutS": 3,
+  "autoPause": {
+    "enabled": true,
+    "zeroForS": 3
+  }
+}

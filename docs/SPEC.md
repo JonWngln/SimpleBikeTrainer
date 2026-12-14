@@ -1,0 +1,190 @@
+# SimpleBikeTrainer (SBT) — Specification
+
+Status: agreed design, 2026-12-14. Changes to this spec are made deliberately, not silently.
+
+## 1. Goal
+
+A lean, free alternative to Zwift for indoor cycling. Built primarily for the author's own use, published as open source (MIT) on GitHub.
+
+Core idea: instead of a 3D world, the rider sees a **map view** of a real GPX route with their current position and an elevation profile. On top of that: structured workouts (ERG) and native virtual shifting.
+
+### Non-goals (v1)
+
+- Multiplayer, accounts, any backend server
+- ANT+ (USB stick)
+- Separate power meter / power match
+- FTP test wizard, training plans
+- Offline map tiles
+- Mobile layout
+- Safari, Firefox, iOS, Linux
+- Workout editor
+
+All data stays local in the browser.
+
+## 2. Platform & stack
+
+- Web app, **Chrome / Edge on desktop** (macOS first), using **Web Bluetooth**.
+- Hosted on **GitHub Pages** (HTTPS is required for Web Bluetooth).
+- Vite + TypeScript + React for UI.
+- **MapLibre GL** with OpenStreetMap raster tiles (chosen over Leaflet because the map must rotate to heading).
+- **Dexie** (IndexedDB) for persistence.
+- **Vitest** for tests.
+- Garmin's official FIT JavaScript SDK for encoding activity files.
+- UI, code, docs and commits in **English**.
+
+### Architecture rules
+
+- Ride engine, physics, protocol parsers/drivers and file formats are **plain TypeScript with no React dependency**, unit-testable in Node.
+- All hardware sits behind interfaces: `Trainer`, `HeartRateMonitor`, `Controller`.
+- A **simulated trainer** (configurable cadence; responds to ERG targets with realistic lag) exists from day one and is the default device during development.
+- The ride engine ticks at **1 Hz** (recording) with a higher-rate loop for UI/physics interpolation where needed.
+
+## 3. Ride model
+
+**A route is always running.** Map and elevation profile are always visible. The map is the equivalent of Zwift's 3D rendering.
+
+- **Route end:** teleport back to the start and continue indefinitely (recording continues). If start and end are within ~50 m, it is treated as a loop and continues seamlessly.
+- Position on the route is always derived from the **physics model** (speed from power, grade, mass, drag).
+
+### 3.1 Mode: Free Roam
+
+Ride the route freely.
+
+- **Virtual shifting** (default): the app models a drivetrain (gear ratio × cadence → wheel speed). From speed, grade, mass, CdA and Crr it computes the power required and sends it continuously to the trainer as an **ERG target**.
+  - Targets are capped and smoothed (configurable).
+  - Below ~40 rpm the target power is reduced automatically to avoid the ERG death spiral.
+  - Downhill: a configurable minimum power floor; you coast with low resistance.
+- **Watt lock** can be toggled on/off at any time:
+  - On: takes over the current power as the ERG target. Adjust in **±5 W** steps (long press: ±50 W).
+  - Off: back to virtual shifting.
+
+### 3.2 Mode: Workout
+
+A `.zwo` workout runs **while riding a route**.
+
+- The trainer is in ERG mode at the workout's target power. Grade only affects speed (and thus map position), not resistance.
+- Intensity adjustable in **±5 %** steps.
+- `Ramp` / `Warmup` / `Cooldown`: target power changes **continuously** (per second).
+- `FreeRide` segments: switch to virtual shifting for the segment.
+- Cadence targets and text events from the `.zwo` are displayed.
+- After the workout ends, the ride continues in **Free Roam with watt lock at the last target** (press A to go back to shifting).
+- Long-press Y skips the current interval.
+
+## 4. Screen / HUD
+
+Map fills most of the screen; overlays:
+
+- Always: power (3 s average), heart rate, cadence, speed, distance, elapsed time, current grade, elevation profile with position marker.
+- Free Roam: current gear (e.g. `34×21` / `7/24`), or target watts when watt lock is on.
+- Workout: interval chart, time remaining in interval, target power, intensity %.
+- Map: **heading-up** and zoomed in close (street level) by default; toggle to north-up.
+
+## 5. Hardware
+
+### 5.1 Trainers
+
+| Trainer | Control protocol | Priority |
+|---|---|---|
+| Elite Direto XR | Bluetooth **FTMS** (0x1826): ERG target power + indoor bike simulation | first |
+| Tacx Neo 2T | **Tacx FE-C over BLE** (Garmin matrix says no FTMS control). Verify with nRF Connect whether newer firmware exposes FTMS; implement FTMS as fallback. | later (milestone 9) |
+
+Notes: Direto XR allows only one BLE connection at a time; ERG step response ~3–4 s (150→450 W).
+
+### 5.2 Heart rate
+
+Standard Bluetooth Heart Rate Service (0x180D).
+
+### 5.3 Controller: Zwift Click v2 (right pod only)
+
+- The left pod is server-locked by Zwift (time-limited unlock via Zwift's servers). **We do not implement the unlock.** Only the right pod's buttons are used; it was never locked.
+- Right pod buttons: **+, A, B, Y, Z**. We still connect via the left pod (it is the BLE endpoint; the right pod relays over a private radio link).
+- Protocol facts (reverse engineered, no official spec): custom service `00000001-19ca-4651-86e5-fa29dcdd09d1`, characteristics Async `…0002` (notify), SyncRX `…0003` (write), SyncTX `…0004` (indicate). Plaintext "RideOn" handshake; Click v2 button frames type `0x23`, protobuf field 1 bitmap, **0 = pressed**. Manufacturer ID `0x094A`.
+
+#### Button mapping (in a config file, not editable in UI for v1)
+
+| Button | Free Roam (shifting) | Free Roam (watt lock) | Workout |
+|---|---|---|---|
+| **+** | shift harder | +5 W | intensity +5 % |
+| **B** | shift easier | −5 W | intensity −5 % |
+| **A** | watt lock on (current watts) | watt lock off | pause / resume |
+| **Y** | toggle heading-up / north-up | same | long press: skip interval |
+| **Z** | mark lap | same | same |
+
+Long press on +/B: multiple gears (e.g. 3) / ±50 W.
+
+Keyboard fallback: ↑/↓ = +/B, `W` = watt lock, Space = pause.
+
+### 5.4 Pairing
+
+- Start screen with three tiles (Trainer, Heart rate, Controller) showing status. Web Bluetooth requires a user gesture/chooser per device per session.
+- Automatic reconnect during a ride when a connection drops.
+- Later experiment: `navigator.bluetooth.getDevices()` (behind a flag) for persistent pairing.
+
+## 6. Physics
+
+- Rider settings (UI): rider weight, bike weight, FTP, drivetrain preset (e.g. 2×12 50/34 + 11–34, or a virtual 1×24).
+- Everything else lives in a **JSON physics config** for tuning by feel: CdA (hoods/drops defaults), Crr, air density, drivetrain inertia/smoothing, ERG target smoothing, power cap, low-cadence threshold and reduction, downhill floor, grade scaling.
+- Tuning is done by editing the JSON and reloading. Keep all constants out of code.
+
+## 7. Routes & GPX
+
+- Import via file upload / drag & drop; stored in IndexedDB with name, length, elevation gain, preview.
+- Elevation taken from the GPX, **smoothed**, grade clamped (e.g. ±20 %).
+- Map tiles: OpenStreetMap (online). Respect the OSM tile usage policy (attribution, reasonable caching).
+- 2–3 self-made sample routes ship with the app.
+
+## 8. Workouts
+
+- Import `.zwo` via upload / drag & drop; stored in IndexedDB.
+- 2–3 self-made sample workouts (e.g. endurance, sweet spot, VO2max).
+
+## 9. Recording & export
+
+- Record at 1 Hz: position, altitude, power, heart rate, cadence, speed, distance, laps.
+- Auto-pause when power or cadence is 0 for more than 3 s.
+- **Crash safety:** the in-progress ride is checkpointed to IndexedDB every 5–10 s; on next start the app offers to resume or save an interrupted ride.
+- Ride history in the app: list, download FIT, (re-)upload to Strava, and "export all rides as FIT".
+- FIT export as a **Virtual Ride with GPS track**. Teleports at route end appear as a jump in the track; that is accepted.
+
+### Strava upload
+
+- No backend, so OAuth uses the **user's own Strava API application**: the user creates one at strava.com/settings/api and enters client ID and secret in settings (stored locally). README documents the steps.
+- Upload as activity type Virtual Ride.
+
+## 10. Testing strategy
+
+Agents cannot pedal or drive Web Bluetooth in automation. Therefore:
+
+- Simulated trainer/HR/controller implement the same interfaces as real devices.
+- Unit tests for physics, GPX smoothing, `.zwo` parser, FIT encoder, FTMS / FE-C / Click parsers (against recorded byte captures).
+- A **BLE recorder** (dev tool) saves real packets from the author's devices as test fixtures.
+- The author tests real hardware after each milestone.
+
+## 11. Milestones
+
+1. **Scaffold & simulator:** repo, Vite, Vitest, device interfaces, simulated trainer, ride engine at 1 Hz.
+2. **Map & route:** GPX import, smoothing, MapLibre, elevation profile, loop/teleport. Ridden with the simulator.
+3. **Real trainer (Direto, FTMS) & heart rate**, Free Roam with watt lock. → first real ride.
+4. **Physics & virtual shifting**, JSON tuning config.
+5. **Zwift Click v2 (right pod) & keyboard.**
+6. **Recording:** checkpoints, history, FIT export. → first complete ride exported.
+7. **Strava upload.**
+8. **Workouts** (`.zwo`) combined with routes.
+9. **Tacx Neo 2T** (FE-C over BLE).
+
+## 12. Licensing
+
+- Project license: **MIT**.
+- Write our own code from protocol facts. Code may be borrowed only from MIT-licensed sources with their copyright notice kept (e.g. `jat255/zwift_click_handling`, `thomaschampagne/zwiftboard`).
+- **Do not copy** code from: OpenBikeControl/bikecontrol (non-commercial licence; older versions GPL-3.0), `cagnulein/qdomyos-zwift` (GPL-3.0), `dvmarinoff/Auuki` (AGPL-3.0), `ajchellew/zwiftplay` (no licence). Reading them for understanding is fine.
+
+## 13. References
+
+- Zwift Play encryption write-up: https://www.makinolo.com/blog/2023/10/08/connecting-to-zwift-play-controllers/
+- zwiftboard (Click v2, MIT): https://github.com/thomaschampagne/zwiftboard
+- zwift_click_handling (Click v1, MIT): https://github.com/jat255/zwift_click_handling
+- BikeControl Click v2 notes: https://bikecontrol.app/blog/zwift-click-v2-with-other-trainer-apps/
+- Tacx trainer protocol matrix: https://developer.garmin.com/tacx-trainer/overview/
+- FE-C over BLE: https://github.com/jedla22/BleTrainerControl
+- Web Bluetooth status: https://github.com/WebBluetoothCG/web-bluetooth/blob/main/implementation-status.md
+- GATT blocklist: https://github.com/WebBluetoothCG/registries/blob/master/gatt_blocklist.txt

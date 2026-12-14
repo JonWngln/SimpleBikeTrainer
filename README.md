@@ -1,0 +1,29 @@
+# SimpleBikeTrainer (SBT)
+
+A lean, free, open-source indoor cycling app that runs in the browser.
+
+- Ride real GPX routes on a map with an elevation profile (no 3D world).
+- Free Roam with native virtual shifting, or a watt lock you can toggle anytime.
+- Structured `.zwo` workouts in ERG mode, while riding a route.
+- Bluetooth smart trainers (FTMS, Tacx FE-C over BLE), heart-rate straps, Zwift Click v2.
+- Export FIT files and upload to Strava. No accounts, no server: everything stays local.
+
+**Status:** planning. See [`docs/SPEC.md`](docs/SPEC.md).
+
+**Requirements:** Chrome or Edge on desktop (Web Bluetooth).
+
+## Development
+
+```bash
+npm install
+npm run dev        # http://localhost:5173, simulated devices
+npm test           # unit tests (Vitest)
+npm run typecheck
+npm run build
+```
+
+Tunables live in `src/config/*.json` (physics, ride engine, simulator).
+
+## License
+
+MIT, see [LICENSE](LICENSE).

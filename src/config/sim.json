@@ -1,0 +1,17 @@
+{
+  "trainer": {
+    "updateIntervalMs": 250,
+    "powerTimeConstantS": 1.2,
+    "powerNoiseW": 4,
+    "cadenceNoiseRpm": 1,
+    "initialRiderPowerW": 150,
+    "initialCadenceRpm": 85
+  },
+  "heartRate": {
+    "updateIntervalMs": 1000,
+    "restBpm": 60,
+    "maxBpm": 185,
+    "powerAtMaxW": 380,
+    "timeConstantS": 25
+  }
+}
