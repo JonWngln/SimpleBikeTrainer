@@ -1,10 +1,13 @@
 import { useState } from 'react';
 import { stravaRedirectUri } from '../../app/strava';
+import type { SegmentSync } from '../../core/strava/segmentSync';
 import type { StravaAccount } from '../../core/strava/stravaAccount';
+import { REQUESTED_SCOPES } from '../../core/strava/stravaApi';
 import { useStore } from '../hooks';
+import { SegmentSyncSection } from './SegmentSyncSection';
 
 /** Strava connection (SPEC §9): the user's own API application, OAuth, auto upload. */
-export function StravaPanel({ account, canLeavePage }: { account: StravaAccount; canLeavePage: boolean }) {
+export function StravaPanel({ account, segmentSync, canLeavePage }: { account: StravaAccount; segmentSync: SegmentSync; canLeavePage: boolean }) {
   const state = useStore(account);
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -59,6 +62,7 @@ export function StravaPanel({ account, canLeavePage }: { account: StravaAccount;
               Disconnect
             </button>
           </div>
+          <SegmentSyncSection sync={segmentSync} canSync={canLeavePage} missingScopes={REQUESTED_SCOPES.some((s) => !state.scopes.includes(s))} />
         </>
       ) : (
         <>

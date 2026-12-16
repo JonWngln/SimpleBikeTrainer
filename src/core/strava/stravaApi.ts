@@ -1,5 +1,5 @@
 /**
- * Strava API calls (OAuth, uploads, routes). Strava answers browser requests with CORS headers, so
+ * Strava API calls (OAuth, uploads, routes, segments). Strava answers browser requests with CORS headers, so
  * the app talks to it directly with the user's own API application (SPEC §9).
  * `fetch` is injected for tests.
  */
@@ -207,6 +207,117 @@ export async function routeStreams(fetch: Fetch, accessToken: string, routeId: s
   if (!latlng || latlng.length < 2) throw new StravaError('Strava sent no positions for this route.');
   const altitude = byType('altitude') as number[] | undefined;
   return { latlng, altitude: altitude && altitude.length === latlng.length ? altitude : null };
+}
+
+/** A starred segment as the starred list reports it, including the athlete's PR (free with the list). */
+export interface StarredSegment {
+  id: number;
+  name: string;
+  activityType: string;
+  distanceM: number;
+  averageGradePct: number;
+  start: LatLonPair | null;
+  end: LatLonPair | null;
+  private: boolean;
+  prElapsedS: number | null;
+  /** ISO date of the PR. */
+  prDate: string | null;
+  prActivityId: number | null;
+  effortCount: number | null;
+}
+
+export type LatLonPair = [number, number];
+
+interface PrStats {
+  pr_elapsed_time?: number | null;
+  pr_date?: string | null;
+  pr_activity_id?: number | null;
+  effort_count?: number | null;
+}
+
+interface SegmentResponse {
+  id: number;
+  name?: string;
+  activity_type?: string;
+  distance?: number;
+  average_grade?: number;
+  start_latlng?: number[] | null;
+  end_latlng?: number[] | null;
+  private?: boolean;
+  athlete_segment_stats?: PrStats | null;
+  athlete_pr_effort?: (PrStats & { elapsed_time?: number; start_date?: string; activity_id?: number }) | null;
+  map?: { polyline?: string | null };
+  xoms?: { kom?: string | null; qom?: string | null; overall?: string | null } | null;
+}
+
+const pair = (v: number[] | null | undefined): LatLonPair | null => (v && v.length === 2 ? [v[0]!, v[1]!] : null);
+
+function toStarred(s: SegmentResponse): StarredSegment {
+  // Strava has reported the PR under both names; take whatever is there.
+  const stats = s.athlete_segment_stats ?? {};
+  const effort = s.athlete_pr_effort ?? {};
+  return {
+    id: s.id,
+    name: s.name?.trim() || `Segment ${s.id}`,
+    activityType: s.activity_type ?? '',
+    distanceM: s.distance ?? 0,
+    averageGradePct: s.average_grade ?? 0,
+    start: pair(s.start_latlng),
+    end: pair(s.end_latlng),
+    private: s.private ?? false,
+    prElapsedS: stats.pr_elapsed_time ?? effort.pr_elapsed_time ?? effort.elapsed_time ?? null,
+    prDate: stats.pr_date ?? effort.pr_date ?? effort.start_date ?? null,
+    prActivityId: effort.pr_activity_id ?? effort.activity_id ?? stats.pr_activity_id ?? null,
+    effortCount: stats.effort_count ?? effort.effort_count ?? null,
+  };
+}
+
+/** One page of the athlete's starred segments. */
+export async function listStarredSegments(fetch: Fetch, accessToken: string, page: number, perPage: number): Promise<StarredSegment[]> {
+  const body = await getJson<SegmentResponse[]>(fetch, accessToken, `/segments/starred?page=${page}&per_page=${perPage}`);
+  return body.map(toStarred);
+}
+
+export interface SegmentDetail extends StarredSegment {
+  /** Encoded polyline of the segment. */
+  polyline: string | null;
+  /** KOM time in seconds; null if Strava didn't send one (`xoms` is undocumented). */
+  komS: number | null;
+}
+
+export async function getSegment(fetch: Fetch, accessToken: string, segmentId: number): Promise<SegmentDetail> {
+  const body = await getJson<SegmentResponse>(fetch, accessToken, `/segments/${segmentId}`);
+  return { ...toStarred(body), polyline: body.map?.polyline ?? null, komS: parseDuration(body.xoms?.kom ?? body.xoms?.overall ?? null) };
+}
+
+export interface SegmentEffort {
+  segmentId: number;
+  elapsedS: number;
+  averageWatts: number | null;
+  /** False when Strava estimated the power instead of reading a power meter. */
+  deviceWatts: boolean;
+}
+
+interface ActivityResponse {
+  segment_efforts?: { elapsed_time?: number; average_watts?: number | null; device_watts?: boolean; segment?: { id?: number } }[];
+}
+
+/** The segment efforts of one of the athlete's activities. */
+export async function getActivityEfforts(fetch: Fetch, accessToken: string, activityId: number): Promise<SegmentEffort[]> {
+  const body = await getJson<ActivityResponse>(fetch, accessToken, `/activities/${activityId}?include_all_efforts=true`);
+  return (body.segment_efforts ?? []).flatMap((e) =>
+    e.segment?.id === undefined
+      ? []
+      : [{ segmentId: e.segment.id, elapsedS: e.elapsed_time ?? 0, averageWatts: e.average_watts ?? null, deviceWatts: e.device_watts ?? false }],
+  );
+}
+
+/** Strava's KOM strings: "4:12", "1:02:03", "52s", "52". Null if unreadable. */
+export function parseDuration(text: string | null | undefined): number | null {
+  if (!text) return null;
+  const t = text.trim().replace(/s$/i, '');
+  if (!/^\d+(:\d{1,2}){0,2}$/.test(t)) return null;
+  return t.split(':').reduce((sum, part) => sum * 60 + Number(part), 0);
 }
 
 async function getJson<T>(fetch: Fetch, accessToken: string, path: string): Promise<T> {

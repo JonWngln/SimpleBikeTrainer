@@ -1,4 +1,6 @@
 import type { RideRecorder } from '../core/recording/recorder';
+import type { Route } from '../core/route/route';
+import type { StoredSegment } from '../core/storage/db';
 import type { RideHistory } from '../core/recording/rideHistory';
 import type { StravaAccount } from '../core/strava/stravaAccount';
 import type { StravaUploader } from '../core/strava/stravaUploader';
@@ -33,4 +35,21 @@ export function autoUpload(recorder: RideRecorder, history: RideHistory, account
       if (stored && !stored.ride.strava) void uploader.upload(id, { name: stored.ride.name, description: '' });
     });
   });
+}
+
+/** Sync priority: 1 for segments starting within the selected route's bounding box (plus a margin), else 0. */
+export function nearRoutePriority(getRoute: () => Route | null, marginDeg = 0.01): (segment: StoredSegment) => number {
+  let cached: { route: Route; box: [number, number, number, number] } | null = null;
+  return (segment) => {
+    const route = getRoute();
+    if (!route || !segment.start) return 0;
+    if (cached?.route !== route) {
+      const lats = route.points.map((p) => p.lat);
+      const lons = route.points.map((p) => p.lon);
+      cached = { route, box: [Math.min(...lats) - marginDeg, Math.max(...lats) + marginDeg, Math.min(...lons) - marginDeg, Math.max(...lons) + marginDeg] };
+    }
+    const [lat, lon] = segment.start;
+    const [minLat, maxLat, minLon, maxLon] = cached.box;
+    return lat >= minLat && lat <= maxLat && lon >= minLon && lon <= maxLon ? 1 : 0;
+  };
 }

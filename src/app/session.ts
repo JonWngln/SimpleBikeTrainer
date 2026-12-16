@@ -11,6 +11,8 @@ import {
   recorderConfig,
   workoutConfig,
   stravaConfig,
+  stravaReadBudgetConfig,
+  segmentSyncConfig,
   physicsConfig,
   routeConfig,
   simHeartRateConfig,
@@ -39,10 +41,12 @@ import { buildDrivetrain, type Drivetrain } from '../core/physics/drivetrain';
 import { RideRecorder } from '../core/recording/recorder';
 import { RideHistory } from '../core/recording/rideHistory';
 import { StravaAccount } from '../core/strava/stravaAccount';
+import { StravaReadBudget } from '../core/strava/readBudget';
+import { SegmentSync } from '../core/strava/segmentSync';
 import { StravaRoutes } from '../core/strava/stravaRoutes';
 import { StravaUploader } from '../core/strava/stravaUploader';
 import { exportRideFit } from './rideExport';
-import { autoUpload, handleStravaRedirect } from './strava';
+import { autoUpload, handleStravaRedirect, nearRoutePriority } from './strava';
 import { riderCdaM2, RoadSpeedModel } from '../core/physics/speedModel';
 import { RouteLibrary } from '../core/route/routeLibrary';
 import { RiderSettingsStore } from '../core/settings/riderSettings';
@@ -165,12 +169,17 @@ export function createSession() {
 
   const fetchFn = (input: string, init?: RequestInit) => fetch(input, init);
   const strava = new StravaAccount(db, fetchFn, clock, stravaConfig);
-  const stravaRoutes = new StravaRoutes(strava, routes, fetchFn, clock, stravaConfig);
+  const stravaBudget = new StravaReadBudget(db, clock, stravaReadBudgetConfig);
+  const stravaRoutes = new StravaRoutes(strava, routes, stravaBudget.fetchFor('foreground', fetchFn), clock, stravaConfig);
+  const isRiding = () => ['riding', 'paused'].includes(engine.getSnapshot().status);
+  const segmentSync = new SegmentSync(db, strava, stravaBudget, fetchFn, clock, segmentSyncConfig, isRiding, nearRoutePriority(() => engine.getRoute()));
   const stravaUploader = new StravaUploader(strava, history, (id) => exportRideFit(history, id), fetchFn, clock, stravaConfig);
   void strava
     .load()
     .then(() => handleStravaRedirect(strava))
     .then(() => stravaUploader.resumePending())
+    .then(() => stravaBudget.load())
+    .then(() => segmentSync.load())
     .catch((error: unknown) => console.warn('Strava setup failed', error));
   autoUpload(recorder, history, strava, stravaUploader);
 
@@ -204,6 +213,7 @@ export function createSession() {
     strava,
     stravaUploader,
     stravaRoutes,
+    segmentSync,
     workouts,
     workout,
     releaseDevices,

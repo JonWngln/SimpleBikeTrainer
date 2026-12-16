@@ -18,7 +18,7 @@ import { WorkoutPanel } from './components/WorkoutPanel';
 
 export function App({ session }: { session: Session }) {
   const { engine, wattLock, shifting, trainerControl, settings, drivetrains, trainerSlot, heartRateSlot, controllerSlot, packetLog } = session;
-  const { routes: library, builtInRoutes, view, history, recorder, strava, stravaUploader, stravaRoutes, workouts: workoutLibrary, workout } = session;
+  const { routes: library, builtInRoutes, view, history, recorder, strava, stravaUploader, stravaRoutes, segmentSync, workouts: workoutLibrary, workout } = session;
   const ride = useRide(engine);
   const control = useStore(trainerControl);
   const gear = useStore(shifting);
@@ -90,6 +90,7 @@ export function App({ session }: { session: Session }) {
             history={history}
             strava={strava}
             uploader={stravaUploader}
+            segmentSync={segmentSync}
             packetLog={packetLog}
             canLeavePage={ride.status === 'idle' || ride.status === 'finished'}
           />

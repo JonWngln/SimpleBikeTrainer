@@ -225,6 +225,13 @@ Implementation notes (milestone 7):
 - **Segments on the route (milestone 11).** A segment matches a route stretch when its start and end project onto the route within `matchStartToleranceM`, every `matchSampleM` sample of its polyline lies within `matchCorridorM` of that stretch, the direction agrees and the lengths agree within `matchLengthTolerance`. Reverse matches count on the way back of an out-and-back route; a segment can match more than once; loops are unrolled once for segments across the start. Matches are drawn on the map and the elevation profile.
 - **Live segment overlay (milestone 12).** Shown `segmentPreviewM` before the start and while on the segment: name, length, grade, KOM time, PR time and power; live elapsed time, remaining distance, average power and projected gap to the PR. Start and finish are interpolated between ticks. Turning around inside the segment or stopping the ride drops the effort; a pause keeps the clock running (elapsed time, as on Strava). The result is shown for `resultDisplayS` and stored on the ride. The UI says the time is virtual and for comparison only (Strava doesn't match virtual rides to real segments).
 - If Strava's segment details carry no KOM (`xoms` is undocumented), the overlay shows the PR only. Leaderboards are not in the API.
+
+Implementation notes (milestone 10):
+
+- The Update button and a table of the synced segments (distance, grade, KOM, PR, PR power; `*` = power estimated by Strava) are in profile → Connections under the Strava connection.
+- Only `Ride` segments are kept. Unstarred segments stay in the table (marked) so starring them again costs no calls; another athlete connecting clears the table.
+- The queue is not stored: it is derived from the table (details missing or older than `komMaxAgeDays`, PR date ≠ date of the stored PR power), so a reload continues where the budget stopped. PR power is skipped without `activity:read_all`; a 403/404 marks the item done instead of retrying it.
+- Route list and import go through the same budget as foreground reads (no reserve). Uploads are not counted (they fall under the overall limit, not the read limit).
 - Tunables in `src/config/strava.json`.
 
 ## 10. Testing strategy

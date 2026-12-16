@@ -3,6 +3,7 @@ import type { PacketLog } from '../../core/ble/packetLog';
 import type { Drivetrain } from '../../core/physics/drivetrain';
 import type { RideHistory } from '../../core/recording/rideHistory';
 import type { RiderSettingsStore } from '../../core/settings/riderSettings';
+import type { SegmentSync } from '../../core/strava/segmentSync';
 import type { StravaAccount } from '../../core/strava/stravaAccount';
 import type { StravaUploader } from '../../core/strava/stravaUploader';
 import { BleLogPanel } from './BleLogPanel';
@@ -28,6 +29,7 @@ export function ProfileOverlay({
   history,
   strava,
   uploader,
+  segmentSync,
   packetLog,
   canLeavePage,
 }: {
@@ -37,6 +39,7 @@ export function ProfileOverlay({
   history: RideHistory;
   strava: StravaAccount;
   uploader: StravaUploader;
+  segmentSync: SegmentSync;
   packetLog: PacketLog;
   canLeavePage: boolean;
 }) {
@@ -65,7 +68,7 @@ export function ProfileOverlay({
           </button>
           {tab === 'rider' && <RiderSettingsPanel store={settings} drivetrains={drivetrains} />}
           {tab === 'rides' && <RideHistoryPanel history={history} strava={strava} uploader={uploader} />}
-          {tab === 'connections' && <StravaPanel account={strava} canLeavePage={canLeavePage} />}
+          {tab === 'connections' && <StravaPanel account={strava} segmentSync={segmentSync} canLeavePage={canLeavePage} />}
           {tab === 'developer' && <BleLogPanel log={packetLog} />}
         </div>
       </aside>

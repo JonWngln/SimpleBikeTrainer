@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import type { RideCheckpoint, RideData, RideRecord } from '../recording/types';
+import type { LatLon } from '../route/geo';
 
 export interface StoredRoute {
   id: number;
@@ -31,6 +32,34 @@ export interface StoredWorkout {
   builtIn: boolean;
 }
 
+/** A starred Strava segment (SPEC §9 segment sync). Cheap list fields plus details fetched one by one. */
+export interface StoredSegment {
+  /** Strava segment id. */
+  id: number;
+  name: string;
+  activityType: string;
+  distanceM: number;
+  averageGradePct: number;
+  start: [number, number] | null;
+  end: [number, number] | null;
+  /** False once unstarred on Strava; kept so details don't have to be fetched again. Indexed as 0/1. */
+  starred: 0 | 1;
+  prElapsedS: number | null;
+  prDate: string | null;
+  prActivityId: number | null;
+  effortCount: number | null;
+  /** Decoded segment line; null until the details are fetched (or if Strava sent none). */
+  polyline: LatLon[] | null;
+  komS: number | null;
+  /** When details (line and KOM) were fetched, epoch ms. */
+  detailFetchedAt: number | null;
+  prWatts: number | null;
+  /** Whether the PR power came from a power meter (false: estimated by Strava). */
+  prDeviceWatts: boolean | null;
+  /** The PR date the power belongs to; differs from `prDate` when the PR changed since. */
+  prWattsForDate: string | null;
+}
+
 export interface Setting {
   key: string;
   value: unknown;
@@ -47,6 +76,8 @@ export class SbtDatabase extends Dexie {
   checkpoints!: EntityTable<RideCheckpoint, 'key'>;
   /** Imported and built-in `.zwo` workouts (SPEC §8). */
   workouts!: EntityTable<StoredWorkout, 'id'>;
+  /** The athlete's starred Strava segments (SPEC §9). */
+  stravaSegments!: EntityTable<StoredSegment, 'id'>;
 
   constructor(name = 'sbt') {
     super(name);
@@ -64,6 +95,9 @@ export class SbtDatabase extends Dexie {
     });
     this.version(4).stores({
       routes: '++id, name, createdAt, stravaRouteId',
+    });
+    this.version(5).stores({
+      stravaSegments: 'id, starred',
     });
   }
 }

@@ -51,6 +51,8 @@ After a ride, use **Strava** next to the ride (after stopping, or in the ride li
 
 **Start ride** also lists your newest Strava routes under **From Strava**. Clicking one downloads it into the route library and selects it; a route edited on Strava since is downloaded again. If you connected before this feature existed, disconnect and connect again so private routes are included.
 
+Under profile → **Connections**, **Update** copies your starred Strava segments (with KOM, PR time and PR power) into the browser. Only new or changed segments are downloaded, and the app stays within Strava's API limits: a large first sync pauses and continues by itself after Strava's 15-minute window.
+
 ## License
 
 MIT, see [LICENSE](LICENSE).

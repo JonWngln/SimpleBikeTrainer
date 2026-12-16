@@ -26,6 +26,16 @@ export class FakeStrava {
   routeGpx = new Map<string, string>();
   /** Streams per route `id_str` (raw API shape). */
   routeStreams = new Map<string, unknown>();
+  /** Starred segments (raw API shape), served in pages. */
+  starred: Record<string, unknown>[] = [];
+  /** Segment details per id (raw API shape). */
+  segmentDetails = new Map<number, Record<string, unknown>>();
+  /** Activities per id (raw API shape, with `segment_efforts`). */
+  activities = new Map<number, Record<string, unknown>>();
+  /** Answer the next this-many API reads with 429. */
+  rateLimitNext = 0;
+  /** Value for `X-ReadRateLimit-Usage`, if set. */
+  readUsage: string | null = null;
   private tokenCount = 0;
   private readonly uploads = new Map<number, number>();
   private nextUploadId = 100;
@@ -66,7 +76,35 @@ export class FakeStrava {
         ? json({ id, status: 'Your activity is still being processed.', error: null, activity_id: null })
         : json({ id, status: 'Your activity is ready.', error: null, activity_id: 9000 + id });
     }
+    if (url.startsWith('https://www.strava.com/api/v3/') && method === 'GET') {
+      if (this.rateLimitNext > 0) {
+        this.rateLimitNext--;
+        return json({ message: 'Rate Limit Exceeded' }, 429);
+      }
+      const response = this.read(url);
+      if (this.readUsage !== null) response.headers.set('X-ReadRateLimit-Usage', this.readUsage);
+      return response;
+    }
+    return json({ message: 'Not Found' }, 404);
+  };
+
+  private read(url: string): Response {
     if (/\/api\/v3\/athletes\/\d+\/routes\?/.test(url)) return json(this.routes);
+    const starred = url.match(/\/api\/v3\/segments\/starred\?page=(\d+)&per_page=(\d+)$/);
+    if (starred) {
+      const [page, perPage] = [Number(starred[1]), Number(starred[2])];
+      return json(this.starred.slice((page - 1) * perPage, page * perPage));
+    }
+    const segment = url.match(/\/api\/v3\/segments\/(\d+)$/);
+    if (segment) {
+      const detail = this.segmentDetails.get(Number(segment[1]));
+      return detail ? json(detail) : json({ message: 'Record Not Found' }, 404);
+    }
+    const activity = url.match(/\/api\/v3\/activities\/(\d+)\?include_all_efforts=true$/);
+    if (activity) {
+      const body = this.activities.get(Number(activity[1]));
+      return body ? json(body) : json({ message: 'Record Not Found' }, 404);
+    }
     const gpx = url.match(/\/api\/v3\/routes\/(\d+)\/export_gpx$/);
     if (gpx) {
       const xml = this.routeGpx.get(gpx[1]!);
@@ -75,7 +113,7 @@ export class FakeStrava {
     const streams = url.match(/\/api\/v3\/routes\/(\d+)\/streams$/);
     if (streams && this.routeStreams.has(streams[1]!)) return json(this.routeStreams.get(streams[1]!));
     return json({ message: 'Not Found' }, 404);
-  };
+  }
 }
 
 function json(body: unknown, status = 200): Response {
