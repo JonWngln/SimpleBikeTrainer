@@ -67,20 +67,34 @@ function LastButton({ controller }: { controller: Controller }) {
   return <p className="tile__detail">Last button: {last ? last.button.toUpperCase() : '–'}</p>;
 }
 
-function SlotTile<T extends Device>({ label, slot, locked }: { label: string; slot: DeviceSlot<T>; locked: boolean }) {
+function SlotTile<T extends Device>({
+  label,
+  slot,
+  locked,
+  children,
+}: {
+  label: string;
+  slot: DeviceSlot<T>;
+  locked: boolean;
+  children?: (device: T) => ReactNode;
+}) {
   const { device } = useSlot(slot);
-  return <DeviceTile label={label} device={device} sourcePicker={<SourcePicker slot={slot} locked={locked} />} />;
+  return (
+    <DeviceTile label={label} device={device} sourcePicker={<SourcePicker slot={slot} locked={locked} />}>
+      {children?.(device)}
+    </DeviceTile>
+  );
 }
 
 export function DeviceTiles<TT extends Device, TH extends Device>({
   trainerSlot,
   heartRateSlot,
-  controller,
+  controllerSlot,
   locked,
 }: {
   trainerSlot: DeviceSlot<TT>;
   heartRateSlot: DeviceSlot<TH>;
-  controller: Controller;
+  controllerSlot: DeviceSlot<Controller>;
   /** While riding, the trainer can't be swapped (a brief reconnect is handled automatically). */
   locked: boolean;
 }) {
@@ -88,9 +102,14 @@ export function DeviceTiles<TT extends Device, TH extends Device>({
     <div className="tiles">
       <SlotTile label="Trainer" slot={trainerSlot} locked={locked} />
       <SlotTile label="Heart rate" slot={heartRateSlot} locked={false} />
-      <DeviceTile label="Controller" device={controller}>
-        <LastButton controller={controller} />
-      </DeviceTile>
+      <SlotTile label="Controller" slot={controllerSlot} locked={false}>
+        {(controller) => (
+          <>
+            <LastButton controller={controller} />
+            <p className="tile__detail">Keys: ↑/↓ = + / B · W = watt lock · Space = pause</p>
+          </>
+        )}
+      </SlotTile>
     </div>
   );
 }

@@ -1,9 +1,9 @@
-import { useState } from 'react';
-import type { SimController } from '../../core/devices/sim/simController';
-import type { SimTrainer } from '../../core/devices/sim/simTrainer';
-import type { ControllerButton } from '../../core/devices/types';
+import { useState } from "react";
+import type { SimController } from "../../core/devices/sim/simController";
+import type { SimTrainer } from "../../core/devices/sim/simTrainer";
+import type { ControllerButton } from "../../core/devices/types";
 
-const BUTTONS: ControllerButton[] = ['plus', 'b', 'a', 'y', 'z'];
+const BUTTONS: ControllerButton[] = ["plus", "b", "a", "y", "z"];
 
 // Stable React keys per trainer instance, so the sliders reset when the trainer is swapped.
 const instanceIds = new WeakMap<object, number>();
@@ -19,25 +19,45 @@ function instanceKey(object: object): string {
  * simulated controller's buttons. While riding, the trainer is in ERG (virtual shifting or
  * watt lock), so power follows the target and cadence is what you control.
  */
-export function SimPanel({ trainer, controller }: { trainer: SimTrainer | null; controller: SimController }) {
+export function SimPanel({
+  trainer,
+  controller,
+}: {
+  trainer: SimTrainer | null;
+  controller: SimController | null;
+}) {
   return (
     <aside className="sim-panel">
       <h2>Simulator</h2>
-      {trainer ? <SimRider key={instanceKey(trainer)} trainer={trainer} /> : <p className="tile__detail">Trainer is on Bluetooth.</p>}
-      <div className="sim-panel__buttons">
-        {BUTTONS.map((button) => (
-          <button
-            key={button}
-            type="button"
-            onPointerDown={() => controller.press(button)}
-            onPointerUp={() => controller.release(button)}
-            onPointerLeave={(e) => e.buttons > 0 && controller.release(button)}
-          >
-            {button === 'plus' ? '+' : button.toUpperCase()}
-          </button>
-        ))}
-      </div>
+      {trainer ? (
+        <SimRider key={instanceKey(trainer)} trainer={trainer} />
+      ) : (
+        <p className="tile__detail">Trainer is on Bluetooth.</p>
+      )}
+      {controller ? (
+        <SimButtons controller={controller} />
+      ) : (
+        <p className="tile__detail">Controller is on Bluetooth.</p>
+      )}
     </aside>
+  );
+}
+
+function SimButtons({ controller }: { controller: SimController }) {
+  return (
+    <div className="sim-panel__buttons">
+      {BUTTONS.map((button) => (
+        <button
+          key={button}
+          type="button"
+          onPointerDown={() => controller.press(button)}
+          onPointerUp={() => controller.release(button)}
+          onPointerLeave={(e) => e.buttons > 0 && controller.release(button)}
+        >
+          {button === "plus" ? "+" : button.toUpperCase()}
+        </button>
+      ))}
+    </div>
   );
 }
 

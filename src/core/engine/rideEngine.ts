@@ -42,6 +42,8 @@ export interface RideSnapshot {
   cadenceRpm: number;
   heartRateBpm: number | null;
   sampleCount: number;
+  /** Manual laps marked with the controller (Z), for the recording. 1 until the first mark. */
+  manualLap: number;
   /** Position on the current route, or null if no route is set. */
   route: RouteProgress | null;
 }
@@ -73,8 +75,16 @@ const INITIAL_SNAPSHOT: RideSnapshot = {
   cadenceRpm: 0,
   heartRateBpm: null,
   sampleCount: 0,
+  manualLap: 1,
   route: null,
 };
+
+/** Start of a manually marked lap. */
+export interface LapMark {
+  timestamp: number;
+  distanceM: number;
+  movingTimeS: number;
+}
 
 export interface RideEngineDeps {
   clock: Clock;
@@ -99,6 +109,7 @@ export class RideEngine {
   private snapshot: RideSnapshot = INITIAL_SNAPSHOT;
   private route: Route | null = null;
   private samples: RideSample[] = [];
+  private lapMarks: LapMark[] = [];
   private stopTicking: Unsubscribe | undefined;
   private lastTickAt = 0;
   private zeroPowerForS = 0;
@@ -200,12 +211,26 @@ export class RideEngine {
     return this.samples;
   }
 
+  getLapMarks(): readonly LapMark[] {
+    return this.lapMarks;
+  }
+
+  /** Starts a new manual lap. Only during a ride; returns false otherwise. */
+  markLap(): boolean {
+    const { status, distanceM, movingTimeS, manualLap } = this.snapshot;
+    if (status !== 'riding' && status !== 'paused') return false;
+    this.lapMarks.push({ timestamp: this.clock.now(), distanceM, movingTimeS });
+    this.update({ ...this.snapshot, manualLap: manualLap + 1 });
+    return true;
+  }
+
   // --- Ride lifecycle -----------------------------------------------------------
 
   start(): void {
     if (this.snapshot.status === 'riding' || this.snapshot.status === 'paused') return;
     const now = this.clock.now();
     this.samples = [];
+    this.lapMarks = [];
     this.powerAverage.reset();
     this.speedModel.reset();
     this.zeroPowerForS = 0;
@@ -236,6 +261,7 @@ export class RideEngine {
   reset(): void {
     if (this.snapshot.status !== 'finished') return;
     this.samples = [];
+    this.lapMarks = [];
     this.update({ ...INITIAL_SNAPSHOT, route: this.routeStart() });
   }
 

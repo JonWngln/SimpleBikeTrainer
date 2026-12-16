@@ -34,6 +34,7 @@ const baseRide: RideSnapshot = {
   cadenceRpm: 90,
   heartRateBpm: null,
   sampleCount: 0,
+  manualLap: 1,
   route: null,
 };
 

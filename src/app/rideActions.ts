@@ -1,0 +1,37 @@
+import type { RideAction } from '../core/control/buttonMapping';
+import type { VirtualShifting } from '../core/control/virtualShifting';
+import type { WattLock } from '../core/control/wattLock';
+import type { RideEngine } from '../core/engine/rideEngine';
+import type { ViewState } from './viewState';
+
+export interface RideActionTargets {
+  engine: Pick<RideEngine, 'getSnapshot' | 'pause' | 'resume' | 'markLap'>;
+  wattLock: Pick<WattLock, 'enable' | 'disable' | 'toggle' | 'step' | 'largeStep'>;
+  shifting: Pick<VirtualShifting, 'shift' | 'shiftMany'>;
+  view: Pick<ViewState, 'toggleHeadingUp'>;
+}
+
+/** Executes the actions that buttons and keys are mapped to. */
+export function rideActionHandler({ engine, wattLock, shifting, view }: RideActionTargets): (action: RideAction) => void {
+  const handlers: Record<RideAction, () => void> = {
+    shiftHarder: () => shifting.shift(1),
+    shiftEasier: () => shifting.shift(-1),
+    shiftHarderMany: () => shifting.shiftMany(1),
+    shiftEasierMany: () => shifting.shiftMany(-1),
+    wattLockOn: () => wattLock.enable(),
+    wattLockOff: () => wattLock.disable(),
+    wattLockToggle: () => wattLock.toggle(),
+    wattUp: () => wattLock.step(1),
+    wattDown: () => wattLock.step(-1),
+    wattUpLarge: () => wattLock.largeStep(1),
+    wattDownLarge: () => wattLock.largeStep(-1),
+    toggleMapOrientation: () => view.toggleHeadingUp(),
+    markLap: () => void engine.markLap(),
+    togglePause: () => {
+      const { status } = engine.getSnapshot();
+      if (status === 'riding') engine.pause();
+      else if (status === 'paused') engine.resume();
+    },
+  };
+  return (action) => handlers[action]();
+}

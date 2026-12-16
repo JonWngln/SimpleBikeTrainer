@@ -59,7 +59,9 @@ class WebBleConnection implements BleConnection {
   async write(service: BleUuid, characteristic: BleUuid, data: Uint8Array): Promise<void> {
     const char = await this.characteristic(service, characteristic);
     this.record('tx', characteristic, new DataView(data.buffer, data.byteOffset, data.byteLength));
-    await char.writeValueWithResponse(data as Uint8Array<ArrayBuffer>);
+    // FTMS needs acknowledged writes; some vendor characteristics only allow unacknowledged ones.
+    if (char.properties.write) await char.writeValueWithResponse(data as Uint8Array<ArrayBuffer>);
+    else await char.writeValueWithoutResponse(data as Uint8Array<ArrayBuffer>);
   }
 
   async subscribe(service: BleUuid, characteristic: BleUuid, listener: (value: DataView) => void): Promise<void> {
@@ -103,9 +105,15 @@ class WebBleConnection implements BleConnection {
 export function webBluetoothConnector(log?: PacketLog): BleConnector {
   return async (request: BleDeviceRequest) => {
     if (!isWebBluetoothAvailable()) throw new Error('Web Bluetooth is not available in this browser. Use Chrome or Edge.');
+    const services = request.services ?? [];
+    const filters: BluetoothLEScanFilter[] = [
+      ...services.map((service) => ({ services: [service] })),
+      ...(request.namePrefixes ?? []).map((namePrefix) => ({ namePrefix })),
+      ...(request.manufacturerIds ?? []).map((companyIdentifier) => ({ manufacturerData: [{ companyIdentifier }] })),
+    ];
     const device = await navigator.bluetooth.requestDevice({
-      filters: request.services.map((service) => ({ services: [service] })),
-      optionalServices: [...request.services, ...(request.optionalServices ?? [])],
+      filters,
+      optionalServices: [...services, ...(request.optionalServices ?? [])],
     });
     return new WebBleConnection(device, log);
   };

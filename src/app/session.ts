@@ -1,9 +1,11 @@
 import {
   bleConfig,
+  buttonMapping,
   defaultDrivetrainId,
   defaultFtpW,
   drivetrainPresets,
   engineConfig,
+  mapConfig,
   physicsConfig,
   routeConfig,
   simHeartRateConfig,
@@ -12,18 +14,21 @@ import {
   trainerControlConfig,
   virtualShiftingConfig,
   wattLockConfig,
+  zwiftClickConfig,
 } from '../config';
 import { PacketLog } from '../core/ble/packetLog';
 import { webBluetoothConnector } from '../core/ble/webBluetooth';
+import { ControllerInput } from '../core/control/controllerInput';
 import { TrainerControl } from '../core/control/trainerControl';
 import { VirtualShifting } from '../core/control/virtualShifting';
 import { WattLock } from '../core/control/wattLock';
 import { BleHeartRate } from '../core/devices/ble/bleHeartRate';
 import { FtmsTrainer } from '../core/devices/ble/ftmsTrainer';
+import { ZwiftClick } from '../core/devices/ble/zwiftClick';
 import { SimController } from '../core/devices/sim/simController';
 import { SimHeartRate } from '../core/devices/sim/simHeartRate';
 import { SimTrainer } from '../core/devices/sim/simTrainer';
-import type { HeartRateMonitor, Trainer } from '../core/devices/types';
+import type { Controller, HeartRateMonitor, Trainer } from '../core/devices/types';
 import { RideEngine } from '../core/engine/rideEngine';
 import { buildDrivetrain, type Drivetrain } from '../core/physics/drivetrain';
 import { RoadSpeedModel } from '../core/physics/speedModel';
@@ -33,6 +38,8 @@ import { SbtDatabase } from '../core/storage/db';
 import { RealClock } from '../core/time/clock';
 import { builtInRoutes } from './builtInRoutes';
 import { DeviceSlot } from './deviceSlot';
+import { rideActionHandler } from './rideActions';
+import { ViewState } from './viewState';
 
 /** Composition root: wires devices, storage and engine together. Framework-free. */
 export function createSession() {
@@ -89,7 +96,19 @@ export function createSession() {
     sim: () => new SimHeartRate(clock, simHeartRateConfig, () => engine.getSnapshot().powerW),
     bluetooth: () => new BleHeartRate(connector, clock, bleConfig.reconnect),
   });
-  const controller = new SimController(clock);
+  const controllerSlot = new DeviceSlot<Controller>({
+    sim: () => new SimController(clock),
+    bluetooth: () => new ZwiftClick(connector, clock, zwiftClickConfig),
+  });
+  const view = new ViewState({ headingUp: mapConfig.headingUpByDefault });
+  const input = new ControllerInput(
+    clock,
+    buttonMapping,
+    () => (wattLock.getSnapshot().enabled ? 'wattLock' : 'shifting'),
+    rideActionHandler({ engine, wattLock, shifting, view }),
+  );
+  input.attach(controllerSlot.device);
+  controllerSlot.subscribe(() => input.attach(controllerSlot.device));
 
   const attachTrainer = () => {
     engine.setTrainer(trainerSlot.device);
@@ -122,7 +141,9 @@ export function createSession() {
     drivetrains: [...drivetrains.values()],
     trainerSlot,
     heartRateSlot,
-    controller,
+    controllerSlot,
+    view,
+    input,
   };
 }
 

@@ -22,9 +22,14 @@ export interface BleConnection {
   subscribe(service: BleUuid, characteristic: BleUuid, listener: (value: DataView) => void): Promise<void>;
 }
 
+/** What the device chooser lists: devices matching any of the filters. */
 export interface BleDeviceRequest {
-  /** Services the device must advertise (any of them). */
-  services: BleUuid[];
+  /** Advertised services (any of them). */
+  services?: BleUuid[];
+  /** Advertised name prefixes. */
+  namePrefixes?: string[];
+  /** Bluetooth SIG company identifiers in the manufacturer data. */
+  manufacturerIds?: number[];
   /** Further services we need access to. */
   optionalServices?: BleUuid[];
 }

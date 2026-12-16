@@ -1,11 +1,12 @@
-import { useState } from 'react';
 import type { Session } from '../app/session';
 import { mapConfig } from '../config';
+import { SimController } from '../core/devices/sim/simController';
 import { SimTrainer } from '../core/devices/sim/simTrainer';
 import { BleLogPanel } from './components/BleLogPanel';
 import { DeviceTiles } from './components/DeviceTiles';
 import { ElevationProfile } from './components/ElevationProfile';
 import { Hud } from './components/Hud';
+import { LapToast } from './components/LapToast';
 import { MapView } from './components/MapView';
 import { RideControls } from './components/RideControls';
 import { RiderSettingsPanel } from './components/RiderSettingsPanel';
@@ -16,14 +17,15 @@ import { useRide, useSlot, useStore } from './hooks';
 import { useRoutes } from './useRoutes';
 
 export function App({ session }: { session: Session }) {
-  const { engine, wattLock, shifting, trainerControl, settings, drivetrains, trainerSlot, heartRateSlot, controller, packetLog } = session;
-  const { routes: library, builtInRoutes } = session;
+  const { engine, wattLock, shifting, trainerControl, settings, drivetrains, trainerSlot, heartRateSlot, controllerSlot, packetLog } = session;
+  const { routes: library, builtInRoutes, view } = session;
   const ride = useRide(engine);
   const control = useStore(trainerControl);
   const gear = useStore(shifting);
   const { device: trainer } = useSlot(trainerSlot);
+  const { device: controller } = useSlot(controllerSlot);
+  const { headingUp } = useStore(view);
   const routes = useRoutes(library, engine, builtInRoutes);
-  const [headingUp, setHeadingUp] = useState(mapConfig.headingUpByDefault);
 
   const inRide = ride.status === 'riding' || ride.status === 'paused';
   // The engine holds the loaded route; `ride.route` changes whenever it does.
@@ -39,19 +41,23 @@ export function App({ session }: { session: Session }) {
         <div className="app__ride">
           <div className="map-wrap">
             <MapView config={mapConfig} route={route} progress={ride.route} follow={inRide} headingUp={headingUp} />
-            <button type="button" className="map-toggle" onClick={() => setHeadingUp((v) => !v)}>
+            <button type="button" className="map-toggle" onClick={() => view.toggleHeadingUp()}>
               {headingUp ? 'Heading up' : 'North up'}
             </button>
             <WattLockControls wattLock={wattLock} shifting={shifting} />
+            <LapToast lap={ride.manualLap} />
           </div>
           {route && <ElevationProfile route={route} progress={ride.route} />}
           <Hud ride={ride} control={control} gear={gear} />
         </div>
         <div className="app__side">
-          <DeviceTiles trainerSlot={trainerSlot} heartRateSlot={heartRateSlot} controller={controller} locked={inRide} />
+          <DeviceTiles trainerSlot={trainerSlot} heartRateSlot={heartRateSlot} controllerSlot={controllerSlot} locked={inRide} />
           <RouteLibraryPanel state={routes} locked={inRide} />
           <RiderSettingsPanel store={settings} drivetrains={drivetrains} />
-          <SimPanel trainer={trainer instanceof SimTrainer ? trainer : null} controller={controller} />
+          <SimPanel
+            trainer={trainer instanceof SimTrainer ? trainer : null}
+            controller={controller instanceof SimController ? controller : null}
+          />
           <BleLogPanel log={packetLog} />
         </div>
       </main>

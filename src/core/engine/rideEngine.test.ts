@@ -274,3 +274,22 @@ describe('RideEngine', () => {
     expect(engine.getSamples()).toHaveLength(0);
   });
 });
+
+describe('RideEngine manual laps', () => {
+  it('marks laps only during a ride and clears them on a new ride', async () => {
+    const { clock, engine, snap } = await setup();
+    expect(engine.markLap()).toBe(false);
+    engine.start();
+    clock.advance(10_000);
+    expect(engine.markLap()).toBe(true);
+    clock.advance(5_000);
+    engine.markLap();
+    expect(snap().manualLap).toBe(3);
+    expect(engine.getLapMarks().map((m) => Math.round(m.movingTimeS))).toEqual([10, 15]);
+    engine.stop();
+    expect(engine.markLap()).toBe(false);
+    engine.reset();
+    expect(snap().manualLap).toBe(1);
+    expect(engine.getLapMarks()).toEqual([]);
+  });
+});

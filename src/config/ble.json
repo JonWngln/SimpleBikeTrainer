@@ -10,5 +10,9 @@
     "gradePct": 0,
     "crr": 0.004,
     "cwKgPerM": 0.51
+  },
+  "zwiftClick": {
+    "handshakeGapMs": 100,
+    "idleResetMs": 55000
   }
 }

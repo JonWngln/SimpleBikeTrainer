@@ -24,9 +24,11 @@ npm run build
 
 ### Real hardware
 
-Open the app in Chrome or Edge, pick **Bluetooth** on the Trainer or Heart rate tile and choose the device in the browser's dialog. The dev server on `localhost` counts as a secure context, so Web Bluetooth works without HTTPS. The **BLE log** panel records raw packets; download it to turn real captures into test fixtures (`test/fixtures/`).
+Open the app in Chrome or Edge, pick **Bluetooth** on the Trainer, Heart rate or Controller tile and choose the device in the browser's dialog. The dev server on `localhost` counts as a secure context, so Web Bluetooth works without HTTPS. The **BLE log** panel records raw packets; download it to turn real captures into test fixtures (`test/fixtures/`).
 
-Tunables live in `src/config/*.json` (physics, virtual shifting, drivetrains, ride engine, simulator, route smoothing, map). Edit and reload to tune the ride feel.
+The controller is a Zwift Click v2 (right pod: + / B shift or change watts, A watt lock, Y map orientation, Z lap). Keyboard: ↑/↓ = + / B, W = watt lock, Space = pause. The mapping is in `src/config/buttons.json`.
+
+Tunables live in `src/config/*.json` (physics, virtual shifting, drivetrains, buttons, ride engine, simulator, route smoothing, map). Edit and reload to tune the ride feel.
 
 Map tiles come from the [OpenStreetMap](https://www.openstreetmap.org/copyright) tile servers; please respect their [tile usage policy](https://operations.osmfoundation.org/policies/tiles/).
 
