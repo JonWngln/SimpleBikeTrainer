@@ -13,6 +13,13 @@
   --glass: rgba(17, 20, 24, 0.62);
   --glass-border: rgba(255, 255, 255, 0.1);
   --glass-blur: 8px;
+  /* Training zones (fraction of FTP), used by the workout chart and list. */
+  --zone-1: #7f8a99;
+  --zone-2: #3f8fd8;
+  --zone-3: #3ecf8e;
+  --zone-4: #f5c451;
+  --zone-5: #ff8a3d;
+  --zone-6: #e5534b;
   --topbar-height: 44px;
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
   background: var(--bg);
@@ -273,6 +280,23 @@ button.primary {
   flex-direction: column;
 }
 
+/* Left column: effort panel, workout overlay below it. */
+.hud-column {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  z-index: 2;
+  /* Leave room for the shift bar and the elevation profile at the bottom. */
+  max-height: calc(100% - 12.5rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.hud-column .hud-panel {
+  position: static;
+}
+
 .hud-panel--left {
   left: 0.75rem;
 }
@@ -354,7 +378,7 @@ button.primary {
 /* --- Route dialog --- */
 
 .route-dialog {
-  width: min(32rem, 92vw);
+  width: min(56rem, 94vw);
   max-height: 80vh;
   color: var(--text);
   background: var(--panel);
@@ -1011,4 +1035,261 @@ button.primary {
 .history__error {
   font-size: 0.72rem;
   color: #e5534b;
+}
+
+/* --- Workouts (milestone 8) --- */
+
+.zone-1 { --zone: var(--zone-1); }
+.zone-2 { --zone: var(--zone-2); }
+.zone-3 { --zone: var(--zone-3); }
+.zone-4 { --zone: var(--zone-4); }
+.zone-5 { --zone: var(--zone-5); }
+.zone-6 { --zone: var(--zone-6); }
+.zone-free { --zone: var(--muted); }
+
+.route-dialog__columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: 0.25rem;
+}
+
+.workouts__preview {
+  margin-top: 0.5rem;
+}
+
+.workout-chart {
+  display: block;
+  width: 100%;
+  height: 3.5rem;
+}
+
+.workout-panel .workout-chart {
+  height: 2.75rem;
+  margin: 0.35rem 0 0.15rem;
+}
+
+.workout-chart__step {
+  fill: var(--zone);
+  fill-opacity: 0.85;
+}
+
+.workout-chart__step.zone-free {
+  fill-opacity: 0.25;
+  stroke: var(--muted);
+  stroke-dasharray: 2 2;
+  stroke-width: 0.6;
+}
+
+.workout-chart__ftp {
+  stroke: rgba(255, 255, 255, 0.35);
+  stroke-width: 0.5;
+  stroke-dasharray: 3 2;
+}
+
+.workout-chart__done {
+  fill: rgba(0, 0, 0, 0.45);
+}
+
+.workout-chart__cursor {
+  stroke: var(--text);
+  stroke-width: 1.2;
+  vector-effect: non-scaling-stroke;
+}
+
+.workout-panel {
+  min-height: 0;
+  padding-bottom: 0.5rem;
+}
+
+.workout-panel__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.workout-panel__name {
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.workout-panel__erg {
+  flex: none;
+  padding: 0.05rem 0.45rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid #44505e;
+  border-radius: 999px;
+}
+
+.workout-panel__erg--on {
+  color: #111418;
+  background: var(--ok);
+  border-color: var(--ok);
+}
+
+.workout-current__row--manual .workout-current__target {
+  color: var(--muted);
+}
+
+.workout-current__hint {
+  margin: 0.3rem 0 0;
+  font-size: 0.72rem;
+  color: var(--warn);
+}
+
+.workout-panel__time {
+  align-self: flex-end;
+  font-size: 0.7rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.workout-panel__done {
+  margin: 0.4rem 0;
+  font-size: 0.78rem;
+  color: var(--ok);
+}
+
+.workout-current {
+  padding: 0.3rem 0 0.4rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.workout-current__row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.workout-current__target {
+  font-size: 1.9rem;
+  line-height: 1.05;
+  font-weight: 600;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.workout-current__left {
+  font-size: 1.2rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.workout-current__target small,
+.workout-current__left small {
+  font-size: 0.7rem;
+  color: var(--muted);
+  font-weight: 400;
+  margin-left: 0.2rem;
+}
+
+.workout-current__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.6rem;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.workout-current__message {
+  margin: 0.35rem 0 0;
+  padding: 0.3rem 0.45rem;
+  font-size: 0.78rem;
+  background: rgba(255, 138, 61, 0.15);
+  border-left: 2px solid var(--accent);
+  border-radius: 4px;
+}
+
+.workout-current__controls {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.4rem;
+}
+
+.workout-current__controls button {
+  padding: 0.15rem 0.55rem;
+  font-size: 0.85rem;
+}
+
+.workout-current__intensity {
+  min-width: 3.2rem;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.workout-current__skip {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.workout-steps {
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  overflow-y: auto;
+  min-height: 3rem;
+  flex: 1;
+}
+
+.workout-step {
+  position: relative;
+  display: grid;
+  grid-template-columns: 0.25rem 1fr auto;
+  grid-template-areas:
+    'zone title time'
+    'zone target time';
+  column-gap: 0.4rem;
+  padding: 0.22rem 0.3rem;
+  border-radius: 5px;
+  font-size: 0.72rem;
+  overflow: hidden;
+}
+
+.workout-step__zone {
+  grid-area: zone;
+  border-radius: 2px;
+  background: var(--zone);
+}
+
+.workout-step__title {
+  grid-area: title;
+  font-weight: 600;
+}
+
+.workout-step__target {
+  grid-area: target;
+  color: var(--muted);
+}
+
+.workout-step__time {
+  grid-area: time;
+  align-self: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.workout-step--done {
+  opacity: 0.4;
+}
+
+.workout-step--current {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.workout-step__progress {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--accent);
 }

@@ -2,18 +2,60 @@
   "longPressMs": 500,
   "modes": {
     "shifting": {
-      "plus": { "short": "shiftHarder", "long": "shiftHarderMany" },
-      "b": { "short": "shiftEasier", "long": "shiftEasierMany" },
-      "a": { "short": "wattLockOn" },
-      "y": { "short": "toggleMapOrientation" },
-      "z": { "short": "markLap" }
+      "plus": {
+        "short": "shiftHarder",
+        "long": "shiftHarderMany"
+      },
+      "b": {
+        "short": "shiftEasier",
+        "long": "shiftEasierMany"
+      },
+      "a": {
+        "short": "wattLockOn"
+      },
+      "y": {
+        "short": "toggleMapOrientation"
+      },
+      "z": {
+        "short": "markLap"
+      }
     },
     "wattLock": {
-      "plus": { "short": "wattUp", "long": "wattUpLarge" },
-      "b": { "short": "wattDown", "long": "wattDownLarge" },
-      "a": { "short": "wattLockOff" },
-      "y": { "short": "toggleMapOrientation" },
-      "z": { "short": "markLap" }
+      "plus": {
+        "short": "wattUp",
+        "long": "wattUpLarge"
+      },
+      "b": {
+        "short": "wattDown",
+        "long": "wattDownLarge"
+      },
+      "a": {
+        "short": "wattLockOff"
+      },
+      "y": {
+        "short": "toggleMapOrientation"
+      },
+      "z": {
+        "short": "markLap"
+      }
+    },
+    "workout": {
+      "plus": {
+        "short": "intensityUp"
+      },
+      "b": {
+        "short": "intensityDown"
+      },
+      "a": {
+        "short": "togglePause"
+      },
+      "y": {
+        "short": "toggleMapOrientation",
+        "long": "skipInterval"
+      },
+      "z": {
+        "short": "markLap"
+      }
     }
   },
   "keyboard": {

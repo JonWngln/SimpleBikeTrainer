@@ -16,6 +16,17 @@ export interface StoredRoute {
   builtIn: boolean;
 }
 
+export interface StoredWorkout {
+  id: number;
+  name: string;
+  description: string;
+  /** Original `.zwo` text; parsed again on load. */
+  zwo: string;
+  createdAt: number;
+  totalDurationS: number;
+  builtIn: boolean;
+}
+
 export interface Setting {
   key: string;
   value: unknown;
@@ -30,6 +41,8 @@ export class SbtDatabase extends Dexie {
   rideData!: EntityTable<RideData, 'rideId'>;
   /** The ride in progress, saved every few seconds (SPEC §9 crash safety). At most one row. */
   checkpoints!: EntityTable<RideCheckpoint, 'key'>;
+  /** Imported and built-in `.zwo` workouts (SPEC §8). */
+  workouts!: EntityTable<StoredWorkout, 'id'>;
 
   constructor(name = 'sbt') {
     super(name);
@@ -41,6 +54,9 @@ export class SbtDatabase extends Dexie {
       rides: '++id, startedAt',
       rideData: 'rideId',
       checkpoints: 'key',
+    });
+    this.version(3).stores({
+      workouts: '++id, name, createdAt',
     });
   }
 }

@@ -10,6 +10,7 @@ function targets(status: RideStatus = 'riding') {
     wattLock: { enable: log('enable'), disable: log('disable'), toggle: log('toggle'), step: log('step'), largeStep: log('largeStep') },
     shifting: { shift: log('shift'), shiftMany: log('shiftMany') },
     view: { toggleHeadingUp: log('toggleHeadingUp') },
+    workout: { adjustIntensity: log('intensity'), skipStep: log('skip') },
   });
   return { handle, calls };
 }
@@ -26,6 +27,14 @@ describe('rideActionHandler', () => {
     handle('toggleMapOrientation');
     handle('markLap');
     expect(calls).toEqual(['shift(1)', 'shiftMany(-1)', 'enable', 'step(-1)', 'largeStep(1)', 'disable', 'toggleHeadingUp', 'markLap']);
+  });
+
+  it('maps workout actions', () => {
+    const { handle, calls } = targets();
+    handle('intensityUp');
+    handle('intensityDown');
+    handle('skipInterval');
+    expect(calls).toEqual(['intensity(1)', 'intensity(-1)', 'skip']);
   });
 
   it('toggles pause only during a ride', () => {

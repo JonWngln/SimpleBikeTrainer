@@ -13,15 +13,21 @@ import { RideControls } from './components/RideControls';
 import { WattLockControls } from './components/WattLockControls';
 import { useRide, useStore } from './hooks';
 import { useRoutes } from './useRoutes';
+import { useWorkouts } from './useWorkouts';
+import { WorkoutPanel } from './components/WorkoutPanel';
 
 export function App({ session }: { session: Session }) {
   const { engine, wattLock, shifting, trainerControl, settings, drivetrains, trainerSlot, heartRateSlot, controllerSlot, packetLog } = session;
-  const { routes: library, builtInRoutes, view, history, recorder, strava, stravaUploader } = session;
+  const { routes: library, builtInRoutes, view, history, recorder, strava, stravaUploader, workouts: workoutLibrary, workout } = session;
   const ride = useRide(engine);
   const control = useStore(trainerControl);
   const gear = useStore(shifting);
   const { headingUp } = useStore(view);
   const routes = useRoutes(library, engine, builtInRoutes);
+  const workouts = useWorkouts(workoutLibrary);
+  const workoutState = useStore(workout);
+  // The bottom shift / watt-lock bar is hidden while the workout sets the target (ERG on).
+  const workoutTarget = workoutState.status === 'running' && workoutState.ergEnabled && workoutState.targetW !== null;
   const [profileOpen, setProfileOpen] = useState(false);
   const closeProfile = useCallback(() => setProfileOpen(false), []);
 
@@ -40,7 +46,7 @@ export function App({ session }: { session: Session }) {
         <div className="topbar__spacer" />
         <DeviceButtons trainerSlot={trainerSlot} heartRateSlot={heartRateSlot} controllerSlot={controllerSlot} locked={inRide} />
         <div className="topbar__divider" />
-        <RideControls engine={engine} ride={ride} routes={routes} recorder={recorder} history={history} strava={strava} uploader={stravaUploader} />
+        <RideControls engine={engine} ride={ride} routes={routes} recorder={recorder} history={history} strava={strava} uploader={stravaUploader} workouts={workouts} player={workout} />
         <div className="topbar__divider" />
         <button
           type="button"
@@ -55,7 +61,13 @@ export function App({ session }: { session: Session }) {
       <RecoveryBanner recorder={recorder} routes={routes} canResume={ride.status === 'idle'} />
       <main className="stage">
         <MapView config={mapConfig} route={route} progress={ride.route} follow={inRide} headingUp={headingUp} />
-        <Hud ride={ride} control={control} gear={gear} />
+        <Hud
+          ride={ride}
+          control={control}
+          gear={gear}
+          intensityPct={workoutState.status === 'running' ? workoutState.intensityPct : null}
+          belowEffort={<WorkoutPanel player={workout} />}
+        />
         <button
           type="button"
           className="map-toggle"
@@ -67,7 +79,7 @@ export function App({ session }: { session: Session }) {
         </button>
         <LapToast lap={ride.manualLap} />
         <div className="stage__bottom">
-          <WattLockControls wattLock={wattLock} shifting={shifting} />
+          {!workoutTarget && <WattLockControls wattLock={wattLock} shifting={shifting} />}
           {route && <ElevationProfile route={route} progress={ride.route} />}
         </div>
         {profileOpen && (

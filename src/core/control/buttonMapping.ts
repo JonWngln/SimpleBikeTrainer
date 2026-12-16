@@ -17,12 +17,15 @@ export const RIDE_ACTIONS = [
   'toggleMapOrientation',
   'markLap',
   'togglePause',
+  'intensityUp',
+  'intensityDown',
+  'skipInterval',
 ] as const;
 
 export type RideAction = (typeof RIDE_ACTIONS)[number];
 
-/** Which column of the mapping table applies (SPEC §5.3). Workout mode arrives in milestone 8. */
-export type ControlMode = 'shifting' | 'wattLock';
+/** Which column of the mapping table applies (SPEC §5.3). */
+export type ControlMode = 'shifting' | 'wattLock' | 'workout';
 
 export type ButtonBinding = Partial<Record<Gesture, RideAction>>;
 
@@ -38,7 +41,7 @@ export interface ButtonMapping {
 }
 
 const BUTTONS: readonly string[] = ['plus', 'a', 'b', 'y', 'z'] satisfies ControllerButton[];
-const MODES: readonly ControlMode[] = ['shifting', 'wattLock'];
+const MODES: readonly ControlMode[] = ['shifting', 'wattLock', 'workout'];
 const GESTURES: readonly string[] = ['short', 'long'] satisfies Gesture[];
 
 export class ButtonMappingError extends Error {

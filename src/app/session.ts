@@ -9,6 +9,7 @@ import {
   engineConfig,
   mapConfig,
   recorderConfig,
+  workoutConfig,
   stravaConfig,
   physicsConfig,
   routeConfig,
@@ -49,6 +50,9 @@ import { RealClock } from '../core/time/clock';
 import { builtInRoutes } from './builtInRoutes';
 import { DeviceSlot, type DeviceSource } from './deviceSlot';
 import { rideActionHandler } from './rideActions';
+import { WorkoutLibrary } from '../core/workout/workoutLibrary';
+import { WorkoutPlayer } from '../core/workout/workoutPlayer';
+import { builtInWorkouts } from './builtInWorkouts';
 import { ViewState } from './viewState';
 
 /** Composition root: wires devices, storage and engine together. Framework-free. */
@@ -90,6 +94,17 @@ export function createSession() {
   const shifting = new VirtualShifting(virtualShiftingConfig, physicsConfig, drivetrainFor(settings.getSnapshot().drivetrainId));
   settings.subscribe(() => shifting.setDrivetrain(drivetrainFor(settings.getSnapshot().drivetrainId)));
   void settings.load().catch((error: unknown) => console.warn('Failed to load rider settings', error));
+  const workouts = new WorkoutLibrary(db);
+  void workouts.seedBuiltIn(builtInWorkouts).catch((error: unknown) => console.warn('Failed to add sample workouts', error));
+  const workout = new WorkoutPlayer(engine, workoutConfig, () => settings.getSnapshot().ftpW);
+  // A workout step with a target takes over from the watt lock; after the last step the ride
+  // continues in Free Roam with the watt lock at the last target (SPEC §3.2).
+  workout.subscribe(() => {
+    if (workout.ergActive) wattLock.disable();
+  });
+  workout.onFinish(({ lastTargetW }) => {
+    if (engine.getSnapshot().status !== 'finished') wattLock.enable(lastTargetW ?? undefined);
+  });
   const trainerControl = new TrainerControl({
     clock,
     config: trainerControlConfig,
@@ -98,6 +113,7 @@ export function createSession() {
     shifting,
     massKg,
     cdaM2,
+    workout,
   });
 
   const trainerSlot = new DeviceSlot<Trainer>({
@@ -117,8 +133,8 @@ export function createSession() {
   const input = new ControllerInput(
     clock,
     buttonMapping,
-    () => (wattLock.getSnapshot().enabled ? 'wattLock' : 'shifting'),
-    rideActionHandler({ engine, wattLock, shifting, view }),
+    () => (workout.ergActive ? 'workout' : wattLock.getSnapshot().enabled ? 'wattLock' : 'shifting'),
+    rideActionHandler({ engine, wattLock, shifting, view, workout }),
   );
   input.attach(controllerSlot.device);
   controllerSlot.subscribe(() => input.attach(controllerSlot.device));
@@ -185,6 +201,8 @@ export function createSession() {
     recorder,
     strava,
     stravaUploader,
+    workouts,
+    workout,
     releaseDevices,
   };
 }

@@ -1,0 +1,21 @@
+<workout_file>
+    <author>SimpleBikeTrainer</author>
+    <name>VO2max 5×3</name>
+    <description>Five 3-minute efforts at 115 % FTP with equal recovery, then a few minutes of free riding.</description>
+    <sportType>bike</sportType>
+    <workout>
+        <Warmup Duration="600" PowerLow="0.45" PowerHigh="0.75"/>
+        <SteadyState Duration="60" Power="1.00" Cadence="100">
+            <textevent timeoffset="0" message="Opener: one minute at threshold"/>
+        </SteadyState>
+        <SteadyState Duration="180" Power="0.50"/>
+        <IntervalsT Repeat="5" OnDuration="180" OffDuration="180" OnPower="1.15" OffPower="0.50" Cadence="100" CadenceResting="85">
+            <textevent timeoffset="0" message="Interval 1: high cadence, steady breathing"/>
+            <textevent timeoffset="1440" message="Last one: empty the tank"/>
+        </IntervalsT>
+        <FreeRide Duration="300">
+            <textevent timeoffset="0" message="Free ride: shift as you like"/>
+        </FreeRide>
+        <Cooldown Duration="420" PowerLow="0.55" PowerHigh="0.35"/>
+    </workout>
+</workout_file>

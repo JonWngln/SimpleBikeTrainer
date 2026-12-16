@@ -26,7 +26,7 @@ All data stays local in the browser.
 ## 2. Platform & stack
 
 - Web app, **Chrome / Edge on desktop** (macOS first), using **Web Bluetooth**.
-- Hosted on **GitHub Pages** (HTTPS is required for Web Bluetooth).
+- Distributed as a **public GitHub repository** (decided 2026-12-16, replaces the earlier GitHub Pages plan): users clone it and run it locally with `npm run dev`. `localhost` counts as a secure context, so Web Bluetooth works without HTTPS. No hosted instance.
 - Vite + TypeScript + React for UI.
 - **MapLibre GL** with OpenStreetMap raster tiles (chosen over Leaflet because the map must rotate to heading).
 - **Dexie** (IndexedDB) for persistence.
@@ -87,7 +87,7 @@ Layout decided 2026-12-16: no sidebar. The map fills the screen below a slim top
   - Right, progress: speed (large), average speed, distance, elevation gain, grade, moving time.
   - Averages use moving time only (pauses and auto-pause excluded); average power counts coasting as 0 W. Elevation gain sums the climbs from the first recorded sample, like the saved ride summary.
 - Bottom: the shifting / watt-lock controls and the elevation profile with position marker, both floating.
-- Workout (milestone 8): interval chart, time remaining in interval, target power, intensity %.
+- **Workout overlay** (decided 2026-12-16): while a workout runs, a third translucent panel sits on the left **below the effort panel**: workout name and time, interval chart with progress cursor, the current step (target watts, time left, % FTP, cadence target, text event, intensity −/+, Skip) and the list of all steps (title, target, duration; done dimmed, current highlighted with progress, scrolled into view). The effort panel shows intensity instead of the gear, and the bottom shift / watt-lock bar is hidden while the workout sets the target.
 - Map: **heading-up** and zoomed in close (street level) by default; a small button toggles north-up.
 
 ## 5. Hardware
@@ -161,6 +161,16 @@ The mapping lives in `src/config/buttons.json` and is validated at startup. Butt
 
 - Import `.zwo` via upload / drag & drop; stored in IndexedDB.
 - 2–3 self-made sample workouts (e.g. endurance, sweet spot, VO2max).
+
+Implementation notes (milestone 8):
+
+- The workout is chosen in the start dialog next to the route ("No workout" = Free Roam). Samples live in `src/workouts/*.zwo` and are added once; a deleted sample stays deleted.
+- Parser: `SteadyState`, `Warmup`, `Cooldown`, `Ramp`, `IntervalsT` (expanded into on/off steps), `FreeRide`, `MaxEffort` (ridden as free ride), `Cadence` / `CadenceResting`, `textevent`. Unknown elements are skipped. Power values above 5 are read as percent.
+- Workout time follows the ride's **moving time**: pauses and auto-pause hold the workout. Targets = fraction × FTP × intensity, recomputed every second (ramps) and sent on every change.
+- **ERG button** in the workout overlay header (decided 2026-12-16, default on, reset for each workout): on, the trainer holds the workout target; off, the workout keeps running and shows its targets ("shift to match"), but resistance comes from virtual shifting or the watt lock, and the buttons work as in Free Roam.
+- Target priority in trainer control: running workout step with a target and ERG on → watt lock → virtual shifting. A workout step with a target switches the watt lock off; free-ride steps use the normal shifting / watt-lock controls.
+- Buttons in workout mode (`buttons.json`): + / B intensity ±5 % (50–150 %, `src/config/workout.json`), A pause/resume, Y map orientation (long: skip step), Z lap. Keyboard ↑/↓ = + / B.
+- Stopping the ride ends the workout; "New ride" starts without one unless chosen again. A ride resumed after a crash continues without its workout (not restored).
 
 ## 9. Recording & export
 

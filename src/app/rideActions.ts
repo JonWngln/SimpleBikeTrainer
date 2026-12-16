@@ -2,6 +2,7 @@ import type { RideAction } from '../core/control/buttonMapping';
 import type { VirtualShifting } from '../core/control/virtualShifting';
 import type { WattLock } from '../core/control/wattLock';
 import type { RideEngine } from '../core/engine/rideEngine';
+import type { WorkoutPlayer } from '../core/workout/workoutPlayer';
 import type { ViewState } from './viewState';
 
 export interface RideActionTargets {
@@ -9,10 +10,11 @@ export interface RideActionTargets {
   wattLock: Pick<WattLock, 'enable' | 'disable' | 'toggle' | 'step' | 'largeStep'>;
   shifting: Pick<VirtualShifting, 'shift' | 'shiftMany'>;
   view: Pick<ViewState, 'toggleHeadingUp'>;
+  workout: Pick<WorkoutPlayer, 'adjustIntensity' | 'skipStep'>;
 }
 
 /** Executes the actions that buttons and keys are mapped to. */
-export function rideActionHandler({ engine, wattLock, shifting, view }: RideActionTargets): (action: RideAction) => void {
+export function rideActionHandler({ engine, wattLock, shifting, view, workout }: RideActionTargets): (action: RideAction) => void {
   const handlers: Record<RideAction, () => void> = {
     shiftHarder: () => shifting.shift(1),
     shiftEasier: () => shifting.shift(-1),
@@ -32,6 +34,9 @@ export function rideActionHandler({ engine, wattLock, shifting, view }: RideActi
       if (status === 'riding') engine.pause();
       else if (status === 'paused') engine.resume();
     },
+    intensityUp: () => workout.adjustIntensity(1),
+    intensityDown: () => workout.adjustIntensity(-1),
+    skipInterval: () => workout.skipStep(),
   };
   return (action) => handlers[action]();
 }

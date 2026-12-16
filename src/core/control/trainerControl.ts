@@ -11,7 +11,7 @@ export interface TrainerControlConfig {
 }
 
 /** Who drives the trainer right now. */
-export type ResistanceMode = 'off' | 'shifting' | 'wattLock';
+export type ResistanceMode = 'off' | 'shifting' | 'wattLock' | 'workout';
 
 export interface TrainerControlState {
   mode: ResistanceMode;
@@ -39,11 +39,14 @@ export interface TrainerControlDeps {
   massKg: () => number;
   /** The rider's CdA; the physics config's reference CdA when omitted. */
   cdaM2?: () => number;
+  /** A running workout's ERG target (null in free-ride steps). */
+  workout?: StateSource<{ status: string; targetW: number | null; ergEnabled: boolean }>;
 }
 
 /**
- * Decides the trainer's ERG target (SPEC §3.1): the watt lock when it is on, otherwise
- * virtual shifting while riding; outside a ride, ERG is released.
+ * Decides the trainer's ERG target (SPEC §3): a running workout's target while riding (ERG on),
+ * else the watt lock when it is on, otherwise virtual shifting while riding (also in a
+ * workout's free-ride steps); outside a ride, ERG is released.
  */
 export class TrainerControl {
   private trainer: Trainer | null = null;
@@ -54,6 +57,7 @@ export class TrainerControl {
 
   constructor(private readonly deps: TrainerControlDeps) {
     this.unsubscribes = [deps.ride.subscribe(() => this.evaluate()), deps.wattLock.subscribe(() => this.evaluate())];
+    if (deps.workout) this.unsubscribes.push(deps.workout.subscribe(() => this.evaluate()));
     this.evaluate();
   }
 
@@ -74,6 +78,14 @@ export class TrainerControl {
   private evaluate(): void {
     const lock = this.deps.wattLock.getSnapshot();
     const ride = this.deps.ride.getSnapshot();
+    const workout = this.deps.workout?.getSnapshot();
+
+    if (ride.status === 'riding' && workout?.status === 'running' && workout.ergEnabled && workout.targetW !== null) {
+      this.lastShiftingAt = null;
+      // Ramps change every second; send each change, the trainer handles 1 Hz.
+      this.apply('workout', workout.targetW, true);
+      return;
+    }
 
     if (lock.enabled) {
       this.lastShiftingAt = null;

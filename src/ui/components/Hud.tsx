@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { TrainerControlState } from '../../core/control/trainerControl';
 import type { ShiftingState } from '../../core/control/virtualShifting';
 import type { RideSnapshot } from '../../core/engine/rideEngine';
@@ -27,19 +28,44 @@ function Headline({ label, value, unit, accent = false }: { label: string; value
   );
 }
 
-/** Ride data in two floating panels over the map (SPEC §4): effort on the left, progress on the right. */
-export function Hud({ ride, control, gear }: { ride: RideSnapshot; control: TrainerControlState; gear: ShiftingState }) {
+/**
+ * Ride data in two floating panels over the map (SPEC §4): effort on the left, progress on the
+ * right. `belowEffort` goes under the effort panel (the workout overlay).
+ */
+export function Hud({
+  ride,
+  control,
+  gear,
+  intensityPct = null,
+  belowEffort,
+}: {
+  ride: RideSnapshot;
+  control: TrainerControlState;
+  gear: ShiftingState;
+  /** Workout intensity while a workout sets the target. */
+  intensityPct?: number | null;
+  belowEffort?: ReactNode;
+}) {
   const target = control.targetW === null ? '–' : control.targetW.toString();
   return (
     <>
-      <section className="hud-panel hud-panel--left" aria-label="Effort">
-        <Headline label="Power 3 s" value={Math.round(ride.powerAvgW).toString()} unit="W" accent />
-        <Metric label="Avg power" value={Math.round(ride.averagePowerW).toString()} unit="W" />
-        <Metric label="Heart rate" value={ride.heartRateBpm === null ? '–' : ride.heartRateBpm.toString()} unit="bpm" />
-        <Metric label="Cadence" value={Math.round(ride.cadenceRpm).toString()} unit="rpm" />
-        {control.mode === 'wattLock' ? <Metric label="Watt lock" value={target} unit="W" /> : <Metric label="Gear" value={gear.label} />}
-        <Metric label="Target" value={target} unit={control.targetW === null ? '' : 'W'} />
-      </section>
+      <div className="hud-column">
+        <section className="hud-panel hud-panel--left" aria-label="Effort">
+          <Headline label="Power 3 s" value={Math.round(ride.powerAvgW).toString()} unit="W" accent />
+          <Metric label="Avg power" value={Math.round(ride.averagePowerW).toString()} unit="W" />
+          <Metric label="Heart rate" value={ride.heartRateBpm === null ? '–' : ride.heartRateBpm.toString()} unit="bpm" />
+          <Metric label="Cadence" value={Math.round(ride.cadenceRpm).toString()} unit="rpm" />
+          {control.mode === 'wattLock' ? (
+            <Metric label="Watt lock" value={target} unit="W" />
+          ) : control.mode === 'workout' ? (
+            <Metric label="Intensity" value={String(intensityPct ?? 100)} unit="%" />
+          ) : (
+            <Metric label="Gear" value={gear.label} />
+          )}
+          <Metric label="Target" value={target} unit={control.targetW === null ? '' : 'W'} />
+        </section>
+        {belowEffort}
+      </div>
       <section className="hud-panel hud-panel--right" aria-label="Progress">
         <Headline label="Speed" value={formatKmh(ride.speedMps)} unit="km/h" />
         <Metric label="Avg speed" value={formatKmh(ride.averageSpeedMps)} unit="km/h" />

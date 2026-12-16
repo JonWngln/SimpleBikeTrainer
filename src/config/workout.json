@@ -1,0 +1,6 @@
+{
+  "intensityStepPct": 5,
+  "minIntensityPct": 50,
+  "maxIntensityPct": 150,
+  "messageDurationS": 10
+}

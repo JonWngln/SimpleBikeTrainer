@@ -1,0 +1,16 @@
+<workout_file>
+    <author>SimpleBikeTrainer</author>
+    <name>Endurance 45</name>
+    <description>Steady aerobic ride: easy warm-up, 30 minutes in zone 2, cool-down. Keep the cadence smooth.</description>
+    <sportType>bike</sportType>
+    <workout>
+        <Warmup Duration="480" PowerLow="0.45" PowerHigh="0.68"/>
+        <SteadyState Duration="900" Power="0.68" Cadence="90">
+            <textevent timeoffset="10" message="Settle in: conversational pace"/>
+        </SteadyState>
+        <SteadyState Duration="900" Power="0.72" Cadence="90">
+            <textevent timeoffset="10" message="A touch more for the second half"/>
+        </SteadyState>
+        <Cooldown Duration="420" PowerLow="0.62" PowerHigh="0.40"/>
+    </workout>
+</workout_file>

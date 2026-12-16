@@ -4,6 +4,8 @@ import type { RideRecorder } from '../../core/recording/recorder';
 import type { RideHistory } from '../../core/recording/rideHistory';
 import type { StravaAccount } from '../../core/strava/stravaAccount';
 import type { StravaUploader } from '../../core/strava/stravaUploader';
+import type { WorkoutPlayer } from '../../core/workout/workoutPlayer';
+import type { WorkoutsState } from '../useWorkouts';
 import { useStore } from '../hooks';
 import type { RoutesState } from '../useRoutes';
 import { Icon } from './Icon';
@@ -20,6 +22,8 @@ export function RideControls({
   history,
   strava,
   uploader,
+  workouts,
+  player,
 }: {
   engine: RideEngine;
   ride: RideSnapshot;
@@ -28,6 +32,8 @@ export function RideControls({
   history: RideHistory;
   strava: StravaAccount;
   uploader: StravaUploader;
+  workouts: WorkoutsState;
+  player: WorkoutPlayer;
 }) {
   const { lastSavedRideId } = useStore(recorder);
   const savedRide = useRideList(history).find((r) => r.id === lastSavedRideId);
@@ -44,9 +50,11 @@ export function RideControls({
           {choosingRoute && (
             <RouteDialog
               routes={routes}
+              workouts={workouts}
               onCancel={() => setChoosingRoute(false)}
               onStart={() => {
                 setChoosingRoute(false);
+                player.load(workouts.selected);
                 engine.start();
               }}
             />

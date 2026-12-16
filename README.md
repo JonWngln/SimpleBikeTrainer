@@ -8,7 +8,9 @@ A lean, free, open-source indoor cycling app that runs in the browser.
 - Bluetooth FTMS smart trainers (tested on Elite Direto XR), heart-rate straps, Zwift Click v2.
 - Export FIT files and upload to Strava. No accounts, no server: everything stays local.
 
-**Status:** planning. See [`docs/SPEC.md`](docs/SPEC.md).
+**Status:** all planned milestones are built and ridden on an Elite Direto XR. Known gap: Zwift Click v2 support does not work on real hardware yet. Design and decisions: [`docs/SPEC.md`](docs/SPEC.md).
+
+**Getting it:** clone this repository and run it locally (see Development); there is no hosted version.
 
 **Requirements:** Chrome or Edge on desktop (Web Bluetooth).
 
@@ -32,12 +34,16 @@ Tunables live in `src/config/*.json` (physics, virtual shifting, drivetrains, bu
 
 Map tiles come from the [OpenStreetMap](https://www.openstreetmap.org/copyright) tile servers; please respect their [tile usage policy](https://operations.osmfoundation.org/policies/tiles/).
 
+## Workouts
+
+Choose a workout in the **Start ride** dialog next to the route, or import your own `.zwo` files there (button or drag & drop). Three self-made samples are included (endurance, sweet spot, VO2max). During the workout the trainer runs in ERG mode at the target; a panel on the left lists the steps. + / B (or ↑/↓) change the intensity in 5 % steps, a long press on Y skips a step. Targets use the FTP from your profile.
+
 ## Strava upload
 
 SimpleBikeTrainer has no server, so it uploads with **your own Strava API application**:
 
 1. Open [strava.com/settings/api](https://www.strava.com/settings/api) and create an application. Name, website and icon are up to you.
-2. Set **Authorization Callback Domain** to the host the app runs on: `localhost` for `npm run dev`, or e.g. `yourname.github.io` when hosted on GitHub Pages.
+2. Set **Authorization Callback Domain** to `localhost` (the app runs locally with `npm run dev`).
 3. In the app, open the profile (top right) → **Connections** and enter the application's **Client ID** and **Client Secret**. Both are stored only in this browser's IndexedDB.
 4. Click **Connect with Strava** (not during a ride: it leaves the page) and allow "upload your activities".
 
