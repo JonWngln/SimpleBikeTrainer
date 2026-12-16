@@ -30,14 +30,19 @@ export interface Gear {
 export interface Drivetrain {
   id: string;
   name: string;
-  /** Easiest first. */
+  /** Sequential shift order used by the shift buttons, easiest first. */
   gears: Gear[];
+  /** Teeth, smallest first. Empty for virtual drivetrains. */
+  chainrings: number[];
+  /** Teeth, smallest first. Empty for virtual drivetrains. */
+  cassette: number[];
 }
 
 /**
  * Builds the shift sequence for a preset. A single "harder/easier" pair of buttons needs one
  * ordered list, so 2× drivetrains are ridden like a synchro shift: every cog on the small ring,
- * then the big ring only for the gears harder than the small ring's hardest one.
+ * then the big ring only for the gears harder than the small ring's hardest one. On screen,
+ * chainring and cog can also be picked freely (any combination).
  */
 export function buildDrivetrain(preset: DrivetrainPreset): Drivetrain {
   if (preset.kind === 'virtual') {
@@ -50,7 +55,7 @@ export function buildDrivetrain(preset: DrivetrainPreset): Drivetrain {
       chainring: null,
       cog: null,
     }));
-    return { id: preset.id, name: preset.name, gears };
+    return { id: preset.id, name: preset.name, gears, chainrings: [], cassette: [] };
   }
 
   if (preset.chainrings.length === 0 || preset.cassette.length === 0) {
@@ -66,7 +71,7 @@ export function buildDrivetrain(preset: DrivetrainPreset): Drivetrain {
       if (ratio > hardest + 1e-9) gears.push({ ratio, chainring: ring, cog });
     }
   }
-  return { id: preset.id, name: preset.name, gears };
+  return { id: preset.id, name: preset.name, gears, chainrings: rings, cassette: [...cogs].reverse() };
 }
 
 /** Index of the gear whose ratio is closest to `ratio`. */

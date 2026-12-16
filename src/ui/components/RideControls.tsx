@@ -1,6 +1,23 @@
 import type { RideEngine, RideSnapshot } from '../../core/engine/rideEngine';
+import type { RideRecorder } from '../../core/recording/recorder';
+import type { RideHistory } from '../../core/recording/rideHistory';
+import { useStore } from '../hooks';
+import { downloadRideFit } from './RideHistoryPanel';
 
-export function RideControls({ engine, ride, canStart }: { engine: RideEngine; ride: RideSnapshot; canStart: boolean }) {
+export function RideControls({
+  engine,
+  ride,
+  canStart,
+  recorder,
+  history,
+}: {
+  engine: RideEngine;
+  ride: RideSnapshot;
+  canStart: boolean;
+  recorder: RideRecorder;
+  history: RideHistory;
+}) {
+  const { lastSavedRideId } = useStore(recorder);
   return (
     <div className="ride-controls">
       <span className={`status status--${ride.status}`}>
@@ -35,7 +52,12 @@ export function RideControls({ engine, ride, canStart }: { engine: RideEngine; r
       )}
       {ride.status === 'finished' && (
         <>
-          <span>{ride.sampleCount} samples recorded</span>
+          <span>{lastSavedRideId === null ? `${ride.sampleCount} samples, saving…` : 'Saved to rides'}</span>
+          {lastSavedRideId !== null && (
+            <button type="button" onClick={() => void downloadRideFit(history, lastSavedRideId)}>
+              Download FIT
+            </button>
+          )}
           <button type="button" onClick={() => engine.reset()}>
             New ride
           </button>

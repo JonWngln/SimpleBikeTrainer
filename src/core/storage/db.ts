@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
+import type { RideCheckpoint, RideData, RideRecord } from '../recording/types';
 
 export interface StoredRoute {
   id: number;
@@ -23,12 +24,23 @@ export interface Setting {
 export class SbtDatabase extends Dexie {
   routes!: EntityTable<StoredRoute, 'id'>;
   settings!: EntityTable<Setting, 'key'>;
+  /** Finished rides: metadata and summary only, so listing stays cheap. */
+  rides!: EntityTable<RideRecord, 'id'>;
+  /** Samples and laps per ride, keyed by the ride's id. */
+  rideData!: EntityTable<RideData, 'rideId'>;
+  /** The ride in progress, saved every few seconds (SPEC §9 crash safety). At most one row. */
+  checkpoints!: EntityTable<RideCheckpoint, 'key'>;
 
   constructor(name = 'sbt') {
     super(name);
     this.version(1).stores({
       routes: '++id, name, createdAt',
       settings: 'key',
+    });
+    this.version(2).stores({
+      rides: '++id, startedAt',
+      rideData: 'rideId',
+      checkpoints: 'key',
     });
   }
 }

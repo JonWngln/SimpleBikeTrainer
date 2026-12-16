@@ -1,5 +1,11 @@
 import { Emitter, type Unsubscribe } from '../util/emitter';
 import type { PacketLog } from './packetLog';
+
+/** Where the ids of chosen devices are kept between visits. */
+export interface DeviceMemory {
+  get(role: string): Promise<string | null>;
+  set(role: string, deviceId: string | null): Promise<void>;
+}
 import { toHex, uuidLabel, type BleConnection, type BleConnector, type BleDeviceRequest, type BleUuid } from './transport';
 
 export function isWebBluetoothAvailable(): boolean {
@@ -16,7 +22,9 @@ class WebBleConnection implements BleConnection {
 
   constructor(
     private readonly device: BluetoothDevice,
+    private readonly connectTimeoutMs: number,
     private readonly log?: PacketLog,
+    private readonly onConnectFailed?: () => void,
   ) {
     device.addEventListener('gattserverdisconnected', () => {
       this.cleanup();
@@ -36,7 +44,22 @@ class WebBleConnection implements BleConnection {
     if (!this.device.gatt) throw new Error('Device has no GATT server');
     this.userDisconnect = false;
     this.cleanup();
-    this.server = await this.device.gatt.connect();
+    const gatt = this.device.gatt;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        gatt.disconnect(); // cancels the pending connect
+        reject(new Error(`${this.deviceName} did not respond. Is it on and not connected to another app?`));
+      }, this.connectTimeoutMs);
+    });
+    try {
+      this.server = await Promise.race([gatt.connect(), timeout]);
+    } catch (error) {
+      this.onConnectFailed?.();
+      throw error;
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   disconnect(): void {
@@ -101,10 +124,32 @@ class WebBleConnection implements BleConnection {
   }
 }
 
+/** A device chosen on an earlier visit, if the browser still grants access to it (getDevices). */
+async function rememberedDevice(role: string | undefined, memory: DeviceMemory | undefined): Promise<BluetoothDevice | null> {
+  if (!role || !memory || typeof navigator.bluetooth.getDevices !== 'function') return null;
+  const id = await memory.get(role);
+  if (!id) return null;
+  const devices = await navigator.bluetooth.getDevices();
+  return devices.find((d) => d.id === id) ?? null;
+}
+
+export interface WebBluetoothOptions {
+  log?: PacketLog;
+  memory?: DeviceMemory;
+  /** Give up on a GATT connect after this long. */
+  connectTimeoutMs: number;
+}
+
 /** Connector backed by navigator.bluetooth. Must be called from a user gesture (click). */
-export function webBluetoothConnector(log?: PacketLog): BleConnector {
+export function webBluetoothConnector({ log, memory, connectTimeoutMs }: WebBluetoothOptions): BleConnector {
   return async (request: BleDeviceRequest) => {
     if (!isWebBluetoothAvailable()) throw new Error('Web Bluetooth is not available in this browser. Use Chrome or Edge.');
+    const role = request.rememberAs;
+    // If connecting to a remembered device fails, forget it so the next click shows the chooser.
+    const forget = () => void (role && memory?.set(role, null));
+    const known = await rememberedDevice(role, memory).catch(() => null);
+    if (known) return new WebBleConnection(known, connectTimeoutMs, log, forget);
+
     const services = request.services ?? [];
     const filters: BluetoothLEScanFilter[] = [
       ...services.map((service) => ({ services: [service] })),
@@ -115,6 +160,7 @@ export function webBluetoothConnector(log?: PacketLog): BleConnector {
       filters,
       optionalServices: [...services, ...(request.optionalServices ?? [])],
     });
-    return new WebBleConnection(device, log);
+    if (role) await memory?.set(role, device.id).catch(() => undefined);
+    return new WebBleConnection(device, connectTimeoutMs, log, forget);
   };
 }

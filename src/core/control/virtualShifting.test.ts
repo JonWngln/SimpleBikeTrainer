@@ -35,8 +35,9 @@ function shifting(overrides: Partial<VirtualShiftingConfig> = {}) {
 describe('VirtualShifting gears', () => {
   it('starts in the gear closest to the start ratio', () => {
     const state = shifting().getSnapshot();
-    expect(state).toMatchObject({ gearIndex: 4, gearCount: 9 });
     expect(state.ratio).toBeCloseTo(2);
+    expect(state.easierRatio).toBeCloseTo(Math.pow(4, 3 / 8));
+    expect(state.harderRatio).toBeCloseTo(Math.pow(4, 5 / 8));
   });
 
   it('shifts within the available gears and notifies', () => {
@@ -45,18 +46,58 @@ describe('VirtualShifting gears', () => {
     s.subscribe(() => calls++);
     s.shift(1);
     s.shiftMany(1);
-    expect(s.getSnapshot().gearIndex).toBe(8);
+    expect(s.getSnapshot().ratio).toBeCloseTo(4);
+    expect(s.getSnapshot().harderRatio).toBeNull();
     s.shift(1); // already in the hardest gear
     s.shiftMany(-1);
     s.shift(-10);
-    expect(s.getSnapshot().gearIndex).toBe(0);
+    expect(s.getSnapshot().ratio).toBeCloseTo(1);
+    expect(s.getSnapshot().easierRatio).toBeNull();
     expect(calls).toBe(4);
   });
 
   it('keeps the closest ratio when the drivetrain changes', () => {
     const s = shifting();
     s.setDrivetrain(compact);
-    expect(s.getSnapshot()).toMatchObject({ drivetrainId: 'c', label: '34×17' });
+    expect(s.getSnapshot()).toMatchObject({ drivetrainId: 'c', label: '34×17', chainrings: [34, 50], cassette: [11, 13, 15, 17, 21, 25, 30] });
+  });
+
+  it('picks chainring and cog freely on screen', () => {
+    const s = new VirtualShifting(config, testPhysics, compact);
+    s.selectChainring(50);
+    expect(s.getSnapshot()).toMatchObject({ chainring: 50, cog: 17, label: '50×17' }); // starts in 34×17, keeps the cog
+    expect(s.getSnapshot().ratio).toBeCloseTo(50 / 17);
+    s.selectCog(30); // big-big: allowed, not in the shift sequence
+    expect(s.getSnapshot().label).toBe('50×30');
+    s.selectCog(12); // not on this cassette
+    s.selectChainring(39);
+    expect(s.getSnapshot().label).toBe('50×30');
+  });
+
+  it('shift buttons move the cog and change rings only at the end of the cassette', () => {
+    const s = new VirtualShifting(config, testPhysics, compact); // 34×17
+    s.selectChainring(50);
+    s.shift(1);
+    expect(s.getSnapshot().label).toBe('50×15'); // stays on the big ring
+    s.shift(-1);
+    s.shift(-1);
+    expect(s.getSnapshot().label).toBe('50×21');
+    s.shift(-2);
+    expect(s.getSnapshot().label).toBe('50×30');
+    s.shift(-1); // end of the cassette: the small ring's closest easier gear, 34×21 (1.62 < 1.67)
+    expect(s.getSnapshot().label).toBe('34×21');
+    s.shift(-10);
+    expect(s.getSnapshot().label).toBe('34×30'); // easiest gear, nothing beyond
+    s.selectCog(11);
+    s.shift(1); // 34×11 (3.09) → big ring, closest harder: 50×15 (3.33)
+    expect(s.getSnapshot().label).toBe('50×15');
+  });
+
+  it('ignores chainring and cog picks on virtual drivetrains', () => {
+    const s = shifting();
+    s.selectChainring(50);
+    s.selectCog(11);
+    expect(s.getSnapshot()).toMatchObject({ chainring: null, cog: null, chainrings: [], cassette: [] });
   });
 });
 

@@ -38,6 +38,7 @@ export class ZwiftClick extends BleDevice implements Controller {
         manufacturerIds: [ZWIFT_CLICK.manufacturerId],
         namePrefixes: [ZWIFT_CLICK.namePrefix],
         optionalServices: [ZWIFT_CLICK.service],
+        rememberAs: 'controller',
       },
       clock,
       config.reconnect,

@@ -32,6 +32,11 @@ export interface BleDeviceRequest {
   manufacturerIds?: number[];
   /** Further services we need access to. */
   optionalServices?: BleUuid[];
+  /**
+   * Role of the device ("trainer", …). The chosen device is remembered under this key, and the
+   * next connect reuses it without the chooser where the browser allows it.
+   */
+  rememberAs?: string;
 }
 
 /** Shows the browser's device chooser and returns a (not yet connected) connection. */

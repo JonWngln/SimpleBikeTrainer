@@ -67,7 +67,11 @@ export abstract class BleDevice implements Device {
       await this.establish(this.connection);
       this.setState('connected');
     } catch (error) {
+      // Drop the device: the next click opens the chooser again instead of retrying a device
+      // that may be busy or out of range (e.g. still held by a page that was just reloaded).
       this.connection?.disconnect();
+      this.unsubscribeDisconnect?.();
+      this.connection = null;
       this.setState('disconnected');
       // Closing the chooser is not an error worth showing.
       if (!(error instanceof DOMException && error.name === 'NotFoundError')) this.setError(messageOf(error));

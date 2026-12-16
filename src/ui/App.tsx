@@ -8,7 +8,9 @@ import { ElevationProfile } from './components/ElevationProfile';
 import { Hud } from './components/Hud';
 import { LapToast } from './components/LapToast';
 import { MapView } from './components/MapView';
+import { RecoveryBanner } from './components/RecoveryBanner';
 import { RideControls } from './components/RideControls';
+import { RideHistoryPanel } from './components/RideHistoryPanel';
 import { RiderSettingsPanel } from './components/RiderSettingsPanel';
 import { RouteLibraryPanel } from './components/RouteLibraryPanel';
 import { SimPanel } from './components/SimPanel';
@@ -18,7 +20,7 @@ import { useRoutes } from './useRoutes';
 
 export function App({ session }: { session: Session }) {
   const { engine, wattLock, shifting, trainerControl, settings, drivetrains, trainerSlot, heartRateSlot, controllerSlot, packetLog } = session;
-  const { routes: library, builtInRoutes, view } = session;
+  const { routes: library, builtInRoutes, view, history, recorder } = session;
   const ride = useRide(engine);
   const control = useStore(trainerControl);
   const gear = useStore(shifting);
@@ -35,8 +37,9 @@ export function App({ session }: { session: Session }) {
     <div className="app">
       <header className="app__header">
         <h1>SimpleBikeTrainer</h1>
-        <RideControls engine={engine} ride={ride} canStart={route !== null} />
+        <RideControls engine={engine} ride={ride} canStart={route !== null} recorder={recorder} history={history} />
       </header>
+      <RecoveryBanner recorder={recorder} routes={routes} canResume={ride.status === 'idle'} />
       <main className="app__main">
         <div className="app__ride">
           <div className="map-wrap">
@@ -53,6 +56,7 @@ export function App({ session }: { session: Session }) {
         <div className="app__side">
           <DeviceTiles trainerSlot={trainerSlot} heartRateSlot={heartRateSlot} controllerSlot={controllerSlot} locked={inRide} />
           <RouteLibraryPanel state={routes} locked={inRide} />
+          <RideHistoryPanel history={history} />
           <RiderSettingsPanel store={settings} drivetrains={drivetrains} />
           <SimPanel
             trainer={trainer instanceof SimTrainer ? trainer : null}

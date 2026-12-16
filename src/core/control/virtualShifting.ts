@@ -1,4 +1,4 @@
-import { closestGear, gearLabel, gearSpeedMps, type Drivetrain } from '../physics/drivetrain';
+import { closestGear, gearLabel, gearSpeedMps, type Drivetrain, type Gear } from '../physics/drivetrain';
 import { requiredPower, type PhysicsConfig } from '../physics/speedModel';
 import { Emitter, type Unsubscribe } from '../util/emitter';
 
@@ -33,12 +33,21 @@ export interface ShiftingInput {
 
 export interface ShiftingState {
   drivetrainId: string;
-  gearIndex: number;
-  gearCount: number;
   /** "34×21" or a ratio for virtual drivetrains. */
   label: string;
   ratio: number;
+  /** Current chainring and cog teeth; null for virtual drivetrains. */
+  chainring: number | null;
+  cog: number | null;
+  /** Teeth, smallest first; empty for virtual drivetrains. */
+  chainrings: readonly number[];
+  cassette: readonly number[];
+  /** Ratios of the neighbouring gears in the shift sequence (virtual drivetrains), null at the ends. */
+  easierRatio: number | null;
+  harderRatio: number | null;
 }
+
+const EPSILON = 1e-9;
 
 /**
  * Virtual shifting (SPEC §3.1): a modeled drivetrain turns cadence into a wheel speed, and the
@@ -46,7 +55,7 @@ export interface ShiftingState {
  */
 export class VirtualShifting {
   private drivetrain: Drivetrain;
-  private gearIndex: number;
+  private gear: Gear;
   private smoothedW: number | null = null;
   private state: ShiftingState;
   private readonly changes = new Emitter<ShiftingState>();
@@ -57,7 +66,7 @@ export class VirtualShifting {
     drivetrain: Drivetrain,
   ) {
     this.drivetrain = drivetrain;
-    this.gearIndex = closestGear(drivetrain, config.startRatio);
+    this.gear = this.sequenceGear(closestGear(drivetrain, config.startRatio));
     this.state = this.describe();
   }
 
@@ -68,18 +77,57 @@ export class VirtualShifting {
   /** Swaps the drivetrain, keeping the closest ratio to the current gear. */
   setDrivetrain(drivetrain: Drivetrain): void {
     if (drivetrain.id === this.drivetrain.id) return;
-    const ratio = this.currentRatio();
+    const ratio = this.gear.ratio;
     this.drivetrain = drivetrain;
-    this.gearIndex = closestGear(drivetrain, ratio);
+    this.gear = this.sequenceGear(closestGear(drivetrain, ratio));
     this.publish();
   }
 
-  /** Positive = harder. Clamped to the available gears. */
+  /**
+   * Shift buttons: positive = harder. With chainrings they move the rear cog on the current
+   * ring, and only at the end of the cassette change to the next ring (to its closest gear in
+   * that direction). Virtual drivetrains step through their gear list.
+   */
   shift(gears: number): void {
-    const next = Math.min(this.drivetrain.gears.length - 1, Math.max(0, this.gearIndex + gears));
-    if (next === this.gearIndex) return;
-    this.gearIndex = next;
-    this.publish();
+    const before = this.gear;
+    for (let i = 0; i < Math.abs(gears); i++) this.step(gears > 0 ? 1 : -1);
+    if (this.gear !== before) this.publish();
+  }
+
+  private step(direction: 1 | -1): void {
+    const { gears, chainrings, cassette } = this.drivetrain;
+    const { chainring, cog, ratio } = this.gear;
+    if (chainring === null || cog === null) {
+      const index = closestGear(this.drivetrain, ratio) + direction;
+      if (index >= 0 && index < gears.length) this.gear = this.sequenceGear(index);
+      return;
+    }
+    // Cassette is smallest first: a smaller cog is harder.
+    const nextCog = cassette[cassette.indexOf(cog) - direction];
+    if (nextCog !== undefined) {
+      this.gear = { ratio: chainring / nextCog, chainring, cog: nextCog };
+      return;
+    }
+    const nextRing = chainrings[chainrings.indexOf(chainring) + direction];
+    if (nextRing === undefined) return;
+    const candidates = cassette
+      .map((c) => ({ ratio: nextRing / c, chainring: nextRing, cog: c }))
+      .filter((g) => (direction > 0 ? g.ratio > ratio + EPSILON : g.ratio < ratio - EPSILON))
+      .sort((a, b) => direction * (a.ratio - b.ratio));
+    const next = candidates[0];
+    if (next) this.gear = next;
+  }
+
+  /** On-screen front shift: keeps the cog. Ignored for virtual drivetrains. */
+  selectChainring(teeth: number): void {
+    if (!this.drivetrain.chainrings.includes(teeth) || this.gear.cog === null) return;
+    this.select(teeth, this.gear.cog);
+  }
+
+  /** On-screen rear shift: keeps the chainring. Ignored for virtual drivetrains. */
+  selectCog(teeth: number): void {
+    if (!this.drivetrain.cassette.includes(teeth) || this.gear.chainring === null) return;
+    this.select(this.gear.chainring, teeth);
   }
 
   /** Long press: several gears at once. */
@@ -116,17 +164,34 @@ export class VirtualShifting {
   }
 
   private currentRatio(): number {
-    return this.drivetrain.gears[this.gearIndex]?.ratio ?? 1;
+    return this.gear.ratio;
+  }
+
+  private select(chainring: number, cog: number): void {
+    if (chainring === this.gear.chainring && cog === this.gear.cog) return;
+    this.gear = { ratio: chainring / cog, chainring, cog };
+    this.publish();
+  }
+
+  private sequenceGear(index: number): Gear {
+    return this.drivetrain.gears[index] ?? { ratio: 1, chainring: null, cog: null };
   }
 
   private describe(): ShiftingState {
-    const gear = this.drivetrain.gears[this.gearIndex];
+    const { gears, chainrings, cassette } = this.drivetrain;
+    const ratio = this.gear.ratio;
+    const easier = gears.filter((g) => g.ratio < ratio - EPSILON).at(-1);
+    const harder = gears.find((g) => g.ratio > ratio + EPSILON);
     return {
       drivetrainId: this.drivetrain.id,
-      gearIndex: this.gearIndex,
-      gearCount: this.drivetrain.gears.length,
-      label: gear ? gearLabel(gear) : '–',
-      ratio: gear?.ratio ?? 1,
+      label: gearLabel(this.gear),
+      ratio,
+      chainring: this.gear.chainring,
+      cog: this.gear.cog,
+      chainrings,
+      cassette,
+      easierRatio: easier?.ratio ?? null,
+      harderRatio: harder?.ratio ?? null,
     };
   }
 

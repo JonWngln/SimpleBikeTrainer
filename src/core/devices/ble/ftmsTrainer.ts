@@ -46,7 +46,7 @@ export class FtmsTrainer extends BleDevice implements Trainer {
     clock: Clock,
     private readonly config: FtmsTrainerConfig,
   ) {
-    super('Bluetooth trainer (FTMS)', connector, { services: [FTMS.service] }, clock, config.reconnect);
+    super('Bluetooth trainer (FTMS)', connector, { services: [FTMS.service], rememberAs: 'trainer' }, clock, config.reconnect);
     this.controlPoint = new ControlPointClient(
       (bytes) => {
         if (!this.link) return Promise.reject(new Error('Not connected'));

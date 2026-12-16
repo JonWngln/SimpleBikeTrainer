@@ -23,7 +23,7 @@ export function Hud({ ride, control, gear }: { ride: RideSnapshot; control: Trai
       {control.mode === 'wattLock' ? (
         <Metric label="Watt lock" value={target} unit="W" />
       ) : (
-        <Metric label={`Gear ${gear.gearIndex + 1}/${gear.gearCount}`} value={gear.label} />
+        <Metric label="Gear" value={gear.label} />
       )}
       <Metric label="Target" value={target} unit={control.targetW === null ? '' : 'W'} />
       <Metric label="Heart rate" value={ride.heartRateBpm === null ? '–' : ride.heartRateBpm.toString()} unit="bpm" />

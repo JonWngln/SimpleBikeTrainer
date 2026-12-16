@@ -239,6 +239,38 @@ export class RideEngine {
     this.update({ ...INITIAL_SNAPSHOT, status: 'riding', startedAt: now, route: this.routeStart() });
   }
 
+  /**
+   * Continues a ride saved before a crash (SPEC §9). Only from idle; the route must already be
+   * set. The ride comes back paused, and the time in between counts as elapsed, not moving.
+   */
+  restore(saved: { startedAt: number; snapshot: RideSnapshot; samples: readonly RideSample[]; laps: readonly LapMark[] }): boolean {
+    if (this.snapshot.status !== 'idle') return false;
+    const now = this.clock.now();
+    this.samples = [...saved.samples];
+    this.lapMarks = [...saved.laps];
+    this.powerAverage.reset();
+    this.speedModel.reset();
+    this.zeroPowerForS = 0;
+    this.lastTickAt = now;
+    const progress = saved.snapshot.route;
+    const route =
+      this.route && progress
+        ? { ...positionOnRoute(this.route, Math.min(progress.distanceM, this.route.totalDistanceM), progress.direction), lap: progress.lap }
+        : this.routeStart();
+    this.stopTicking = this.clock.every(this.config.tickMs, () => this.tick());
+    this.update({
+      ...saved.snapshot,
+      status: 'paused',
+      autoPaused: false,
+      startedAt: saved.startedAt,
+      elapsedTimeS: (now - saved.startedAt) / 1000,
+      speedMps: 0,
+      sampleCount: this.samples.length,
+      route,
+    });
+    return true;
+  }
+
   pause(): void {
     if (this.snapshot.status !== 'riding') return;
     this.update({ ...this.snapshot, status: 'paused', autoPaused: false, speedMps: 0 });

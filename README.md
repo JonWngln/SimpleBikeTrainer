@@ -5,7 +5,7 @@ A lean, free, open-source indoor cycling app that runs in the browser.
 - Ride real GPX routes on a map with an elevation profile (no 3D world).
 - Free Roam with native virtual shifting, or a watt lock you can toggle anytime.
 - Structured `.zwo` workouts in ERG mode, while riding a route.
-- Bluetooth smart trainers (FTMS, Tacx FE-C over BLE), heart-rate straps, Zwift Click v2.
+- Bluetooth FTMS smart trainers (tested on Elite Direto XR), heart-rate straps, Zwift Click v2.
 - Export FIT files and upload to Strava. No accounts, no server: everything stays local.
 
 **Status:** planning. See [`docs/SPEC.md`](docs/SPEC.md).
@@ -35,3 +35,5 @@ Map tiles come from the [OpenStreetMap](https://www.openstreetmap.org/copyright)
 ## License
 
 MIT, see [LICENSE](LICENSE).
+
+FIT files are written with Garmin's [FIT JavaScript SDK](https://www.npmjs.com/package/@garmin/fitsdk), which is not MIT-licensed: it is covered by Garmin's FIT Protocol License (see `node_modules/@garmin/fitsdk/LICENSE.txt`). It is a dependency, not part of this repository's code.

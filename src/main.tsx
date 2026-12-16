@@ -10,6 +10,8 @@ if (!root) throw new Error('Missing #root element');
 
 const session = createSession();
 installKeyboard(window, session.input);
+// A reload or closed tab must not leave the trainer held by the old page (it allows one connection).
+window.addEventListener('pagehide', session.releaseDevices);
 
 createRoot(root).render(
   <StrictMode>

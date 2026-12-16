@@ -18,6 +18,7 @@ Core idea: instead of a 3D world, the rider sees a **map view** of a real GPX ro
 - Mobile layout
 - Safari, Firefox, iOS, Linux
 - Workout editor
+- Tacx Neo 2T support (dropped 2026-12-16). It would need Tacx FE-C over BLE, since Garmin's protocol matrix lists no FTMS control for it. Revisit later; check first with nRF Connect whether newer firmware exposes FTMS, which would make it work with the existing driver.
 - Shifting with the bike's own levers (SRAM AXS, Shimano Di2). AXS is encrypted and would need a proprietary pairing with the derailleur; Di2 via D-Fly channels would be feasible but the author rides AXS. Revisit later.
 
 All data stays local in the browser.
@@ -90,7 +91,8 @@ Map fills most of the screen; overlays:
 | Trainer | Control protocol | Priority |
 |---|---|---|
 | Elite Direto XR | Bluetooth **FTMS** (0x1826): ERG target power + indoor bike simulation | first |
-| Tacx Neo 2T | **Tacx FE-C over BLE** (Garmin matrix says no FTMS control). Verify with nRF Connect whether newer firmware exposes FTMS; implement FTMS as fallback. | later (milestone 9) |
+
+Other FTMS trainers should work with the same driver but are untested. Tacx Neo 2T is out of scope for now (see §1 non-goals).
 
 Notes: Direto XR allows only one BLE connection at a time; ERG step response ~3–4 s (150→450 W).
 
@@ -127,6 +129,7 @@ The mapping lives in `src/config/buttons.json` and is validated at startup. Butt
 
 - Start screen with three tiles (Trainer, Heart rate, Controller) showing status. Web Bluetooth requires a user gesture/chooser per device per session.
 - Automatic reconnect during a ride when a connection drops.
+- Reload / closed tab: the page disconnects its devices on `pagehide` (the Direto accepts one connection). Each tile remembers its source (simulator / Bluetooth) and the chosen device; where the browser supports `navigator.bluetooth.getDevices()`, Connect reuses that device without the chooser. A first connect that fails or times out (`connectTimeoutMs` in `ble.json`) forgets the device, so the next click opens the chooser.
 - Later experiment: `navigator.bluetooth.getDevices()` (behind a flag) for persistent pairing.
 
 ## 6. Physics
@@ -137,7 +140,7 @@ The mapping lives in `src/config/buttons.json` and is validated at startup. Butt
   - `src/config/shifting.json`: virtual shifting (wheel circumference, start ratio, target smoothing, cap, floor, low-cadence threshold, grade scale, freewheel margin) and the minimum ERG change worth re-sending.
   - `src/config/drivetrains.json`: drivetrain presets.
 - Road model: speed is integrated from measured power (m·dv/dt = P·η/v − gravity − rolling − aero), so climbs slow you down, descents speed you up, and the bike carries momentum.
-- Virtual shifting: gear speed = cadence × ratio × wheel circumference; the ERG target is the power needed to hold that speed on the current grade. If the bike is faster than the gear speed (e.g. after a descent), the pedals don't engage and the target drops to the floor (freewheeling). 2× drivetrains are shifted as one sequence: all cogs on the small ring, then the big ring for the harder gears.
+- Virtual shifting: gear speed = cadence × ratio × wheel circumference; the ERG target is the power needed to hold that speed on the current grade. If the bike is faster than the gear speed (e.g. after a descent), the pedals don't engage and the target drops to the floor (freewheeling). Gear display (decided 2026-12-16): chainrings on top (big ring first, active one highlighted), the cassette below with the active cog in the middle and the next smaller/larger cog left and right; clicking a number shifts there, any combination allowed. The shift buttons (+/B, ↑/↓) move the cog on the current ring and change rings only at the end of the cassette, to the closest gear in that direction. Virtual 1× drivetrains show the neighbouring ratios instead.
 - Tuning is done by editing the JSON and reloading. Keep all constants out of code.
 
 ## 7. Routes & GPX
@@ -160,6 +163,13 @@ The mapping lives in `src/config/buttons.json` and is validated at startup. Butt
 - Ride history in the app: list, download FIT, (re-)upload to Strava, and "export all rides as FIT".
 - FIT export as a **Virtual Ride with GPS track**. The track is continuous (no teleports, see §3).
 
+Implementation notes (milestone 6):
+
+- Every finished ride is saved to the history automatically (metadata in `rides`, samples in `rideData`). The checkpoint (`checkpoints`) is written every `checkpointIntervalS` (`src/config/recording.json`, 10 s), so a crash loses at most that much.
+- On startup an interrupted ride is offered: **Resume** (selects its route and continues paused; the time in between counts as elapsed, not moving), **Save** or **Discard**. Starting a new ride instead saves the interrupted one, so nothing is overwritten.
+- Manual laps (Z button) become FIT laps. Gaps between samples longer than 2 s (pauses) stop the FIT timer.
+- FIT files are written with Garmin's FIT JavaScript SDK (`@garmin/fitsdk`), loaded only when exporting. "Export all" produces a zip of FIT files.
+
 ### Strava upload
 
 - No backend, so OAuth uses the **user's own Strava API application**: the user creates one at strava.com/settings/api and enters client ID and secret in settings (stored locally). README documents the steps.
@@ -170,7 +180,7 @@ The mapping lives in `src/config/buttons.json` and is validated at startup. Butt
 Agents cannot pedal or drive Web Bluetooth in automation. Therefore:
 
 - Simulated trainer/HR/controller implement the same interfaces as real devices.
-- Unit tests for physics, GPX smoothing, `.zwo` parser, FIT encoder, FTMS / FE-C / Click parsers (against recorded byte captures).
+- Unit tests for physics, GPX smoothing, `.zwo` parser, FIT encoder, FTMS / Click parsers (against recorded byte captures).
 - A **BLE recorder** (dev tool) saves real packets from the author's devices as test fixtures.
 - The author tests real hardware after each milestone.
 
@@ -184,7 +194,6 @@ Agents cannot pedal or drive Web Bluetooth in automation. Therefore:
 6. **Recording:** checkpoints, history, FIT export. → first complete ride exported.
 7. **Strava upload.**
 8. **Workouts** (`.zwo`) combined with routes.
-9. **Tacx Neo 2T** (FE-C over BLE).
 
 ## 12. Licensing
 
@@ -198,7 +207,7 @@ Agents cannot pedal or drive Web Bluetooth in automation. Therefore:
 - zwiftboard (Click v2, MIT): https://github.com/thomaschampagne/zwiftboard
 - zwift_click_handling (Click v1, MIT): https://github.com/jat255/zwift_click_handling
 - BikeControl Click v2 notes: https://bikecontrol.app/blog/zwift-click-v2-with-other-trainer-apps/
-- Tacx trainer protocol matrix: https://developer.garmin.com/tacx-trainer/overview/
-- FE-C over BLE: https://github.com/jedla22/BleTrainerControl
+- Tacx trainer protocol matrix (for a later Neo 2T revisit): https://developer.garmin.com/tacx-trainer/overview/
+- FE-C over BLE (for a later Neo 2T revisit): https://github.com/jedla22/BleTrainerControl
 - Web Bluetooth status: https://github.com/WebBluetoothCG/web-bluetooth/blob/main/implementation-status.md
 - GATT blocklist: https://github.com/WebBluetoothCG/registries/blob/master/gatt_blocklist.txt

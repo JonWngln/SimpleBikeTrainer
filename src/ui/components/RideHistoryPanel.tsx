@@ -1,0 +1,93 @@
+import { useEffect, useState } from 'react';
+import { exportAllRidesZip, exportRideFit } from '../../app/rideExport';
+import type { RideHistory } from '../../core/recording/rideHistory';
+import type { RideRecord } from '../../core/recording/types';
+import { downloadFile } from '../download';
+import { formatDuration, formatKm } from '../format';
+
+export function useRideList(history: RideHistory): RideRecord[] {
+  const [rides, setRides] = useState<RideRecord[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    const load = () => void history.list().then((list) => !cancelled && setRides(list));
+    load();
+    const unsubscribe = history.onChange(load);
+    return () => {
+      cancelled = true;
+      unsubscribe();
+    };
+  }, [history]);
+  return rides;
+}
+
+export async function downloadRideFit(history: RideHistory, id: number): Promise<void> {
+  const file = await exportRideFit(history, id);
+  downloadFile(file.name, file.data as Uint8Array<ArrayBuffer>);
+}
+
+const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+
+/** Ride history (SPEC §9): list, FIT download, delete, export all. */
+export function RideHistoryPanel({ history }: { history: RideHistory }) {
+  const rides = useRideList(history);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const run = async (task: () => Promise<void>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await task();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = (ride: RideRecord) => {
+    const label = `${ride.name} (${dateFormat.format(ride.startedAt)})`;
+    if (window.confirm(`Delete ${label}? This cannot be undone.`)) void run(() => history.remove(ride.id));
+  };
+
+  const exportAll = () =>
+    run(async () => {
+      const file = await exportAllRidesZip(history);
+      downloadFile(file.name, file.data as Uint8Array<ArrayBuffer>, 'application/zip');
+    });
+
+  return (
+    <section className="history">
+      <header>
+        <h2>Rides</h2>
+        <button type="button" disabled={rides.length === 0 || busy} onClick={() => void exportAll()}>
+          Export all
+        </button>
+      </header>
+      {error && <p className="tile__error">{error}</p>}
+      {rides.length === 0 ? (
+        <p className="routes__hint">Finished rides appear here.</p>
+      ) : (
+        <ul className="history__list">
+          {rides.map((ride) => (
+            <li key={ride.id} className="history__item">
+              <div className="history__main">
+                <span className="history__name">{ride.name}</span>
+                <span className="history__meta">
+                  {dateFormat.format(ride.startedAt)} · {formatKm(ride.summary.distanceM)} km · {formatDuration(ride.summary.movingTimeS)} ·{' '}
+                  {Math.round(ride.summary.avgPowerW)} W
+                </span>
+              </div>
+              <button type="button" disabled={busy} onClick={() => void run(() => downloadRideFit(history, ride.id))}>
+                FIT
+              </button>
+              <button type="button" className="route-item__delete" aria-label={`Delete ${ride.name}`} disabled={busy} onClick={() => remove(ride)}>
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}

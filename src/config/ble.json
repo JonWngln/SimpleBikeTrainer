@@ -1,5 +1,6 @@
 {
   "controlPointTimeoutMs": 3000,
+  "connectTimeoutMs": 15000,
   "reconnect": {
     "initialDelayMs": 1000,
     "maxDelayMs": 10000,

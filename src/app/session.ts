@@ -1,11 +1,13 @@
 import {
   bleConfig,
+  bleConnectTimeoutMs,
   buttonMapping,
   defaultDrivetrainId,
   defaultFtpW,
   drivetrainPresets,
   engineConfig,
   mapConfig,
+  recorderConfig,
   physicsConfig,
   routeConfig,
   simHeartRateConfig,
@@ -17,7 +19,7 @@ import {
   zwiftClickConfig,
 } from '../config';
 import { PacketLog } from '../core/ble/packetLog';
-import { webBluetoothConnector } from '../core/ble/webBluetooth';
+import { webBluetoothConnector, type DeviceMemory } from '../core/ble/webBluetooth';
 import { ControllerInput } from '../core/control/controllerInput';
 import { TrainerControl } from '../core/control/trainerControl';
 import { VirtualShifting } from '../core/control/virtualShifting';
@@ -28,16 +30,18 @@ import { ZwiftClick } from '../core/devices/ble/zwiftClick';
 import { SimController } from '../core/devices/sim/simController';
 import { SimHeartRate } from '../core/devices/sim/simHeartRate';
 import { SimTrainer } from '../core/devices/sim/simTrainer';
-import type { Controller, HeartRateMonitor, Trainer } from '../core/devices/types';
+import type { Controller, Device, HeartRateMonitor, Trainer } from '../core/devices/types';
 import { RideEngine } from '../core/engine/rideEngine';
 import { buildDrivetrain, type Drivetrain } from '../core/physics/drivetrain';
+import { RideRecorder } from '../core/recording/recorder';
+import { RideHistory } from '../core/recording/rideHistory';
 import { RoadSpeedModel } from '../core/physics/speedModel';
 import { RouteLibrary } from '../core/route/routeLibrary';
 import { RiderSettingsStore } from '../core/settings/riderSettings';
 import { SbtDatabase } from '../core/storage/db';
 import { RealClock } from '../core/time/clock';
 import { builtInRoutes } from './builtInRoutes';
-import { DeviceSlot } from './deviceSlot';
+import { DeviceSlot, type DeviceSource } from './deviceSlot';
 import { rideActionHandler } from './rideActions';
 import { ViewState } from './viewState';
 
@@ -47,7 +51,7 @@ export function createSession() {
   const db = new SbtDatabase();
   const routes = new RouteLibrary(db, routeConfig);
   const packetLog = new PacketLog();
-  const connector = webBluetoothConnector(packetLog);
+  const connector = webBluetoothConnector({ log: packetLog, memory: deviceMemory(db), connectTimeoutMs: bleConnectTimeoutMs });
 
   // Built eagerly so a broken preset in drivetrains.json fails at startup.
   const drivetrains = new Map<string, Drivetrain>(drivetrainPresets.map((preset) => [preset.id, buildDrivetrain(preset)]));
@@ -119,6 +123,20 @@ export function createSession() {
   engine.setHeartRate(heartRateSlot.device);
   heartRateSlot.subscribe(() => engine.setHeartRate(heartRateSlot.device));
 
+  const slots = { trainer: trainerSlot, heartRate: heartRateSlot, controller: controllerSlot };
+  void rememberDeviceSources(db, slots).catch((error: unknown) => console.warn('Failed to load device sources', error));
+  /** Frees the Bluetooth devices, e.g. before a reload, so the next page can connect at once. */
+  const releaseDevices = () => {
+    for (const slot of Object.values(slots)) void slot.device.disconnect();
+  };
+
+  const history = new RideHistory(db);
+  const recorder = new RideRecorder(engine, clock, history, recorderConfig, async () => ({
+    id: await routes.getSelectedId(),
+    name: engine.getRoute()?.name ?? null,
+  }));
+  void recorder.init();
+
   // Ending a ride releases the trainer.
   let lastStatus = engine.getSnapshot().status;
   engine.subscribe(() => {
@@ -144,6 +162,40 @@ export function createSession() {
     controllerSlot,
     view,
     input,
+    history,
+    recorder,
+    releaseDevices,
+  };
+}
+
+const SOURCES_KEY = 'deviceSources';
+
+/** Restores each slot's source (simulator / Bluetooth) from the last visit and saves changes. */
+async function rememberDeviceSources(db: SbtDatabase, slots: Record<string, Pick<DeviceSlot<Device>, 'use' | 'getSnapshot' | 'subscribe'>>): Promise<void> {
+  const stored = (await db.settings.get(SOURCES_KEY))?.value as Partial<Record<string, DeviceSource>> | undefined;
+  for (const [role, slot] of Object.entries(slots)) {
+    const source = stored?.[role];
+    if (source === 'sim' || source === 'bluetooth') slot.use(source);
+  }
+  const save = () => {
+    const value = Object.fromEntries(Object.entries(slots).map(([role, slot]) => [role, slot.getSnapshot().source]));
+    void db.settings.put({ key: SOURCES_KEY, value });
+  };
+  for (const slot of Object.values(slots)) slot.subscribe(save);
+}
+
+/** Device ids chosen in the Bluetooth chooser, per role, in the settings table. */
+function deviceMemory(db: SbtDatabase): DeviceMemory {
+  const key = (role: string) => `ble:${role}`;
+  return {
+    async get(role) {
+      const value = (await db.settings.get(key(role)))?.value;
+      return typeof value === 'string' ? value : null;
+    },
+    async set(role, deviceId) {
+      if (deviceId === null) await db.settings.delete(key(role));
+      else await db.settings.put({ key: key(role), value: deviceId });
+    },
   };
 }
 

@@ -10,7 +10,7 @@ export class BleHeartRate extends BleDevice implements HeartRateMonitor {
   private readonly dataEmitter = new Emitter<HeartRateData>();
 
   constructor(connector: BleConnector, clock: Clock, reconnect: ReconnectConfig) {
-    super('Bluetooth heart rate', connector, { services: [HRS.service] }, clock, reconnect);
+    super('Bluetooth heart rate', connector, { services: [HRS.service], rememberAs: 'heartRate' }, clock, reconnect);
   }
 
   onData(listener: (data: HeartRateData) => void): Unsubscribe {

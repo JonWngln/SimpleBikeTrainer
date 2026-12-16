@@ -25,6 +25,19 @@ describe('BleHeartRate', () => {
     ]);
   });
 
+  it('asks for a device again when the first connect fails', async () => {
+    const conn = new FakeBleConnection();
+    conn.failConnects = 1; // e.g. still held by the page before a reload
+    const connector = fakeConnector(conn);
+    const hr = new BleHeartRate(connector, new ManualClock(), { initialDelayMs: 1000, maxDelayMs: 1000, backoffFactor: 1 });
+    await hr.connect();
+    expect(hr.state).toBe('disconnected');
+    expect(hr.lastError).toBe('connect failed');
+    await hr.connect();
+    expect(hr.state).toBe('connected');
+    expect(connector.calls).toBe(2);
+  });
+
   it('resubscribes after reconnect', async () => {
     const clock = new ManualClock();
     const conn = new FakeBleConnection();
