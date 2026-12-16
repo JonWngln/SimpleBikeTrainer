@@ -1,5 +1,6 @@
 :root {
   color-scheme: dark;
+  --segment: #b46bff;
   --bg: #111418;
   --panel: #1b2027;
   --panel-2: #232a33;
@@ -530,6 +531,33 @@ button.primary {
   fill: none;
   stroke: var(--accent);
   stroke-width: 2;
+}
+
+.profile__segment {
+  position: absolute;
+  top: 18px;
+  bottom: 0;
+  background: color-mix(in srgb, var(--segment) 22%, transparent);
+  border-left: 1px solid var(--segment);
+  border-right: 1px solid var(--segment);
+  min-width: 2px;
+  pointer-events: auto;
+}
+
+.profile__segment--reverse {
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--segment) 22%, transparent) 0 4px, transparent 4px 8px);
+}
+
+.profile__segment-name {
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  max-width: calc(100% - 6px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.65rem;
+  color: var(--segment);
 }
 
 .profile__marker {

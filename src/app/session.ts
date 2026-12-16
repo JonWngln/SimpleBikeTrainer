@@ -13,6 +13,7 @@ import {
   stravaConfig,
   stravaReadBudgetConfig,
   segmentSyncConfig,
+  segmentMatchConfig,
   physicsConfig,
   routeConfig,
   simHeartRateConfig,
@@ -43,6 +44,7 @@ import { RideHistory } from '../core/recording/rideHistory';
 import { StravaAccount } from '../core/strava/stravaAccount';
 import { StravaReadBudget } from '../core/strava/readBudget';
 import { SegmentSync } from '../core/strava/segmentSync';
+import { SegmentsOnRoute } from '../core/strava/segmentsOnRoute';
 import { StravaRoutes } from '../core/strava/stravaRoutes';
 import { StravaUploader } from '../core/strava/stravaUploader';
 import { exportRideFit } from './rideExport';
@@ -173,6 +175,8 @@ export function createSession() {
   const stravaRoutes = new StravaRoutes(strava, routes, stravaBudget.fetchFor('foreground', fetchFn), clock, stravaConfig);
   const isRiding = () => ['riding', 'paused'].includes(engine.getSnapshot().status);
   const segmentSync = new SegmentSync(db, strava, stravaBudget, fetchFn, clock, segmentSyncConfig, isRiding, nearRoutePriority(() => engine.getRoute()));
+  const segmentsOnRoute = new SegmentsOnRoute(segmentSync, engine, segmentMatchConfig);
+  segmentsOnRoute.start();
   const stravaUploader = new StravaUploader(strava, history, (id) => exportRideFit(history, id), fetchFn, clock, stravaConfig);
   void strava
     .load()
@@ -214,6 +218,7 @@ export function createSession() {
     stravaUploader,
     stravaRoutes,
     segmentSync,
+    segmentsOnRoute,
     workouts,
     workout,
     releaseDevices,

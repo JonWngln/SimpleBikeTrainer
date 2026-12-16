@@ -1,14 +1,16 @@
 import { useMemo } from 'react';
 import type { RouteProgress } from '../../core/engine/rideEngine';
 import type { Route } from '../../core/route/route';
+import { matchRanges } from '../../core/strava/segmentMatch';
+import type { RouteSegment } from '../../core/strava/segmentsOnRoute';
 import { formatKm } from '../format';
 
 const WIDTH = 1000;
 const HEIGHT = 100;
 const MAX_POINTS = 600;
 
-/** Whole-route elevation profile with the rider's position. */
-export function ElevationProfile({ route, progress }: { route: Route; progress: RouteProgress | null }) {
+/** Whole-route elevation profile with the rider's position and the Strava segments on the route. */
+export function ElevationProfile({ route, progress, segments }: { route: Route; progress: RouteProgress | null; segments: RouteSegment[] }) {
   const { area, line, minEle, maxEle } = useMemo(() => {
     const step = Math.max(1, Math.ceil(route.points.length / MAX_POINTS));
     const pts = route.points.filter((_, i) => i % step === 0 || i === route.points.length - 1);
@@ -28,6 +30,18 @@ export function ElevationProfile({ route, progress }: { route: Route; progress: 
 
   return (
     <div className="profile">
+      {segments.flatMap((m) =>
+        matchRanges(route, m).map(([from, to], i) => (
+          <div
+            key={`${m.segmentId}-${m.startDistM}-${i}`}
+            className={`profile__segment${m.direction === 'reverse' ? ' profile__segment--reverse' : ''}`}
+            style={{ left: `${(from / route.totalDistanceM) * 100}%`, width: `${((to - from) / route.totalDistanceM) * 100}%` }}
+            title={`${m.segment.name}${m.direction === 'reverse' ? ' (on the way back)' : ''}`}
+          >
+            {i === 0 && <span className="profile__segment-name">{m.segment.name}</span>}
+          </div>
+        )),
+      )}
       <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" aria-label="Elevation profile">
         <path d={area} className="profile__area" />
         <path d={line} className="profile__line" vectorEffect="non-scaling-stroke" />

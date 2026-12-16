@@ -13,6 +13,10 @@
   "segments": {
     "starredPageSize": 200,
     "komMaxAgeDays": 14,
-    "retryWhileRidingS": 60
+    "retryWhileRidingS": 60,
+    "matchStartToleranceM": 30,
+    "matchSampleM": 20,
+    "matchCorridorM": 30,
+    "matchLengthTolerance": 0.1
   }
 }

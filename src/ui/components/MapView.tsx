@@ -1,4 +1,4 @@
-import type { Feature, LineString } from 'geojson';
+import type { Feature, FeatureCollection, LineString, Point } from 'geojson';
 import { Map as MapLibreMap, Marker, setWorkerUrl, type GeoJSONSource, type LngLatBoundsLike, type StyleSpecification } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 // MapLibre derives its worker URL from import.meta.url, which breaks once Vite bundles it.
@@ -8,6 +8,8 @@ import { useEffect, useRef, useState } from 'react';
 import type { MapConfig } from '../../config';
 import type { RouteProgress } from '../../core/engine/rideEngine';
 import type { Route } from '../../core/route/route';
+import { matchLine } from '../../core/strava/segmentMatch';
+import type { RouteSegment } from '../../core/strava/segmentsOnRoute';
 
 interface MapViewProps {
   config: MapConfig;
@@ -16,11 +18,18 @@ interface MapViewProps {
   /** Follow the rider (during a ride) or show the whole route (before a ride). */
   follow: boolean;
   headingUp: boolean;
+  /** Starred Strava segments on the route. */
+  segments: RouteSegment[];
 }
 
 const ROUTE_SOURCE = 'route';
+const SEGMENT_SOURCE = 'segments';
+const SEGMENT_ENDS_SOURCE = 'segment-ends';
 
 setWorkerUrl(maplibreWorkerUrl);
+
+/** Segment colour on map and profile; keep in step with `--segment` in styles.css. */
+const SEGMENT_COLOR = '#b46bff';
 
 function osmStyle(config: MapConfig): StyleSpecification {
   return {
@@ -46,6 +55,21 @@ function routeGeoJson(route: Route | null): Feature<LineString> {
   };
 }
 
+function segmentGeoJson(route: Route | null, segments: RouteSegment[]): { lines: FeatureCollection<LineString>; ends: FeatureCollection<Point> } {
+  const lines: Feature<LineString>[] = [];
+  const ends: Feature<Point>[] = [];
+  if (route) {
+    for (const m of segments) {
+      const coordinates = matchLine(route, m).map((p) => [p.lon, p.lat]);
+      if (coordinates.length < 2) continue;
+      lines.push({ type: 'Feature', properties: { name: m.segment.name }, geometry: { type: 'LineString', coordinates } });
+      ends.push({ type: 'Feature', properties: { kind: 'start' }, geometry: { type: 'Point', coordinates: coordinates[0]! } });
+      ends.push({ type: 'Feature', properties: { kind: 'finish' }, geometry: { type: 'Point', coordinates: coordinates.at(-1)! } });
+    }
+  }
+  return { lines: { type: 'FeatureCollection', features: lines }, ends: { type: 'FeatureCollection', features: ends } };
+}
+
 function routeBounds(route: Route): LngLatBoundsLike {
   let [minLon, minLat, maxLon, maxLat] = [Infinity, Infinity, -Infinity, -Infinity];
   for (const p of route.points) {
@@ -61,7 +85,7 @@ function routeBounds(route: Route): LngLatBoundsLike {
 }
 
 /** OpenStreetMap view of the route with the rider marker; the stand-in for Zwift's 3D world. */
-export function MapView({ config, route, progress, follow, headingUp }: MapViewProps) {
+export function MapView({ config, route, progress, follow, headingUp, segments }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const markerRef = useRef<Marker | null>(null);
@@ -100,6 +124,27 @@ export function MapView({ config, route, progress, follow, headingUp }: MapViewP
         layout: { 'line-join': 'round', 'line-cap': 'round' },
         paint: { 'line-color': '#ff8a3d', 'line-width': 4 },
       });
+      const empty = segmentGeoJson(null, []);
+      map.addSource(SEGMENT_SOURCE, { type: 'geojson', data: empty.lines });
+      map.addSource(SEGMENT_ENDS_SOURCE, { type: 'geojson', data: empty.ends });
+      map.addLayer({
+        id: 'segment-line',
+        type: 'line',
+        source: SEGMENT_SOURCE,
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: { 'line-color': SEGMENT_COLOR, 'line-width': 5 },
+      });
+      map.addLayer({
+        id: 'segment-ends',
+        type: 'circle',
+        source: SEGMENT_ENDS_SOURCE,
+        paint: {
+          'circle-radius': 5,
+          'circle-color': ['match', ['get', 'kind'], 'start', '#3ddc84', '#ffffff'],
+          'circle-stroke-color': '#111418',
+          'circle-stroke-width': 2,
+        },
+      });
       setStyleReady(true);
     });
     // While following, the camera eases between 1 Hz engine updates; keep the marker
@@ -124,6 +169,15 @@ export function MapView({ config, route, progress, follow, headingUp }: MapViewP
     if (!styleReady) return;
     (mapRef.current?.getSource(ROUTE_SOURCE) as GeoJSONSource | undefined)?.setData(routeGeoJson(route));
   }, [route, styleReady]);
+
+  // Strava segments on the route.
+  useEffect(() => {
+    if (!styleReady) return;
+    const map = mapRef.current;
+    const { lines, ends } = segmentGeoJson(route, segments);
+    (map?.getSource(SEGMENT_SOURCE) as GeoJSONSource | undefined)?.setData(lines);
+    (map?.getSource(SEGMENT_ENDS_SOURCE) as GeoJSONSource | undefined)?.setData(ends);
+  }, [route, segments, styleReady]);
 
   // Rider marker and camera.
   useEffect(() => {

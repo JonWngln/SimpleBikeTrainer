@@ -18,7 +18,7 @@ import { WorkoutPanel } from './components/WorkoutPanel';
 
 export function App({ session }: { session: Session }) {
   const { engine, wattLock, shifting, trainerControl, settings, drivetrains, trainerSlot, heartRateSlot, controllerSlot, packetLog } = session;
-  const { routes: library, builtInRoutes, view, history, recorder, strava, stravaUploader, stravaRoutes, segmentSync, workouts: workoutLibrary, workout } = session;
+  const { routes: library, builtInRoutes, view, history, recorder, strava, stravaUploader, stravaRoutes, segmentSync, segmentsOnRoute, workouts: workoutLibrary, workout } = session;
   const ride = useRide(engine);
   const control = useStore(trainerControl);
   const gear = useStore(shifting);
@@ -26,6 +26,7 @@ export function App({ session }: { session: Session }) {
   const routes = useRoutes(library, engine, builtInRoutes);
   const workouts = useWorkouts(workoutLibrary);
   const workoutState = useStore(workout);
+  const onRoute = useStore(segmentsOnRoute);
   // The bottom shift / watt-lock bar is hidden while the workout sets the target (ERG on).
   const workoutTarget = workoutState.status === 'running' && workoutState.ergEnabled && workoutState.targetW !== null;
   const [profileOpen, setProfileOpen] = useState(false);
@@ -34,6 +35,7 @@ export function App({ session }: { session: Session }) {
   const inRide = ride.status === 'riding' || ride.status === 'paused';
   // The engine holds the loaded route; `ride.route` changes whenever it does.
   const route = engine.getRoute();
+  const routeSegments = onRoute.route === route ? onRoute.matches : [];
 
   return (
     <div className="app">
@@ -60,7 +62,7 @@ export function App({ session }: { session: Session }) {
       </header>
       <RecoveryBanner recorder={recorder} routes={routes} canResume={ride.status === 'idle'} />
       <main className="stage">
-        <MapView config={mapConfig} route={route} progress={ride.route} follow={inRide} headingUp={headingUp} />
+        <MapView config={mapConfig} route={route} progress={ride.route} follow={inRide} headingUp={headingUp} segments={routeSegments} />
         <Hud
           ride={ride}
           control={control}
@@ -80,7 +82,7 @@ export function App({ session }: { session: Session }) {
         <LapToast lap={ride.manualLap} />
         <div className="stage__bottom">
           {!workoutTarget && <WattLockControls wattLock={wattLock} shifting={shifting} />}
-          {route && <ElevationProfile route={route} progress={ride.route} />}
+          {route && <ElevationProfile route={route} progress={ride.route} segments={routeSegments} />}
         </div>
         {profileOpen && (
           <ProfileOverlay

@@ -232,6 +232,11 @@ Implementation notes (milestone 10):
 - Only `Ride` segments are kept. Unstarred segments stay in the table (marked) so starring them again costs no calls; another athlete connecting clears the table.
 - The queue is not stored: it is derived from the table (details missing or older than `komMaxAgeDays`, PR date ≠ date of the stored PR power), so a reload continues where the budget stopped. PR power is skipped without `activity:read_all`; a 403/404 marks the item done instead of retrying it.
 - Route list and import go through the same budget as foreground reads (no reserve). Uploads are not counted (they fall under the overall limit, not the read limit).
+
+Implementation notes (milestone 11):
+
+- Matching runs in the browser whenever the selected route or the synced segments change; segments without a line (details not fetched yet) are skipped. Thresholds: `matchStartToleranceM`, `matchSampleM`, `matchCorridorM`, `matchLengthTolerance` in `src/config/strava.json`.
+- Map: the matched stretch of the route is drawn in violet with a green start and a white finish dot. Elevation profile: a shaded range per match with the segment name; ranges for the return of an out-and-back route are hatched.
 - Tunables in `src/config/strava.json`.
 
 ## 10. Testing strategy
