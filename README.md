@@ -53,6 +53,8 @@ After a ride, use **Strava** next to the ride (after stopping, or in the ride li
 
 Under profile → **Connections**, **Update** copies your starred Strava segments (with KOM, PR time and PR power) into the browser. Only new or changed segments are downloaded, and the app stays within Strava's API limits: a large first sync pauses and continues by itself after Strava's 15-minute window.
 
+Synced segments that lie on the selected route are drawn on the map and the elevation profile. While riding, a popup announces the next segment and shows your time against your PR and the KOM; the results are kept with the ride. The times are virtual and only for comparison: Strava doesn't match virtual rides to real segments.
+
 ## License
 
 MIT, see [LICENSE](LICENSE).

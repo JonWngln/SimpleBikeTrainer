@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
 import { exportAllRidesZip, exportRideFit } from '../../app/rideExport';
 import type { RideHistory } from '../../core/recording/rideHistory';
-import type { RideRecord } from '../../core/recording/types';
+import type { RideRecord, SegmentEffortResult } from '../../core/recording/types';
 import type { StravaAccount } from '../../core/strava/stravaAccount';
 import type { StravaUploader } from '../../core/strava/stravaUploader';
 import { StravaUpload } from './StravaUpload';
 import { downloadFile } from '../download';
-import { formatDuration, formatKm } from '../format';
+import { formatDuration, formatGap, formatKm } from '../format';
 
 export function useRideList(history: RideHistory): RideRecord[] {
   const [rides, setRides] = useState<RideRecord[]>([]);
@@ -80,6 +80,11 @@ export function RideHistoryPanel({ history, strava, uploader }: { history: RideH
                   {dateFormat.format(ride.startedAt)} · {formatKm(ride.summary.distanceM)} km · {formatDuration(ride.summary.movingTimeS)} ·{' '}
                   {Math.round(ride.summary.avgPowerW)} W
                 </span>
+                {ride.segmentEfforts && ride.segmentEfforts.length > 0 && (
+                  <span className="history__segments" title={ride.segmentEfforts.map(segmentLine).join('\n')}>
+                    {ride.segmentEfforts.map((e) => `${e.name} ${formatDuration(e.elapsedS)}`).join(' · ')}
+                  </span>
+                )}
                 {ride.strava?.state === 'error' && <span className="history__error">{ride.strava.error}</span>}
               </div>
               <StravaUpload ride={ride} account={strava} uploader={uploader} />
@@ -95,4 +100,9 @@ export function RideHistoryPanel({ history, strava, uploader }: { history: RideH
       )}
     </section>
   );
+}
+
+function segmentLine(e: SegmentEffortResult): string {
+  const vs = [e.prS !== null ? `PR ${formatGap(e.elapsedS - e.prS)}` : null, e.komS !== null ? `KOM ${formatGap(e.elapsedS - e.komS)}` : null].filter(Boolean);
+  return `${e.name}: ${formatDuration(e.elapsedS)}, ${Math.round(e.avgPowerW)} W${vs.length > 0 ? ` (${vs.join(', ')})` : ''}`;
 }

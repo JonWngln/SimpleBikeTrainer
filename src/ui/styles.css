@@ -812,7 +812,7 @@ button.primary {
   top: 0.75rem;
   left: 50%;
   transform: translateX(-50%);
-  z-index: 2;
+  z-index: 3;
   background: rgba(17, 20, 24, 0.9);
   color: var(--accent);
   border-radius: 8px;
@@ -1379,4 +1379,108 @@ button.primary {
   bottom: 0;
   height: 2px;
   background: var(--accent);
+}
+
+/* --- Strava segment overlay (milestone 12) --- */
+
+.segment-overlay {
+  position: absolute;
+  top: 0.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  width: min(19rem, calc(100% - 28rem));
+  min-width: 15rem;
+  padding: 0.55rem 0.85rem 0.6rem;
+  border-left: 3px solid var(--segment);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.segment-overlay__head {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.segment-overlay__name {
+  font-size: 1rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.segment-overlay__facts,
+.segment-overlay__note {
+  font-size: 0.75rem;
+  color: var(--muted);
+  margin: 0;
+}
+
+.segment-overlay__live {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.segment-overlay__time {
+  font-size: 1.9rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.segment-overlay__power {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.segment-overlay__gap {
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.segment-overlay__gap--ahead {
+  color: var(--ok);
+}
+
+.segment-overlay__gap--behind {
+  color: var(--error);
+}
+
+.segment-overlay__bar {
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.segment-overlay__bar div {
+  height: 100%;
+  background: var(--segment);
+}
+
+.segment-overlay__targets {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.segment-overlay__targets small {
+  color: var(--muted);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.history__segments {
+  font-size: 0.72rem;
+  color: var(--segment);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

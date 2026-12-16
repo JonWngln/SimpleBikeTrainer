@@ -1,6 +1,7 @@
 import type { RideRecorder } from '../core/recording/recorder';
 import type { Route } from '../core/route/route';
 import type { StoredSegment } from '../core/storage/db';
+import type { SegmentTracker } from '../core/strava/segmentTracker';
 import type { RideHistory } from '../core/recording/rideHistory';
 import type { StravaAccount } from '../core/strava/stravaAccount';
 import type { StravaUploader } from '../core/strava/stravaUploader';
@@ -52,4 +53,16 @@ export function nearRoutePriority(getRoute: () => Route | null, marginDeg = 0.01
     const [minLat, maxLat, minLon, maxLon] = cached.box;
     return lat >= minLat && lat <= maxLat && lon >= minLon && lon <= maxLon ? 1 : 0;
   };
+}
+
+/** Stores the segments ridden on the ride the recorder just saved (SPEC §9 milestone 12). */
+export function saveSegmentEfforts(recorder: RideRecorder, history: RideHistory, tracker: SegmentTracker): () => void {
+  let last = recorder.getSnapshot().lastSavedRideId;
+  return recorder.subscribe(() => {
+    const id = recorder.getSnapshot().lastSavedRideId;
+    if (id === last) return;
+    last = id;
+    const efforts = tracker.getSnapshot().finished;
+    if (id !== null && efforts.length > 0) void history.update(id, { segmentEfforts: efforts });
+  });
 }

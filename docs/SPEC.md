@@ -237,6 +237,13 @@ Implementation notes (milestone 11):
 
 - Matching runs in the browser whenever the selected route or the synced segments change; segments without a line (details not fetched yet) are skipped. Thresholds: `matchStartToleranceM`, `matchSampleM`, `matchCorridorM`, `matchLengthTolerance` in `src/config/strava.json`.
 - Map: the matched stretch of the route is drawn in violet with a green start and a white finish dot. Elevation profile: a shaded range per match with the segment name; ranges for the return of an out-and-back route are hatched.
+
+Implementation notes (milestone 12):
+
+- The popup sits top centre over the map. Before: name, length, grade, KOM, PR time and power. During: elapsed time, gap to the PR pace (green ahead, red behind), a progress bar, distance to go, average power vs. PR power. After: time, average power, gaps to PR and KOM.
+- An effort's time is elapsed time; its average power counts moving time only. Overlapping segments are timed at the same time; the popup shows the earliest started one.
+- A segment ending at the end of an A→B route finishes before the turnaround; one starting there is picked up after it.
+- Results are stored on the ride (`segmentEfforts`) once it is saved and listed in the ride history. They are not part of the crash checkpoint: a resumed ride loses the efforts finished before the crash.
 - Tunables in `src/config/strava.json`.
 
 ## 10. Testing strategy

@@ -14,6 +14,7 @@ import {
   stravaReadBudgetConfig,
   segmentSyncConfig,
   segmentMatchConfig,
+  segmentTrackerConfig,
   physicsConfig,
   routeConfig,
   simHeartRateConfig,
@@ -45,10 +46,11 @@ import { StravaAccount } from '../core/strava/stravaAccount';
 import { StravaReadBudget } from '../core/strava/readBudget';
 import { SegmentSync } from '../core/strava/segmentSync';
 import { SegmentsOnRoute } from '../core/strava/segmentsOnRoute';
+import { SegmentTracker } from '../core/strava/segmentTracker';
 import { StravaRoutes } from '../core/strava/stravaRoutes';
 import { StravaUploader } from '../core/strava/stravaUploader';
 import { exportRideFit } from './rideExport';
-import { autoUpload, handleStravaRedirect, nearRoutePriority } from './strava';
+import { autoUpload, handleStravaRedirect, nearRoutePriority, saveSegmentEfforts } from './strava';
 import { riderCdaM2, RoadSpeedModel } from '../core/physics/speedModel';
 import { RouteLibrary } from '../core/route/routeLibrary';
 import { RiderSettingsStore } from '../core/settings/riderSettings';
@@ -177,6 +179,8 @@ export function createSession() {
   const segmentSync = new SegmentSync(db, strava, stravaBudget, fetchFn, clock, segmentSyncConfig, isRiding, nearRoutePriority(() => engine.getRoute()));
   const segmentsOnRoute = new SegmentsOnRoute(segmentSync, engine, segmentMatchConfig);
   segmentsOnRoute.start();
+  const segmentTracker = new SegmentTracker(engine, segmentsOnRoute, clock, segmentTrackerConfig);
+  segmentTracker.start();
   const stravaUploader = new StravaUploader(strava, history, (id) => exportRideFit(history, id), fetchFn, clock, stravaConfig);
   void strava
     .load()
@@ -186,6 +190,7 @@ export function createSession() {
     .then(() => segmentSync.load())
     .catch((error: unknown) => console.warn('Strava setup failed', error));
   autoUpload(recorder, history, strava, stravaUploader);
+  saveSegmentEfforts(recorder, history, segmentTracker);
 
   // Ending a ride releases the trainer.
   let lastStatus = engine.getSnapshot().status;
@@ -219,6 +224,7 @@ export function createSession() {
     stravaRoutes,
     segmentSync,
     segmentsOnRoute,
+    segmentTracker,
     workouts,
     workout,
     releaseDevices,

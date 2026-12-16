@@ -23,6 +23,20 @@ export interface RideStravaUpload {
   updatedAt: number;
 }
 
+/** A Strava segment ridden during the ride (SPEC §9 milestone 12). Virtual time, for comparison only. */
+export interface SegmentEffortResult {
+  segmentId: number;
+  name: string;
+  /** Epoch ms of the (interpolated) start. */
+  startedAt: number;
+  elapsedS: number;
+  distanceM: number;
+  avgPowerW: number;
+  /** The athlete's Strava PR and the KOM at the time of the ride, if known. */
+  prS: number | null;
+  komS: number | null;
+}
+
 /** A finished ride in the history. Samples live in RideData. */
 export interface RideRecord {
   id: number;
@@ -34,6 +48,8 @@ export interface RideRecord {
   sampleCount: number;
   /** Absent until the ride is uploaded for the first time. */
   strava?: RideStravaUpload;
+  /** Strava segments ridden; absent when none were. */
+  segmentEfforts?: SegmentEffortResult[];
 }
 
 export interface RideData {

@@ -10,6 +10,7 @@ import { MapView } from './components/MapView';
 import { ProfileOverlay } from './components/ProfileOverlay';
 import { RecoveryBanner } from './components/RecoveryBanner';
 import { RideControls } from './components/RideControls';
+import { SegmentOverlay } from './components/SegmentOverlay';
 import { WattLockControls } from './components/WattLockControls';
 import { useRide, useStore } from './hooks';
 import { useRoutes } from './useRoutes';
@@ -18,7 +19,7 @@ import { WorkoutPanel } from './components/WorkoutPanel';
 
 export function App({ session }: { session: Session }) {
   const { engine, wattLock, shifting, trainerControl, settings, drivetrains, trainerSlot, heartRateSlot, controllerSlot, packetLog } = session;
-  const { routes: library, builtInRoutes, view, history, recorder, strava, stravaUploader, stravaRoutes, segmentSync, segmentsOnRoute, workouts: workoutLibrary, workout } = session;
+  const { routes: library, builtInRoutes, view, history, recorder, strava, stravaUploader, stravaRoutes, segmentSync, segmentsOnRoute, segmentTracker, workouts: workoutLibrary, workout } = session;
   const ride = useRide(engine);
   const control = useStore(trainerControl);
   const gear = useStore(shifting);
@@ -79,6 +80,7 @@ export function App({ session }: { session: Session }) {
         >
           <Icon name={headingUp ? 'compass' : 'north'} />
         </button>
+        <SegmentOverlay tracker={segmentTracker} />
         <LapToast lap={ride.manualLap} />
         <div className="stage__bottom">
           {!workoutTarget && <WattLockControls wattLock={wattLock} shifting={shifting} />}

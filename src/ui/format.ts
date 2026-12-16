@@ -15,3 +15,11 @@ export function formatKm(meters: number): string {
 export function formatKmh(metersPerSecond: number): string {
   return (metersPerSecond * 3.6).toFixed(1);
 }
+
+/** A time difference with its sign: "+0:05", "−1:02" (minus sign, not hyphen); "±0:00" when equal. */
+export function formatGap(seconds: number): string {
+  const rounded = Math.round(seconds);
+  const abs = Math.abs(rounded);
+  const text = `${Math.floor(abs / 60)}:${String(abs % 60).padStart(2, '0')}`;
+  return rounded > 0 ? `+${text}` : rounded < 0 ? `\u2212${text}` : `\u00b1${text}`;
+}

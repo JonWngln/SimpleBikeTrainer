@@ -17,6 +17,8 @@
     "matchStartToleranceM": 30,
     "matchSampleM": 20,
     "matchCorridorM": 30,
-    "matchLengthTolerance": 0.1
+    "matchLengthTolerance": 0.1,
+    "segmentPreviewM": 200,
+    "resultDisplayS": 10
   }
 }
