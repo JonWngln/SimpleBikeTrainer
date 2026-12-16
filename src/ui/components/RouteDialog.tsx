@@ -1,18 +1,28 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { Explore } from '../../app/explore';
+import type { LatLon } from '../../core/route/geo';
 import type { StravaAccount } from '../../core/strava/stravaAccount';
 import type { StravaRoutes } from '../../core/strava/stravaRoutes';
 import type { RoutesState } from '../useRoutes';
 import type { WorkoutsState } from '../useWorkouts';
+import { ExplorePanel } from './ExplorePanel';
 import { RouteLibraryPanel } from './RouteLibraryPanel';
 import { StravaRoutesPanel } from './StravaRoutesPanel';
 import { WorkoutLibraryPanel } from './WorkoutLibraryPanel';
 
-/** Opened by "Start ride": choose or import a route and, optionally, a workout, then start. */
+type World = 'route' | 'explore';
+
+/**
+ * Opened by "Start ride": choose or import a route, or a start point for Explore (SPEC §7.1),
+ * and optionally a workout, then start.
+ */
 export function RouteDialog({
   routes,
   strava,
   stravaRoutes,
   workouts,
+  explore,
+  routeStart,
   onStart,
   onCancel,
 }: {
@@ -20,30 +30,48 @@ export function RouteDialog({
   strava: StravaAccount;
   stravaRoutes: StravaRoutes;
   workouts: WorkoutsState;
+  explore: Explore;
+  /** First point of the selected route: where the Explore map opens without a remembered start. */
+  routeStart: LatLon | null;
   onStart: () => void;
   onCancel: () => void;
 }) {
+  const [world, setWorld] = useState<World>('route');
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
     return () => dialog?.close();
   }, []);
-  const canStart = routes.selectedId !== null;
+  // Riding in Explore comes with milestone 14.
+  const canStart = world === 'route' && routes.selectedId !== null;
+  const startHint = world === 'explore' ? 'Riding in Explore is not available yet' : 'Choose a route first';
   return (
     <dialog ref={ref} className="route-dialog" onCancel={onCancel}>
-      <div className="route-dialog__columns">
-        <div className="route-dialog__routes">
-          <RouteLibraryPanel state={routes} locked={false} />
-          <StravaRoutesPanel account={strava} stravaRoutes={stravaRoutes} routes={routes} />
-        </div>
+      <nav className="route-dialog__tabs" aria-label="Where to ride">
+        <button type="button" aria-pressed={world === 'route'} onClick={() => setWorld('route')}>
+          Route
+        </button>
+        <button type="button" aria-pressed={world === 'explore'} onClick={() => setWorld('explore')}>
+          Explore
+        </button>
+      </nav>
+      <div className={`route-dialog__columns${world === 'explore' ? ' route-dialog__columns--explore' : ''}`}>
+        {world === 'route' ? (
+          <div className="route-dialog__routes">
+            <RouteLibraryPanel state={routes} locked={false} />
+            <StravaRoutesPanel account={strava} stravaRoutes={stravaRoutes} routes={routes} />
+          </div>
+        ) : (
+          <ExplorePanel explore={explore} fallbackCenter={routeStart} />
+        )}
         <WorkoutLibraryPanel state={workouts} />
       </div>
       <div className="route-dialog__actions">
         <button type="button" onClick={onCancel}>
           Cancel
         </button>
-        <button type="button" className="primary" disabled={!canStart} title={canStart ? undefined : 'Choose a route first'} onClick={onStart}>
+        <button type="button" className="primary" disabled={!canStart} title={canStart ? undefined : startHint} onClick={onStart}>
           Start ride
         </button>
       </div>

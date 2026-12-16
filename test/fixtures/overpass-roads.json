@@ -1,0 +1,126 @@
+{
+  "version": 0.6,
+  "generator": "hand-made fixture in the shape of Overpass API 0.7.62 `out body geom`",
+  "osm3s": {
+    "copyright": "Synthetic data for tests, not taken from OpenStreetMap."
+  },
+  "elements": [
+    {
+      "type": "way",
+      "id": 100,
+      "nodes": [1, 2, 3],
+      "geometry": [
+        { "lat": 48.0, "lon": 11.0 },
+        { "lat": 48.0, "lon": 11.001 },
+        { "lat": 48.0, "lon": 11.002 }
+      ],
+      "tags": { "highway": "tertiary", "name": "Main Street", "ref": "K 1", "maxspeed": "50" }
+    },
+    {
+      "type": "way",
+      "id": 101,
+      "nodes": [2, 4],
+      "geometry": [
+        { "lat": 48.0, "lon": 11.001 },
+        { "lat": 48.001, "lon": 11.001 }
+      ],
+      "tags": { "highway": "residential", "name": "North Lane" }
+    },
+    {
+      "type": "way",
+      "id": 102,
+      "nodes": [3, 5],
+      "geometry": [
+        { "lat": 48.0, "lon": 11.002 },
+        { "lat": 48.0, "lon": 11.003 }
+      ],
+      "tags": { "highway": "tertiary", "name": "Main Street", "bridge": "yes", "layer": "1" }
+    },
+    {
+      "type": "way",
+      "id": 103,
+      "nodes": [5, 6],
+      "geometry": [
+        { "lat": 48.0, "lon": 11.003 },
+        { "lat": 47.999, "lon": 11.003 }
+      ],
+      "tags": { "highway": "unclassified", "tunnel": "no", "junction": "roundabout" }
+    },
+    {
+      "type": "way",
+      "id": 200,
+      "nodes": [2, 7],
+      "geometry": [
+        { "lat": 48.0, "lon": 11.001 },
+        { "lat": 47.999, "lon": 11.001 }
+      ],
+      "tags": { "highway": "footway" }
+    },
+    {
+      "type": "way",
+      "id": 201,
+      "nodes": [3, 8],
+      "geometry": [
+        { "lat": 48.0, "lon": 11.002 },
+        { "lat": 47.999, "lon": 11.002 }
+      ],
+      "tags": { "highway": "service", "service": "driveway" }
+    },
+    {
+      "type": "way",
+      "id": 202,
+      "nodes": [9, 10],
+      "geometry": [
+        { "lat": 48.002, "lon": 11.0 },
+        { "lat": 48.002, "lon": 11.002 }
+      ],
+      "tags": { "highway": "trunk", "motorroad": "yes" }
+    },
+    {
+      "type": "way",
+      "id": 203,
+      "nodes": [11, 12],
+      "geometry": [
+        { "lat": 48.003, "lon": 11.0 },
+        { "lat": 48.003, "lon": 11.002 }
+      ],
+      "tags": { "highway": "residential", "access": "private" }
+    },
+    {
+      "type": "way",
+      "id": 204,
+      "nodes": [13, 14],
+      "geometry": [
+        { "lat": 48.004, "lon": 11.0 },
+        { "lat": 48.004, "lon": 11.002 }
+      ],
+      "tags": { "highway": "primary", "bicycle": "no" }
+    },
+    {
+      "type": "way",
+      "id": 205,
+      "nodes": [15, 16],
+      "geometry": [
+        { "lat": 48.005, "lon": 11.0 },
+        null
+      ],
+      "tags": { "highway": "residential" }
+    },
+    {
+      "type": "way",
+      "id": 206,
+      "nodes": [17, 18],
+      "geometry": [
+        { "lat": 48.006, "lon": 11.0 },
+        { "lat": 48.006, "lon": 11.002 }
+      ],
+      "tags": { "highway": "pedestrian", "area": "yes" }
+    },
+    {
+      "type": "node",
+      "id": 1,
+      "lat": 48.0,
+      "lon": 11.0
+    }
+  ]
+}

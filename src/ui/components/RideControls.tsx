@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { Explore } from '../../app/explore';
 import type { RideEngine, RideSnapshot } from '../../core/engine/rideEngine';
 import type { RideRecorder } from '../../core/recording/recorder';
 import type { RideHistory } from '../../core/recording/rideHistory';
@@ -26,6 +27,7 @@ export function RideControls({
   stravaRoutes,
   workouts,
   player,
+  explore,
 }: {
   engine: RideEngine;
   ride: RideSnapshot;
@@ -37,6 +39,7 @@ export function RideControls({
   stravaRoutes: StravaRoutes;
   workouts: WorkoutsState;
   player: WorkoutPlayer;
+  explore: Explore;
 }) {
   const { lastSavedRideId } = useStore(recorder);
   const savedRide = useRideList(history).find((r) => r.id === lastSavedRideId);
@@ -56,6 +59,8 @@ export function RideControls({
               strava={strava}
               stravaRoutes={stravaRoutes}
               workouts={workouts}
+              explore={explore}
+              routeStart={engine.getRoute()?.points[0] ?? null}
               onCancel={() => setChoosingRoute(false)}
               onStart={() => {
                 setChoosingRoute(false);

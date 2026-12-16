@@ -50,6 +50,7 @@ All data stays local in the browser.
   - **A→B route:** the rider turns around at the end and rides the route back (out & back), then turns again at the start, and so on. No jumps in position, track or elevation profile. Grade and heading are mirrored on the way back.
   - A "lap" is one pass through the route (each loop crossing or turnaround starts a new one).
 - Position on the route is always derived from the **physics model** (speed from power, grade, mass, drag).
+- Instead of a route, the rider can ride **Explore** (open roads, §7.1): the road network around a chosen start point, turning at junctions. Free Roam and Workout work the same on both.
 
 ### 3.1 Mode: Free Roam
 
@@ -156,6 +157,61 @@ The mapping lives in `src/config/buttons.json` and is validated at startup. Butt
 - Elevation taken from the GPX, **smoothed**, grade clamped (e.g. ±20 %).
 - Map tiles: OpenStreetMap (online). Respect the OSM tile usage policy (attribution, reasonable caching).
 - 2–3 self-made sample routes ship with the app.
+
+### 7.1 Explore: open roads (decided 2026-12-16, milestones 13–15)
+
+The rider picks a start point and a direction on the map and then rides the real road network, choosing a direction at each junction. "Explore" is a world, like a route; it is not a third ride mode (Free Roam and Workout both work in it).
+
+**Data**
+
+- **Roads** come from OpenStreetMap via the **Overpass API**, loaded in cells around the rider, cached in IndexedDB and fetched ahead of the rider while riding (margin in config). Overpass usage policy: few, cached requests.
+- **Roads only:** `highway` = `trunk` (unless `motorroad=yes`), `primary`, `secondary`, `tertiary` (and their `_link`s), `unclassified`, `residential`, `living_street`. No motorways, service roads, tracks, paths, cycleways or footways. Ways with `bicycle=no` or `access=no|private` are dropped.
+- **One-way streets are ignored**: every road can be ridden both ways.
+- **Elevation** from terrain tiles (Terrarium-encoded PNG, AWS Open Data, no API key), decoded in the browser and sampled along the roads. Bridges and tunnels (`bridge` / `tunnel` tags) are interpolated linearly between their ends instead of following the terrain. Elevation is smoothed and grades clamped as for routes (§7). Attribution for OSM and the elevation source is shown.
+
+**Road graph** (plain TypeScript, tested against Overpass JSON fixtures)
+
+- Ways are split at shared nodes into edges. A node with three or more edges is a **junction**; a node with one edge is a **dead end**. Where two ways merely continue each other (two edges), there is no junction.
+- Junctions joined by a road shorter than `junctionMergeM` count as one junction (dual carriageways, offset side roads), so the rider isn't asked twice.
+- Each edge is resampled like a route (spacing, smoothing, grade clamp from `route.json`).
+
+**Riding**
+
+- The ride engine moves a cursor along the graph (edge, direction, offset) instead of along a route. Physics, shifting, ERG, workouts and recording are unchanged.
+- At a junction the rider takes the **chosen** direction or, if none was chosen, the **default**: the road with the smallest turn angle; ties and T-junctions go to the road with the same name, then the higher road class. Thresholds in config.
+- At a dead end the rider turns around automatically and rides the same road back (no jump, as at the end of an A→B route).
+
+**Junction overlay**
+
+- Appears when the next junction is closer than `max(junctionPromptMinM, speed × junctionPromptS)`: one arrow per road, drawn relative to the current heading, with its street name. The default is preselected; the selected road is highlighted on the map. It disappears once the junction is passed.
+- Chosen with the **arrow keys** (←/→ move the selection) or by **clicking an arrow** in the overlay. No Zwift Click support for now.
+
+**Start**
+
+- "Explore" in the start dialog opens a map: a click snaps to the nearest road, an arrow picks one of its two directions, then the roads around it are loaded and the ride can start.
+
+**Map and elevation profile**
+
+- The map draws the ridden track and the road ahead along the current choice.
+- The elevation profile shows a sliding window: the last stretch ridden and a preview of the road ahead along the current choice (or the defaults), updated when the choice changes.
+
+**Milestones**
+
+- **13. Explore data:** Overpass loader, road filter, graph, terrain tiles, bridges/tunnels, cache, start point dialog.
+- **14. Explore riding:** graph cursor, default direction, dead-end turnaround, junction overlay with keyboard and mouse, ridden track on the map.
+- **15. Explore polish:** roundabouts (one junction with exits), elevation profile preview, loading ahead while riding.
+
+Not decided yet: Zwift Click buttons for choosing a direction, Strava segments in Explore. Saving the ridden track as a route is not wanted.
+
+Implementation notes (milestone 13):
+
+- Code in `src/core/explore/` (framework-free), wiring and the PNG decoder in `src/app/explore.ts`, tunables in `src/config/explore.json`; elevation smoothing, resample spacing and grade clamp come from `route.json`.
+- Overpass: `out body geom` (node ids + coordinates). Servers are tried in turn with exponential backoff; the one that answered last is asked first next time. Busy (429/502/503/504), unreadable answers and answers with an error `remark` are retried; other HTTP errors are not. The public servers are often busy or slow (up to ~30 s per cell). Note that the third-party servers in the list learn the area being loaded.
+- Roads are cached in `cellSizeDeg` squares, but all missing cells of one load are fetched in a **single** Overpass request (the public servers queue every request, so the number of requests decides the wait, not the data size) and split into cells afterwards. Only the cells within `startRadiusM` are waited for; the cells up to `loadRadiusM` follow in the background, which never delays a new click (cells already being fetched are shared, not requested twice). No background load after a failed start area. Measured 2026-12-16 with busy servers: start area ~25 s instead of ~2 min; once cached, instant.
+- Cached cells store the parsed roads with the query for that cell, so a changed road filter refetches. Terrain tiles are cached as PNG bytes.
+- Junction merging: junctions joined by an edge shorter than `junctionMergeM` share one junction id; the graph itself is not changed.
+- A closed way with no other junction is split in half, so no edge starts and ends at the same node.
+- The Explore tab of the start dialog shows the loaded roads coloured by grade and the start as an arrow (click it or "Reverse" to turn it). A failed load still lets the rider start on the roads that did load. Start ride stays disabled until milestone 14.
 
 ## 8. Workouts
 
@@ -269,6 +325,9 @@ Agents cannot pedal or drive Web Bluetooth in automation. Therefore:
 10. **Strava segment sync** with the read budget and a resumable queue.
 11. **Segments on the route:** matching, map and elevation profile.
 12. **Live segment overlay** and results on the ride.
+13. **Explore data:** road graph from OSM, elevation, start point (§7.1).
+14. **Explore riding:** junctions, default direction, dead ends, junction overlay.
+15. **Explore polish:** roundabouts, elevation profile preview, loading ahead.
 
 ## 12. Licensing
 

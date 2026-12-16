@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import type { RideCheckpoint, RideData, RideRecord } from '../recording/types';
+import type { CachedCell } from '../explore/roadNetwork';
 import type { LatLon } from '../route/geo';
 
 export interface StoredRoute {
@@ -60,6 +61,13 @@ export interface StoredSegment {
   prWattsForDate: string | null;
 }
 
+/** A Terrarium elevation tile as downloaded (PNG bytes), keyed "z/x/y" (SPEC §7.1). */
+export interface StoredTerrainTile {
+  key: string;
+  png: ArrayBuffer;
+  fetchedAt: number;
+}
+
 export interface Setting {
   key: string;
   value: unknown;
@@ -78,6 +86,10 @@ export class SbtDatabase extends Dexie {
   workouts!: EntityTable<StoredWorkout, 'id'>;
   /** The athlete's starred Strava segments (SPEC §9). */
   stravaSegments!: EntityTable<StoredSegment, 'id'>;
+  /** Explore roads per map cell, as fetched from Overpass (SPEC §7.1). */
+  exploreCells!: EntityTable<CachedCell, 'key'>;
+  /** Explore elevation tiles. */
+  terrainTiles!: EntityTable<StoredTerrainTile, 'key'>;
 
   constructor(name = 'sbt') {
     super(name);
@@ -98,6 +110,10 @@ export class SbtDatabase extends Dexie {
     });
     this.version(5).stores({
       stravaSegments: 'id, starred',
+    });
+    this.version(6).stores({
+      exploreCells: 'key',
+      terrainTiles: 'key',
     });
   }
 }

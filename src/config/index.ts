@@ -32,6 +32,13 @@ import mapJson from './map.json';
 import physicsJson from './physics.json';
 import routeJson from './route.json';
 import simJson from './sim.json';
+import exploreJson from './explore.json';
+import type { RoadFilterConfig } from '../core/explore/osm';
+import type { OverpassConfig } from '../core/explore/overpass';
+import type { CellConfig } from '../core/explore/cells';
+import type { RoadGraphConfig } from '../core/explore/roadGraph';
+import type { TerrainConfig } from '../core/explore/terrain';
+import type { StartPickerConfig } from '../core/explore/startPicker';
 
 export interface MapConfig {
   tileUrl: string;
@@ -72,3 +79,13 @@ export const segmentSyncConfig: SegmentSyncConfig = stravaJson.segments;
 export const segmentMatchConfig: SegmentMatchConfig = stravaJson.segments;
 export const segmentTrackerConfig: SegmentTrackerConfig = stravaJson.segments;
 export const workoutConfig: WorkoutConfig = workoutJson;
+
+export interface ExploreConfig {
+  overpass: OverpassConfig;
+  roads: RoadFilterConfig;
+  cells: CellConfig;
+  graph: RoadGraphConfig;
+  terrain: TerrainConfig & { attribution: string };
+  start: StartPickerConfig;
+}
+export const exploreConfig: ExploreConfig = exploreJson;

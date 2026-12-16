@@ -1484,3 +1484,128 @@ button.primary {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+
+/* --- Explore start (SPEC §7.1) --- */
+
+.route-dialog__tabs {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem 0.5rem;
+}
+
+.route-dialog__tabs button {
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  color: var(--muted);
+  padding: 0.35rem 0.75rem;
+}
+
+.route-dialog__tabs button[aria-pressed='true'] {
+  border-bottom-color: var(--accent);
+  color: var(--text);
+}
+
+.route-dialog__columns--explore {
+  grid-template-columns: minmax(0, 2fr) minmax(16rem, 1fr);
+}
+
+.explore {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  background: var(--panel);
+  border-radius: 8px;
+  padding: 0.75rem;
+}
+
+.explore__header {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.explore__header h2 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.explore__hint {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.explore__map {
+  height: 50vh;
+  min-height: 18rem;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.explore__status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-height: 2rem;
+  font-size: 0.85rem;
+}
+
+.explore__error {
+  color: var(--error);
+}
+
+.explore__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.explore__legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.explore__legend span {
+  width: 1rem;
+  height: 0.3rem;
+  border-radius: 2px;
+}
+
+/* Start marker: an arrow in the direction of travel (rotated by MapLibre). */
+.explore-start {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.explore-start::before {
+  content: '';
+  display: block;
+  width: 0;
+  height: 0;
+  margin: 0 auto;
+  border-left: 11px solid transparent;
+  border-right: 11px solid transparent;
+  border-bottom: 26px solid var(--accent);
+  filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 3px rgba(0, 0, 0, 0.6));
+}
+
+.explore__note {
+  margin: 0;
+  min-height: 1rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+}

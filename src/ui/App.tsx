@@ -19,7 +19,7 @@ import { WorkoutPanel } from './components/WorkoutPanel';
 
 export function App({ session }: { session: Session }) {
   const { engine, wattLock, shifting, trainerControl, settings, drivetrains, trainerSlot, heartRateSlot, controllerSlot, packetLog } = session;
-  const { routes: library, builtInRoutes, view, history, recorder, strava, stravaUploader, stravaRoutes, segmentSync, segmentsOnRoute, segmentTracker, workouts: workoutLibrary, workout } = session;
+  const { routes: library, builtInRoutes, view, history, recorder, strava, stravaUploader, stravaRoutes, segmentSync, segmentsOnRoute, segmentTracker, workouts: workoutLibrary, workout, explore } = session;
   const ride = useRide(engine);
   const control = useStore(trainerControl);
   const gear = useStore(shifting);
@@ -49,7 +49,7 @@ export function App({ session }: { session: Session }) {
         <div className="topbar__spacer" />
         <DeviceButtons trainerSlot={trainerSlot} heartRateSlot={heartRateSlot} controllerSlot={controllerSlot} locked={inRide} />
         <div className="topbar__divider" />
-        <RideControls engine={engine} ride={ride} routes={routes} recorder={recorder} history={history} strava={strava} uploader={stravaUploader} stravaRoutes={stravaRoutes} workouts={workouts} player={workout} />
+        <RideControls engine={engine} ride={ride} routes={routes} recorder={recorder} history={history} strava={strava} uploader={stravaUploader} stravaRoutes={stravaRoutes} workouts={workouts} player={workout} explore={explore} />
         <div className="topbar__divider" />
         <button
           type="button"

@@ -1,0 +1,33 @@
+{
+  "overpass": {
+    "endpoints": ["https://overpass-api.de/api/interpreter", "https://maps.mail.ru/osm/tools/overpass/api/interpreter", "https://overpass.kumi.systems/api/interpreter"],
+    "timeoutS": 60,
+    "attempts": 6,
+    "retryBaseMs": 2000
+  },
+  "roads": {
+    "highways": ["trunk", "trunk_link", "primary", "primary_link", "secondary", "secondary_link", "tertiary", "tertiary_link", "unclassified", "residential", "living_street"],
+    "excludeTags": {
+      "motorroad": ["yes"],
+      "bicycle": ["no"],
+      "access": ["no", "private"]
+    }
+  },
+  "cells": {
+    "cellSizeDeg": 0.02,
+    "startRadiusM": 1000,
+    "loadRadiusM": 3000,
+    "maxAgeDays": 30
+  },
+  "graph": {
+    "junctionMergeM": 15
+  },
+  "terrain": {
+    "tileUrl": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
+    "zoom": 13,
+    "attribution": "Elevation: <a href=\"https://github.com/tilezen/joerd/blob/master/docs/attribution.md\" target=\"_blank\" rel=\"noopener\">Terrain Tiles</a>"
+  },
+  "start": {
+    "snapMaxM": 150
+  }
+}

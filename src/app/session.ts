@@ -7,6 +7,7 @@ import {
   defaultHeightCm,
   drivetrainPresets,
   engineConfig,
+  exploreConfig,
   mapConfig,
   recorderConfig,
   workoutConfig,
@@ -63,6 +64,7 @@ import { WorkoutLibrary } from '../core/workout/workoutLibrary';
 import { WorkoutPlayer } from '../core/workout/workoutPlayer';
 import { builtInWorkouts } from './builtInWorkouts';
 import { ViewState } from './viewState';
+import { createExplore } from './explore';
 
 /** Composition root: wires devices, storage and engine together. Framework-free. */
 export function createSession() {
@@ -189,6 +191,7 @@ export function createSession() {
     .then(() => stravaBudget.load())
     .then(() => segmentSync.load())
     .catch((error: unknown) => console.warn('Strava setup failed', error));
+  const explore = createExplore(db, fetchFn, clock, exploreConfig, routeConfig);
   autoUpload(recorder, history, strava, stravaUploader);
   saveSegmentEfforts(recorder, history, segmentTracker);
 
@@ -227,6 +230,7 @@ export function createSession() {
     segmentTracker,
     workouts,
     workout,
+    explore,
     releaseDevices,
   };
 }

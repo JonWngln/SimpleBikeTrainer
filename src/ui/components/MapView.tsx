@@ -1,9 +1,6 @@
 import type { Feature, FeatureCollection, LineString, Point } from 'geojson';
-import { Map as MapLibreMap, Marker, setWorkerUrl, type GeoJSONSource, type LngLatBoundsLike, type StyleSpecification } from 'maplibre-gl';
-import 'maplibre-gl/dist/maplibre-gl.css';
-// MapLibre derives its worker URL from import.meta.url, which breaks once Vite bundles it.
-// Let Vite build the worker (with its shared chunk) and hand MapLibre the URL.
-import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
+import { Map as MapLibreMap, Marker, type GeoJSONSource, type LngLatBoundsLike } from 'maplibre-gl';
+import { osmStyle } from '../mapStyle';
 import { useEffect, useRef, useState } from 'react';
 import type { MapConfig } from '../../config';
 import type { RouteProgress } from '../../core/engine/rideEngine';
@@ -26,26 +23,8 @@ const ROUTE_SOURCE = 'route';
 const SEGMENT_SOURCE = 'segments';
 const SEGMENT_ENDS_SOURCE = 'segment-ends';
 
-setWorkerUrl(maplibreWorkerUrl);
-
 /** Segment colour on map and profile; keep in step with `--segment` in styles.css. */
 const SEGMENT_COLOR = '#b46bff';
-
-function osmStyle(config: MapConfig): StyleSpecification {
-  return {
-    version: 8,
-    sources: {
-      osm: {
-        type: 'raster',
-        tiles: [config.tileUrl],
-        tileSize: config.tileSize,
-        maxzoom: config.maxZoom,
-        attribution: config.attribution,
-      },
-    },
-    layers: [{ id: 'osm', type: 'raster', source: 'osm' }],
-  };
-}
 
 function routeGeoJson(route: Route | null): Feature<LineString> {
   return {

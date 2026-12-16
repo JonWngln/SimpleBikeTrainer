@@ -1,0 +1,71 @@
+import type { ExploreConfig } from '../config';
+import type { RouteConfig } from '../core/route/route';
+import { OverpassClient, type FetchFn } from '../core/explore/overpass';
+import { RoadNetwork, type RoadCellCache } from '../core/explore/roadNetwork';
+import { StartPicker, type ExploreStart, type StartStore } from '../core/explore/startPicker';
+import { TerrainSampler, tileUrl, type TerrainTile, type TerrainTileLoader } from '../core/explore/terrain';
+import type { SbtDatabase } from '../core/storage/db';
+import type { Clock } from '../core/time/clock';
+
+const START_KEY = 'exploreStart';
+
+/** Wires the Explore road network and start picker to IndexedDB and the network (SPEC §7.1). */
+export function createExplore(db: SbtDatabase, fetchFn: FetchFn, clock: Clock, config: ExploreConfig, routeConfig: RouteConfig) {
+  const cache: RoadCellCache = {
+    get: (key) => db.exploreCells.get(key),
+    put: async (cell) => void (await db.exploreCells.put(cell)),
+  };
+  const overpass = new OverpassClient(fetchFn, clock, config.overpass, config.roads);
+  const terrain = new TerrainSampler(browserTerrainLoader(db, fetchFn, config.terrain.tileUrl), config.terrain.zoom);
+  const network = new RoadNetwork(cache, overpass, terrain, clock, {
+    cells: config.cells,
+    graph: config.graph,
+    profile: routeConfig,
+  });
+  const store: StartStore = {
+    async load() {
+      const value = (await db.settings.get(START_KEY))?.value;
+      return isStart(value) ? value : null;
+    },
+    save: async (start) => void (await db.settings.put({ key: START_KEY, value: start })),
+  };
+  const startPicker = new StartPicker(network, store, config.start);
+  void startPicker.init().catch((error: unknown) => console.warn('Failed to load the Explore start', error));
+  return { network, startPicker };
+}
+
+function isStart(value: unknown): value is ExploreStart {
+  const v = value as Partial<ExploreStart> | null;
+  return typeof v?.lat === 'number' && typeof v.lon === 'number' && typeof v.headingDeg === 'number';
+}
+
+/** Loads Terrarium PNG tiles (cached as bytes in IndexedDB) and decodes their pixels. Browser only. */
+function browserTerrainLoader(db: SbtDatabase, fetchFn: FetchFn, template: string): TerrainTileLoader {
+  return async (z, x, y) => {
+    const key = `${z}/${x}/${y}`;
+    let png = (await db.terrainTiles.get(key))?.png;
+    if (!png) {
+      const response = await fetchFn(tileUrl(template, z, x, y));
+      if (!response.ok) throw new Error(`Elevation tile ${key} failed: HTTP ${response.status}`);
+      png = await response.arrayBuffer();
+      await db.terrainTiles.put({ key, png, fetchedAt: Date.now() });
+    }
+    return decodePng(png);
+  };
+}
+
+async function decodePng(png: ArrayBuffer): Promise<TerrainTile> {
+  // Heights are encoded in the colour channels: they must reach us unchanged.
+  const bitmap = await createImageBitmap(new Blob([png], { type: 'image/png' }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
+  // Read the size before close(), which resets it to 0.
+  const { width, height } = bitmap;
+  const canvas = new OffscreenCanvas(width, height);
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  if (!context) throw new Error('No 2D canvas for decoding elevation tiles');
+  context.drawImage(bitmap, 0, 0);
+  bitmap.close();
+  const { data } = context.getImageData(0, 0, width, height);
+  return { size: width, data };
+}
+
+export type Explore = ReturnType<typeof createExplore>;
