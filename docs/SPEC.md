@@ -77,12 +77,18 @@ A `.zwo` workout runs **while riding a route**.
 
 ## 4. Screen / HUD
 
-Map fills most of the screen; overlays:
+Layout decided 2026-12-16: no sidebar. The map fills the screen below a slim top bar; everything else floats over the map or opens on demand.
 
-- Always: power (3 s average), heart rate, cadence, speed, distance, elapsed time, current grade, elevation profile with position marker.
-- Free Roam: current gear (e.g. `34×21` / `7/24`), or target watts when watt lock is on.
-- Workout: interval chart, time remaining in interval, target power, intensity %.
-- Map: **heading-up** and zoomed in close (street level) by default; toggle to north-up.
+- **Top bar**, left to right: app name and ride status · three **device circles** (Trainer, Heart rate, Controller) whose ring shows the connection state (green connected, dashed yellow connecting, grey disconnected, red on error); clicking one opens a popover with source (Simulator / Bluetooth), device name, error, Connect/Disconnect and, for simulators, the sim controls · **ride buttons** (idle: Start ride; riding: Pause/Resume and Stop; finished: FIT download, Strava upload, New ride) · **profile** button.
+- **Start ride** opens a route dialog (route list, GPX import); the ride starts from there.
+- **Profile overlay** slides in from the right with tabs: Rider (weight, height, bike weight, FTP, drivetrain), Rides (history), Connections (Strava), Developer (BLE log).
+- **Ride data** in two translucent panels (light backdrop blur) over the map:
+  - Left, effort: power (3 s average, large), average power, heart rate, cadence, gear (or watt-lock target), ERG target.
+  - Right, progress: speed (large), average speed, distance, elevation gain, grade, moving time.
+  - Averages use moving time only (pauses and auto-pause excluded); average power counts coasting as 0 W. Elevation gain sums the climbs from the first recorded sample, like the saved ride summary.
+- Bottom: the shifting / watt-lock controls and the elevation profile with position marker, both floating.
+- Workout (milestone 8): interval chart, time remaining in interval, target power, intensity %.
+- Map: **heading-up** and zoomed in close (street level) by default; a small button toggles north-up.
 
 ## 5. Hardware
 
@@ -127,16 +133,17 @@ The mapping lives in `src/config/buttons.json` and is validated at startup. Butt
 
 ### 5.4 Pairing
 
-- Start screen with three tiles (Trainer, Heart rate, Controller) showing status. Web Bluetooth requires a user gesture/chooser per device per session.
+- Three device circles in the top bar (Trainer, Heart rate, Controller) show the status; their popovers connect (see §4). Web Bluetooth requires a user gesture/chooser per device per session.
 - Automatic reconnect during a ride when a connection drops.
-- Reload / closed tab: the page disconnects its devices on `pagehide` (the Direto accepts one connection). Each tile remembers its source (simulator / Bluetooth) and the chosen device; where the browser supports `navigator.bluetooth.getDevices()`, Connect reuses that device without the chooser. A first connect that fails or times out (`connectTimeoutMs` in `ble.json`) forgets the device, so the next click opens the chooser.
+- Reload / closed tab: the page disconnects its devices on `pagehide` (the Direto accepts one connection). Each device remembers its source (simulator / Bluetooth) and the chosen device; where the browser supports `navigator.bluetooth.getDevices()`, Connect reuses that device without the chooser. A first connect that fails or times out (`connectTimeoutMs` in `ble.json`) forgets the device, so the next click opens the chooser.
 - Later experiment: `navigator.bluetooth.getDevices()` (behind a flag) for persistent pairing.
 
 ## 6. Physics
 
-- Rider settings (UI): rider weight, bike weight, FTP, drivetrain preset (e.g. 2×12 50/34 + 11–34, or a virtual 1×24).
+- Rider settings (UI): rider weight, height, bike weight, FTP, drivetrain preset (e.g. 2×12 50/34 + 11–34, or a virtual 1×24).
 - Everything else lives in a **JSON physics config** for tuning by feel: CdA (hoods/drops defaults), Crr, air density, drivetrain inertia/smoothing, ERG target smoothing, power cap, low-cadence threshold and reduction, downhill floor, grade scaling.
   - `src/config/physics.json`: road model (CdA, Crr, air density, rotating mass, default masses).
+  - Height scales CdA (decided 2026-12-16): `CdA = cdaM2 · (height / cdaReferenceHeightCm) ^ cdaHeightExponent`. The exponent is deliberately small (0.4: 15 cm taller ≈ +3 % CdA), because tall riders often sit low; set it to 0 to ignore height.
   - `src/config/shifting.json`: virtual shifting (wheel circumference, start ratio, target smoothing, cap, floor, low-cadence threshold, grade scale, freewheel margin) and the minimum ERG change worth re-sending.
   - `src/config/drivetrains.json`: drivetrain presets.
 - Road model: speed is integrated from measured power (m·dv/dt = P·η/v − gravity − rolling − aero), so climbs slow you down, descents speed you up, and the bike carries momentum.

@@ -37,6 +37,8 @@ export interface TrainerControlDeps {
   shifting: VirtualShifting;
   /** Rider + bike mass. */
   massKg: () => number;
+  /** The rider's CdA; the physics config's reference CdA when omitted. */
+  cdaM2?: () => number;
 }
 
 /**
@@ -97,6 +99,7 @@ export class TrainerControl {
       gradePct: ride.route?.gradePct ?? 0,
       speedMps: ride.speedMps,
       massKg: this.deps.massKg(),
+      cdaM2: this.deps.cdaM2?.(),
       dtS,
     });
     this.apply('shifting', target, entering);

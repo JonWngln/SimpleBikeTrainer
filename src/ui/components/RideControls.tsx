@@ -1,16 +1,21 @@
+import { useState } from 'react';
 import type { RideEngine, RideSnapshot } from '../../core/engine/rideEngine';
 import type { RideRecorder } from '../../core/recording/recorder';
 import type { RideHistory } from '../../core/recording/rideHistory';
-import { useStore } from '../hooks';
 import type { StravaAccount } from '../../core/strava/stravaAccount';
 import type { StravaUploader } from '../../core/strava/stravaUploader';
+import { useStore } from '../hooks';
+import type { RoutesState } from '../useRoutes';
+import { Icon } from './Icon';
 import { downloadRideFit, useRideList } from './RideHistoryPanel';
+import { RouteDialog } from './RouteDialog';
 import { StravaUpload } from './StravaUpload';
 
+/** Ride buttons in the top bar: start (via the route dialog), pause/resume, stop, and the finished-ride actions. */
 export function RideControls({
   engine,
   ride,
-  canStart,
+  routes,
   recorder,
   history,
   strava,
@@ -18,7 +23,7 @@ export function RideControls({
 }: {
   engine: RideEngine;
   ride: RideSnapshot;
-  canStart: boolean;
+  routes: RoutesState;
   recorder: RideRecorder;
   history: RideHistory;
   strava: StravaAccount;
@@ -26,48 +31,57 @@ export function RideControls({
 }) {
   const { lastSavedRideId } = useStore(recorder);
   const savedRide = useRideList(history).find((r) => r.id === lastSavedRideId);
+  const [choosingRoute, setChoosingRoute] = useState(false);
+
   return (
     <div className="ride-controls">
-      <span className={`status status--${ride.status}`}>
-        {ride.status}
-        {ride.autoPaused && ' (auto-paused)'}
-      </span>
       {ride.status === 'idle' && (
-        <button
-          type="button"
-          className="primary"
-          disabled={!canStart}
-          title={canStart ? undefined : 'Choose a route first'}
-          onClick={() => engine.start()}
-        >
-          Start ride
-        </button>
+        <>
+          <button type="button" className="primary" onClick={() => setChoosingRoute(true)}>
+            <Icon name="play" size={16} />
+            Start ride
+          </button>
+          {choosingRoute && (
+            <RouteDialog
+              routes={routes}
+              onCancel={() => setChoosingRoute(false)}
+              onStart={() => {
+                setChoosingRoute(false);
+                engine.start();
+              }}
+            />
+          )}
+        </>
       )}
       {ride.status === 'riding' && (
         <button type="button" onClick={() => engine.pause()}>
+          <Icon name="pause" size={16} />
           Pause
         </button>
       )}
       {ride.status === 'paused' && (
         <button type="button" className="primary" onClick={() => engine.resume()}>
+          <Icon name="play" size={16} />
           Resume
         </button>
       )}
       {(ride.status === 'riding' || ride.status === 'paused') && (
         <button type="button" onClick={() => engine.stop()}>
+          <Icon name="stop" size={16} />
           Stop
         </button>
       )}
       {ride.status === 'finished' && (
         <>
-          <span>{lastSavedRideId === null ? `${ride.sampleCount} samples, saving…` : 'Saved to rides'}</span>
+          <span className="ride-controls__note">{lastSavedRideId === null ? `${ride.sampleCount} samples, saving…` : 'Saved to rides'}</span>
           {lastSavedRideId !== null && (
             <button type="button" onClick={() => void downloadRideFit(history, lastSavedRideId)}>
-              Download FIT
+              <Icon name="download" size={16} />
+              FIT
             </button>
           )}
           {savedRide && <StravaUpload ride={savedRide} account={strava} uploader={uploader} />}
-          <button type="button" onClick={() => engine.reset()}>
+          <button type="button" className="primary" onClick={() => engine.reset()}>
             New ride
           </button>
         </>

@@ -38,7 +38,14 @@ export interface RideSnapshot {
   distanceM: number;
   speedMps: number;
   powerW: number;
+  /** Rolling average over `powerAverageWindowS` (the "3 s power"). */
   powerAvgW: number;
+  /** Average power over the moving time; coasting counts as 0 W, pauses don't count. */
+  averagePowerW: number;
+  /** Distance over moving time. */
+  averageSpeedMps: number;
+  /** Sum of all climbs on the route since the start. */
+  elevationGainM: number;
   cadenceRpm: number;
   heartRateBpm: number | null;
   sampleCount: number;
@@ -72,6 +79,9 @@ const INITIAL_SNAPSHOT: RideSnapshot = {
   speedMps: 0,
   powerW: 0,
   powerAvgW: 0,
+  averagePowerW: 0,
+  averageSpeedMps: 0,
+  elevationGainM: 0,
   cadenceRpm: 0,
   heartRateBpm: null,
   sampleCount: 0,
@@ -113,6 +123,9 @@ export class RideEngine {
   private stopTicking: Unsubscribe | undefined;
   private lastTickAt = 0;
   private zeroPowerForS = 0;
+  /** Running totals for the ride averages. */
+  private workJ = 0;
+  private lastAltitudeM: number | null = null;
 
   private latestTrainerData: TrainerData | undefined;
   private latestHeartRate: HeartRateData | undefined;
@@ -235,8 +248,12 @@ export class RideEngine {
     this.speedModel.reset();
     this.zeroPowerForS = 0;
     this.lastTickAt = now;
+    const route = this.routeStart();
+    this.workJ = 0;
+    // Counted from the first sample, like the saved ride summary.
+    this.lastAltitudeM = null;
     this.stopTicking = this.clock.every(this.config.tickMs, () => this.tick());
-    this.update({ ...INITIAL_SNAPSHOT, status: 'riding', startedAt: now, route: this.routeStart() });
+    this.update({ ...INITIAL_SNAPSHOT, status: 'riding', startedAt: now, route });
   }
 
   /**
@@ -257,9 +274,11 @@ export class RideEngine {
       this.route && progress
         ? { ...positionOnRoute(this.route, Math.min(progress.distanceM, this.route.totalDistanceM), progress.direction), lap: progress.lap }
         : this.routeStart();
+    const totals = this.restoreTotals(route);
     this.stopTicking = this.clock.every(this.config.tickMs, () => this.tick());
     this.update({
       ...saved.snapshot,
+      ...totals,
       status: 'paused',
       autoPaused: false,
       startedAt: saved.startedAt,
@@ -346,6 +365,12 @@ export class RideEngine {
     const movingTimeS = current.movingTimeS + dtS;
     const route = this.advanceRoute(current.route, speedMps * dtS);
 
+    this.workJ += powerW * dtS;
+    const altitudeM = route?.elevationM ?? null;
+    let elevationGainM = current.elevationGainM;
+    if (altitudeM !== null && this.lastAltitudeM !== null && altitudeM > this.lastAltitudeM) elevationGainM += altitudeM - this.lastAltitudeM;
+    if (altitudeM !== null) this.lastAltitudeM = altitudeM;
+
     this.samples.push({
       timestamp: now,
       movingTimeS,
@@ -363,6 +388,9 @@ export class RideEngine {
       ...current,
       ...live,
       powerAvgW,
+      averagePowerW: movingTimeS > 0 ? this.workJ / movingTimeS : 0,
+      averageSpeedMps: movingTimeS > 0 ? distanceM / movingTimeS : 0,
+      elevationGainM,
       autoPaused: false,
       speedMps,
       distanceM,
@@ -370,6 +398,30 @@ export class RideEngine {
       sampleCount: this.samples.length,
       route,
     });
+  }
+
+  /** Rebuilds the running totals from the recorded samples, so checkpoints from older versions work too. */
+  private restoreTotals(route: RouteProgress | null): Pick<RideSnapshot, 'averagePowerW' | 'averageSpeedMps' | 'elevationGainM'> {
+    this.workJ = 0;
+    let elevationGainM = 0;
+    let previousTimeS = 0;
+    let previousAltitude: number | null = null;
+    for (const sample of this.samples) {
+      this.workJ += sample.powerW * Math.max(0, sample.movingTimeS - previousTimeS);
+      previousTimeS = sample.movingTimeS;
+      if (sample.altitudeM === null) continue;
+      if (previousAltitude !== null && sample.altitudeM > previousAltitude) elevationGainM += sample.altitudeM - previousAltitude;
+      previousAltitude = sample.altitudeM;
+    }
+    this.lastAltitudeM = route?.elevationM ?? previousAltitude;
+    const last = this.samples.at(-1);
+    const movingTimeS = last?.movingTimeS ?? 0;
+    const distanceM = last?.distanceM ?? 0;
+    return {
+      averagePowerW: movingTimeS > 0 ? this.workJ / movingTimeS : 0,
+      averageSpeedMps: movingTimeS > 0 ? distanceM / movingTimeS : 0,
+      elevationGainM,
+    };
   }
 
   private fresh<T extends { timestamp: number }>(data: T | undefined, now: number): T | undefined {

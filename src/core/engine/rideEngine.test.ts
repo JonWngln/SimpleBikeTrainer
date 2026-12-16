@@ -86,6 +86,24 @@ describe('RideEngine', () => {
     expect(snap().powerAvgW).toBeCloseTo(300);
   });
 
+  it('averages power and speed over the moving time; coasting counts, pauses do not', async () => {
+    const { clock, trainer, engine, snap } = await setup({ autoPause: { enabled: false, zeroForS: 3 } });
+    engine.start();
+    clock.advance(10_000);
+    expect(snap().averagePowerW).toBeCloseTo(200);
+    expect(snap().averageSpeedMps).toBeCloseTo(steadyStateFlatSpeed(200, physics));
+
+    engine.pause();
+    trainer.setRiderPower(500);
+    clock.advance(30_000);
+    expect(snap().averagePowerW).toBeCloseTo(200);
+    engine.resume();
+    trainer.setRiderPower(0);
+    clock.advance(10_000);
+    expect(snap().averagePowerW).toBeCloseTo(100);
+    expect(snap().averageSpeedMps).toBeCloseTo(snap().distanceM / 20);
+  });
+
   it('manual pause stops distance and moving time but not elapsed time', async () => {
     const { clock, engine, snap } = await setup();
     engine.start();
@@ -208,6 +226,39 @@ describe('RideEngine', () => {
         const stepM = Math.abs(b.lat! - a.lat!) * 111_195;
         expect(stepM).toBeLessThanOrEqual(b.speedMps * 1.01);
       }
+    });
+
+    it('sums climbing only: riding back down an A→B route adds no elevation gain', async () => {
+      const { clock, engine, snap } = await setup();
+      engine.setRoute(line);
+      engine.start();
+      clock.advance(30_000);
+      // Counted from the first recorded sample, like the saved ride summary.
+      const firstAltitude = engine.getSamples()[0]!.altitudeM!;
+      expect(snap().elevationGainM).toBeCloseTo(snap().route!.elevationM - firstAltitude, 3);
+      clock.advance(60_000); // past the top (10 m) and back down
+      expect(snap().route?.direction).toBe('reverse');
+      // Sampled once a second, so the very top can fall between two samples.
+      expect(snap().elevationGainM).toBeCloseTo(10 - firstAltitude, 1);
+    });
+
+    it('rebuilds averages and elevation gain from the samples when a ride is restored', async () => {
+      const { clock, engine, snap } = await setup();
+      engine.setRoute(line);
+      engine.start();
+      clock.advance(20_000);
+      const saved = { startedAt: snap().startedAt!, snapshot: snap(), samples: [...engine.getSamples()], laps: [] };
+      engine.stop();
+      engine.reset();
+
+      const restored = (await setup()).engine;
+      restored.setRoute(line);
+      // A checkpoint written before these fields existed.
+      const { averagePowerW: _p, averageSpeedMps: _s, elevationGainM: _e, ...old } = saved.snapshot;
+      expect(restored.restore({ ...saved, snapshot: old as typeof saved.snapshot })).toBe(true);
+      expect(restored.getSnapshot().averagePowerW).toBeCloseTo(saved.snapshot.averagePowerW);
+      expect(restored.getSnapshot().averageSpeedMps).toBeCloseTo(saved.snapshot.averageSpeedMps);
+      expect(restored.getSnapshot().elevationGainM).toBeCloseTo(saved.snapshot.elevationGainM);
     });
 
     it('turns around again at the start and keeps counting passes', async () => {

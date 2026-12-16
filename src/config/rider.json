@@ -1,8 +1,10 @@
 {
   "ftpW": 250,
+  "heightCm": 180,
   "limits": {
     "riderMassKg": [30, 200],
     "bikeMassKg": [3, 30],
+    "heightCm": [120, 220],
     "ftpW": [50, 600]
   }
 }

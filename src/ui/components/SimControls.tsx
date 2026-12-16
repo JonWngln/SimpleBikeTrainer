@@ -1,51 +1,23 @@
-import { useState } from "react";
-import type { SimController } from "../../core/devices/sim/simController";
-import type { SimTrainer } from "../../core/devices/sim/simTrainer";
-import type { ControllerButton } from "../../core/devices/types";
+import { useState } from 'react';
+import type { SimController } from '../../core/devices/sim/simController';
+import type { SimTrainer } from '../../core/devices/sim/simTrainer';
+import type { ControllerButton } from '../../core/devices/types';
 
-const BUTTONS: ControllerButton[] = ["plus", "b", "a", "y", "z"];
+const BUTTONS: ControllerButton[] = ['plus', 'b', 'a', 'y', 'z'];
 
 // Stable React keys per trainer instance, so the sliders reset when the trainer is swapped.
 const instanceIds = new WeakMap<object, number>();
 let nextInstanceId = 0;
-function instanceKey(object: object): string {
+export function simInstanceKey(object: object): string {
   let id = instanceIds.get(object);
   if (id === undefined) instanceIds.set(object, (id = nextInstanceId++));
   return String(id);
 }
 
-/**
- * Dev panel to play the rider: power and cadence of the simulated trainer, and the
- * simulated controller's buttons. While riding, the trainer is in ERG (virtual shifting or
- * watt lock), so power follows the target and cadence is what you control.
- */
-export function SimPanel({
-  trainer,
-  controller,
-}: {
-  trainer: SimTrainer | null;
-  controller: SimController | null;
-}) {
+/** Simulated controller buttons, shown in the controller's popover. */
+export function SimButtons({ controller }: { controller: SimController }) {
   return (
-    <aside className="sim-panel">
-      <h2>Simulator</h2>
-      {trainer ? (
-        <SimRider key={instanceKey(trainer)} trainer={trainer} />
-      ) : (
-        <p className="tile__detail">Trainer is on Bluetooth.</p>
-      )}
-      {controller ? (
-        <SimButtons controller={controller} />
-      ) : (
-        <p className="tile__detail">Controller is on Bluetooth.</p>
-      )}
-    </aside>
-  );
-}
-
-function SimButtons({ controller }: { controller: SimController }) {
-  return (
-    <div className="sim-panel__buttons">
+    <div className="sim-buttons">
       {BUTTONS.map((button) => (
         <button
           key={button}
@@ -54,18 +26,23 @@ function SimButtons({ controller }: { controller: SimController }) {
           onPointerUp={() => controller.release(button)}
           onPointerLeave={(e) => e.buttons > 0 && controller.release(button)}
         >
-          {button === "plus" ? "+" : button.toUpperCase()}
+          {button === 'plus' ? '+' : button.toUpperCase()}
         </button>
       ))}
     </div>
   );
 }
 
-function SimRider({ trainer }: { trainer: SimTrainer }) {
+/**
+ * Plays the rider on the simulated trainer, shown in the trainer's popover. While riding, the
+ * trainer is in ERG (virtual shifting or watt lock), so power follows the target and cadence is
+ * what you control.
+ */
+export function SimRider({ trainer }: { trainer: SimTrainer }) {
   const [riderPower, setRiderPower] = useState(trainer.riderPower);
   const [cadence, setCadence] = useState(trainer.cadence);
   return (
-    <>
+    <div className="sim-rider">
       <label>
         Rider power (outside a ride) <strong>{riderPower} W</strong>
         <input
@@ -96,6 +73,6 @@ function SimRider({ trainer }: { trainer: SimTrainer }) {
           }}
         />
       </label>
-    </>
+    </div>
   );
 }

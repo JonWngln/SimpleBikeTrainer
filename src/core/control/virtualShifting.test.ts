@@ -116,6 +116,13 @@ describe('VirtualShifting target', () => {
     expect(s.rawTarget(input())).toBeGreaterThan(flat);
   });
 
+  it("uses the rider's CdA when given", () => {
+    const s = shifting();
+    const speed = gearSpeedMps(90, 2, config.wheelCircumferenceM);
+    expect(s.rawTarget(input({ cdaM2: 0.4 }))).toBeCloseTo(requiredPower(speed, 0, 83, testPhysics, 0.4), 6);
+    expect(s.rawTarget(input({ cdaM2: 0.4 }))).toBeGreaterThan(s.rawTarget(input()));
+  });
+
   it('scales the grade for resistance', () => {
     const half = shifting({ gradeScale: 0.5 });
     const full = shifting();

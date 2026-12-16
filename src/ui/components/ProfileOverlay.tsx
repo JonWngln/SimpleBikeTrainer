@@ -1,0 +1,74 @@
+import { useEffect, useState } from 'react';
+import type { PacketLog } from '../../core/ble/packetLog';
+import type { Drivetrain } from '../../core/physics/drivetrain';
+import type { RideHistory } from '../../core/recording/rideHistory';
+import type { RiderSettingsStore } from '../../core/settings/riderSettings';
+import type { StravaAccount } from '../../core/strava/stravaAccount';
+import type { StravaUploader } from '../../core/strava/stravaUploader';
+import { BleLogPanel } from './BleLogPanel';
+import { Icon } from './Icon';
+import { RideHistoryPanel } from './RideHistoryPanel';
+import { RiderSettingsPanel } from './RiderSettingsPanel';
+import { StravaPanel } from './StravaPanel';
+
+const TABS = [
+  { id: 'rider', label: 'Rider' },
+  { id: 'rides', label: 'Rides' },
+  { id: 'connections', label: 'Connections' },
+  { id: 'developer', label: 'Developer' },
+] as const;
+
+type Tab = (typeof TABS)[number]['id'];
+
+/** Profile overlay opened from the avatar in the top bar: settings, ride history, Strava, dev tools. */
+export function ProfileOverlay({
+  onClose,
+  settings,
+  drivetrains,
+  history,
+  strava,
+  uploader,
+  packetLog,
+  canLeavePage,
+}: {
+  onClose: () => void;
+  settings: RiderSettingsStore;
+  drivetrains: Drivetrain[];
+  history: RideHistory;
+  strava: StravaAccount;
+  uploader: StravaUploader;
+  packetLog: PacketLog;
+  canLeavePage: boolean;
+}) {
+  const [tab, setTab] = useState<Tab>('rider');
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
+
+  return (
+    <div className="profile-overlay">
+      <div className="profile-overlay__scrim" onClick={onClose} />
+      <aside className="profile-overlay__panel" role="dialog" aria-label="Profile">
+        <nav className="profile-overlay__tabs" aria-label="Profile sections">
+          {TABS.map((t) => (
+            <button key={t.id} type="button" aria-pressed={tab === t.id} onClick={() => setTab(t.id)}>
+              {t.label}
+            </button>
+          ))}
+        </nav>
+        <div className="profile-overlay__body">
+          <button type="button" className="profile-overlay__close" aria-label="Close profile" onClick={onClose}>
+            <Icon name="close" />
+          </button>
+          {tab === 'rider' && <RiderSettingsPanel store={settings} drivetrains={drivetrains} />}
+          {tab === 'rides' && <RideHistoryPanel history={history} strava={strava} uploader={uploader} />}
+          {tab === 'connections' && <StravaPanel account={strava} canLeavePage={canLeavePage} />}
+          {tab === 'developer' && <BleLogPanel log={packetLog} />}
+        </div>
+      </aside>
+    </div>
+  );
+}

@@ -3,15 +3,16 @@ import type { Drivetrain } from '../../core/physics/drivetrain';
 import type { RiderSettings, RiderSettingsStore } from '../../core/settings/riderSettings';
 import { useStore } from '../hooks';
 
-type NumberField = 'riderMassKg' | 'bikeMassKg' | 'ftpW';
+type NumberField = 'riderMassKg' | 'bikeMassKg' | 'heightCm' | 'ftpW';
 
 const FIELDS: { key: NumberField; label: string; unit: string }[] = [
   { key: 'riderMassKg', label: 'Rider weight', unit: 'kg' },
+  { key: 'heightCm', label: 'Height', unit: 'cm' },
   { key: 'bikeMassKg', label: 'Bike weight', unit: 'kg' },
   { key: 'ftpW', label: 'FTP', unit: 'W' },
 ];
 
-/** Rider settings (SPEC §6). Saved on blur / Enter; everything else is tuned in JSON. */
+/** Rider settings (SPEC §6). Saved on blur / Enter; everything else is tuned in JSON. Height scales the CdA. */
 export function RiderSettingsPanel({ store, drivetrains }: { store: RiderSettingsStore; drivetrains: Drivetrain[] }) {
   const settings = useStore(store);
   return (

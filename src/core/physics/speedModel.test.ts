@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { testPhysics } from '../../../test/testPhysics';
-import { flatRoadPower, requiredPower, RoadSpeedModel, steadyStateFlatSpeed, type PhysicsConfig, type SpeedInput } from './speedModel';
+import { flatRoadPower, requiredPower, riderCdaM2, RoadSpeedModel, steadyStateFlatSpeed, type PhysicsConfig, type SpeedInput } from './speedModel';
 
 const config: PhysicsConfig = testPhysics;
 
@@ -34,6 +34,23 @@ describe('requiredPower', () => {
   it('needs far more power uphill and goes negative on steep descents', () => {
     expect(requiredPower(4, 8, mass, config)).toBeGreaterThan(250);
     expect(requiredPower(10, -8, mass, config)).toBeLessThan(0);
+  });
+});
+
+describe('riderCdaM2', () => {
+  it('is the configured CdA at the reference height', () => {
+    expect(riderCdaM2(config.cdaReferenceHeightCm, config)).toBeCloseTo(config.cdaM2, 10);
+  });
+
+  it('grows with height, damped by the exponent', () => {
+    const tall = riderCdaM2(195, config);
+    expect(tall).toBeGreaterThan(config.cdaM2);
+    expect(tall).toBeLessThan(config.cdaM2 * 1.05);
+    expect(riderCdaM2(165, config)).toBeLessThan(config.cdaM2);
+  });
+
+  it('ignores height when the exponent is 0', () => {
+    expect(riderCdaM2(200, { ...config, cdaHeightExponent: 0 })).toBe(config.cdaM2);
   });
 });
 
@@ -76,6 +93,14 @@ describe('RoadSpeedModel', () => {
     const light = settle(new RoadSpeedModel(config, () => 70), { powerW: 250, gradePct: 8 });
     const heavy = settle(new RoadSpeedModel(config, () => 100), { powerW: 250, gradePct: 8 });
     expect(heavy).toBeLessThan(light);
+  });
+
+  it('is a little slower on the flat for a taller rider (larger CdA)', () => {
+    const reference = settle(new RoadSpeedModel(config, () => 83), { powerW: 250, gradePct: 0 });
+    const tall = settle(new RoadSpeedModel(config, () => 83, () => riderCdaM2(195, config)), { powerW: 250, gradePct: 0 });
+    expect(tall).toBeLessThan(reference);
+    // Damped on purpose: 15 cm taller costs only around 1 % of speed.
+    expect(tall / reference).toBeGreaterThan(0.98);
   });
 
   it('resets to standstill', () => {

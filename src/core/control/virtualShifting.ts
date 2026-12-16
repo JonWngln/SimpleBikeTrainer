@@ -28,6 +28,8 @@ export interface ShiftingInput {
   /** Current road speed from the physics model. */
   speedMps: number;
   massKg: number;
+  /** The rider's CdA; defaults to the physics config's reference CdA. */
+  cdaM2?: number | undefined;
   dtS: number;
 }
 
@@ -153,11 +155,11 @@ export class VirtualShifting {
   }
 
   /** Unsmoothed target; exposed for tests and tuning. */
-  rawTarget({ cadenceRpm, gradePct, speedMps, massKg }: ShiftingInput): number {
+  rawTarget({ cadenceRpm, gradePct, speedMps, massKg, cdaM2 }: ShiftingInput): number {
     const { floorW, maxTargetW, lowCadenceRpm, gradeScale, freewheelMarginPct, wheelCircumferenceM } = this.config;
     const gearSpeed = gearSpeedMps(cadenceRpm, this.currentRatio(), wheelCircumferenceM);
     const freewheeling = speedMps > gearSpeed * (1 + freewheelMarginPct / 100);
-    const needed = freewheeling ? floorW : requiredPower(gearSpeed, gradePct * gradeScale, massKg, this.physics);
+    const needed = freewheeling ? floorW : requiredPower(gearSpeed, gradePct * gradeScale, massKg, this.physics, cdaM2);
     const capped = Math.min(maxTargetW, Math.max(floorW, needed));
     const cadenceFactor = lowCadenceRpm > 0 ? Math.min(1, Math.max(0, cadenceRpm) / lowCadenceRpm) : 1;
     return Math.max(floorW, capped * cadenceFactor);

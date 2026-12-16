@@ -4,6 +4,7 @@ import {
   buttonMapping,
   defaultDrivetrainId,
   defaultFtpW,
+  defaultHeightCm,
   drivetrainPresets,
   engineConfig,
   mapConfig,
@@ -40,7 +41,7 @@ import { StravaAccount } from '../core/strava/stravaAccount';
 import { StravaUploader } from '../core/strava/stravaUploader';
 import { exportRideFit } from './rideExport';
 import { autoUpload, handleStravaRedirect } from './strava';
-import { RoadSpeedModel } from '../core/physics/speedModel';
+import { riderCdaM2, RoadSpeedModel } from '../core/physics/speedModel';
 import { RouteLibrary } from '../core/route/routeLibrary';
 import { RiderSettingsStore } from '../core/settings/riderSettings';
 import { SbtDatabase } from '../core/storage/db';
@@ -65,6 +66,7 @@ export function createSession() {
     {
       riderMassKg: physicsConfig.riderMassKg,
       bikeMassKg: physicsConfig.bikeMassKg,
+      heightCm: defaultHeightCm,
       ftpW: defaultFtpW,
       drivetrainId: defaultDrivetrainId,
     },
@@ -72,6 +74,7 @@ export function createSession() {
     [...drivetrains.keys()],
   );
   const massKg = () => settings.totalMassKg;
+  const cdaM2 = () => riderCdaM2(settings.getSnapshot().heightCm, physicsConfig);
   const drivetrainFor = (id: string) => {
     const drivetrain = drivetrains.get(id);
     if (!drivetrain) throw new Error(`Unknown drivetrain "${id}"`);
@@ -81,7 +84,7 @@ export function createSession() {
   const engine = new RideEngine({
     clock,
     config: engineConfig,
-    speedModel: new RoadSpeedModel(physicsConfig, massKg),
+    speedModel: new RoadSpeedModel(physicsConfig, massKg, cdaM2),
   });
   const wattLock = new WattLock(wattLockConfig, () => engine.getSnapshot().powerAvgW);
   const shifting = new VirtualShifting(virtualShiftingConfig, physicsConfig, drivetrainFor(settings.getSnapshot().drivetrainId));
@@ -94,6 +97,7 @@ export function createSession() {
     wattLock,
     shifting,
     massKg,
+    cdaM2,
   });
 
   const trainerSlot = new DeviceSlot<Trainer>({

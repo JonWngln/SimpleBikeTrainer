@@ -5,6 +5,8 @@ export const testPhysics: PhysicsConfig = {
   riderMassKg: 75,
   bikeMassKg: 8,
   cdaM2: 0.32,
+  cdaReferenceHeightCm: 180,
+  cdaHeightExponent: 0.4,
   crr: 0.004,
   airDensityKgM3: 1.225,
   gravityMS2: 9.81,

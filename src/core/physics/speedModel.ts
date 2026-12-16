@@ -3,7 +3,15 @@ export interface PhysicsConfig {
   riderMassKg: number;
   /** Default bike mass; the rider settings override it. */
   bikeMassKg: number;
+  /** CdA of a rider of `cdaReferenceHeightCm`; scaled by the rider's height (see `riderCdaM2`). */
   cdaM2: number;
+  /** Height at which the rider's CdA equals `cdaM2`. */
+  cdaReferenceHeightCm: number;
+  /**
+   * CdA scales with (height / reference) ^ exponent. Frontal area alone grows roughly with
+   * height^0.7; a lower value damps the effect (tall riders often sit low on the bike).
+   */
+  cdaHeightExponent: number;
   crr: number;
   airDensityKgM3: number;
   gravityMS2: number;
@@ -29,18 +37,27 @@ export interface SpeedModel {
   reset(): void;
 }
 
-/** Sum of the forces resisting motion at `speedMps` on `gradePct` (gravity, rolling, aero). Negative downhill. */
-export function resistanceForce(speedMps: number, gradePct: number, massKg: number, config: PhysicsConfig): number {
+/** The rider's CdA from their height, damped by `cdaHeightExponent` (SPEC §6). */
+export function riderCdaM2(heightCm: number, config: PhysicsConfig): number {
+  if (!(heightCm > 0) || !(config.cdaReferenceHeightCm > 0)) return config.cdaM2;
+  return config.cdaM2 * Math.pow(heightCm / config.cdaReferenceHeightCm, config.cdaHeightExponent);
+}
+
+/**
+ * Sum of the forces resisting motion at `speedMps` on `gradePct` (gravity, rolling, aero). Negative downhill.
+ * `cdaM2` defaults to the config's reference CdA.
+ */
+export function resistanceForce(speedMps: number, gradePct: number, massKg: number, config: PhysicsConfig, cdaM2 = config.cdaM2): number {
   const angle = Math.atan(gradePct / 100);
   const gravity = massKg * config.gravityMS2 * Math.sin(angle);
   const rolling = config.crr * massKg * config.gravityMS2 * Math.cos(angle);
-  const aero = 0.5 * config.airDensityKgM3 * config.cdaM2 * speedMps * speedMps;
+  const aero = 0.5 * config.airDensityKgM3 * cdaM2 * speedMps * speedMps;
   return gravity + rolling + aero;
 }
 
 /** Pedal power needed to hold `speedMps` steadily on `gradePct` (negative when the road does the work). */
-export function requiredPower(speedMps: number, gradePct: number, massKg: number, config: PhysicsConfig): number {
-  const wheel = resistanceForce(speedMps, gradePct, massKg, config) * speedMps;
+export function requiredPower(speedMps: number, gradePct: number, massKg: number, config: PhysicsConfig, cdaM2 = config.cdaM2): number {
+  const wheel = resistanceForce(speedMps, gradePct, massKg, config, cdaM2) * speedMps;
   return wheel / config.drivetrainEfficiency;
 }
 
@@ -89,6 +106,8 @@ export class RoadSpeedModel implements SpeedModel {
     private readonly config: PhysicsConfig,
     /** Rider + bike mass, read on every update so settings changes apply immediately. */
     private readonly massKg: () => number,
+    /** The rider's CdA, read on every update; defaults to the config's reference CdA. */
+    private readonly cdaM2: () => number = () => config.cdaM2,
   ) {}
 
   get speed(): number {
@@ -98,6 +117,7 @@ export class RoadSpeedModel implements SpeedModel {
   update({ powerW, dtS, gradePct }: SpeedInput): number {
     if (dtS <= 0) return this.speedMps;
     const mass = this.massKg();
+    const cda = this.cdaM2();
     const inertialMass = mass + this.config.rotatingMassKg;
     const steps = Math.max(1, Math.round(this.config.substeps));
     const h = dtS / steps;
@@ -105,7 +125,7 @@ export class RoadSpeedModel implements SpeedModel {
     let v = this.speedMps;
     for (let i = 0; i < steps; i++) {
       const drive = drivePower / Math.max(v, this.config.minDriveSpeedMps);
-      const acceleration = (drive - resistanceForce(v, gradePct, mass, this.config)) / inertialMass;
+      const acceleration = (drive - resistanceForce(v, gradePct, mass, this.config, cda)) / inertialMass;
       // No rolling backwards: a stalled bike just stops.
       v = Math.max(0, v + acceleration * h);
     }

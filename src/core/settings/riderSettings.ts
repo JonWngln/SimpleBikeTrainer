@@ -5,6 +5,8 @@ import { Emitter, type Unsubscribe } from '../util/emitter';
 export interface RiderSettings {
   riderMassKg: number;
   bikeMassKg: number;
+  /** Scales the rider's CdA (see `riderCdaM2`). */
+  heightCm: number;
   /** Used by workouts (milestone 8). */
   ftpW: number;
   drivetrainId: string;
@@ -13,6 +15,7 @@ export interface RiderSettings {
 export interface RiderSettingsLimits {
   riderMassKg: [number, number];
   bikeMassKg: [number, number];
+  heightCm: [number, number];
   ftpW: [number, number];
 }
 
@@ -35,7 +38,13 @@ export function sanitizeRiderSettings(
     typeof value.drivetrainId === 'string' && drivetrainIds.includes(value.drivetrainId)
       ? value.drivetrainId
       : defaults.drivetrainId;
-  return { riderMassKg: number('riderMassKg'), bikeMassKg: number('bikeMassKg'), ftpW: number('ftpW'), drivetrainId };
+  return {
+    riderMassKg: number('riderMassKg'),
+    bikeMassKg: number('bikeMassKg'),
+    heightCm: number('heightCm'),
+    ftpW: number('ftpW'),
+    drivetrainId,
+  };
 }
 
 /** Rider settings persisted in IndexedDB. Starts with the defaults until `load()` resolves. */

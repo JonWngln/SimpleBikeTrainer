@@ -3,8 +3,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { SbtDatabase } from '../storage/db';
 import { RiderSettingsStore, sanitizeRiderSettings, type RiderSettings, type RiderSettingsLimits } from './riderSettings';
 
-const defaults: RiderSettings = { riderMassKg: 75, bikeMassKg: 8, ftpW: 250, drivetrainId: 'a' };
-const limits: RiderSettingsLimits = { riderMassKg: [30, 200], bikeMassKg: [3, 30], ftpW: [50, 600] };
+const defaults: RiderSettings = { riderMassKg: 75, bikeMassKg: 8, heightCm: 180, ftpW: 250, drivetrainId: 'a' };
+const limits: RiderSettingsLimits = { riderMassKg: [30, 200], bikeMassKg: [3, 30], heightCm: [120, 220], ftpW: [50, 600] };
 const ids = ['a', 'b'];
 
 let counter = 0;
@@ -22,8 +22,12 @@ afterEach(async () => {
 describe('sanitizeRiderSettings', () => {
   it('clamps numbers, replaces garbage and unknown drivetrains', () => {
     expect(
-      sanitizeRiderSettings({ riderMassKg: 500, bikeMassKg: Number.NaN, ftpW: 300, drivetrainId: 'zzz' }, defaults, limits, ids),
-    ).toEqual({ riderMassKg: 200, bikeMassKg: 8, ftpW: 300, drivetrainId: 'a' });
+      sanitizeRiderSettings({ riderMassKg: 500, bikeMassKg: Number.NaN, heightCm: 250, ftpW: 300, drivetrainId: 'zzz' }, defaults, limits, ids),
+    ).toEqual({ riderMassKg: 200, bikeMassKg: 8, heightCm: 220, ftpW: 300, drivetrainId: 'a' });
+  });
+
+  it('fills in a missing height from settings saved before it existed', () => {
+    expect(sanitizeRiderSettings({ riderMassKg: 80, bikeMassKg: 8, ftpW: 250, drivetrainId: 'a' }, defaults, limits, ids).heightCm).toBe(180);
   });
 });
 

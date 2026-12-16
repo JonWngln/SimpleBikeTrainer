@@ -24,7 +24,7 @@ npm run build
 
 ### Real hardware
 
-Open the app in Chrome or Edge, pick **Bluetooth** on the Trainer, Heart rate or Controller tile and choose the device in the browser's dialog. The dev server on `localhost` counts as a secure context, so Web Bluetooth works without HTTPS. The **BLE log** panel records raw packets; download it to turn real captures into test fixtures (`test/fixtures/`).
+Open the app in Chrome or Edge, click the Trainer, Heart rate or Controller circle in the top bar, pick **Bluetooth** and choose the device in the browser's dialog. The dev server on `localhost` counts as a secure context, so Web Bluetooth works without HTTPS. The **BLE log** (profile → Developer) records raw packets; download it to turn real captures into test fixtures (`test/fixtures/`).
 
 The controller is a Zwift Click v2 (right pod: + / B shift or change watts, A watt lock, Y map orientation, Z lap). Keyboard: ↑/↓ = + / B, W = watt lock, Space = pause. The mapping is in `src/config/buttons.json`.
 
@@ -38,7 +38,7 @@ SimpleBikeTrainer has no server, so it uploads with **your own Strava API applic
 
 1. Open [strava.com/settings/api](https://www.strava.com/settings/api) and create an application. Name, website and icon are up to you.
 2. Set **Authorization Callback Domain** to the host the app runs on: `localhost` for `npm run dev`, or e.g. `yourname.github.io` when hosted on GitHub Pages.
-3. In the app, open **Strava** in the side panel and enter the application's **Client ID** and **Client Secret**. Both are stored only in this browser's IndexedDB.
+3. In the app, open the profile (top right) → **Connections** and enter the application's **Client ID** and **Client Secret**. Both are stored only in this browser's IndexedDB.
 4. Click **Connect with Strava** (not during a ride: it leaves the page) and allow "upload your activities".
 
 After a ride, use **Strava** next to the ride (after stopping, or in the ride list) to upload it with a name and description of your choice, or turn on **Upload every ride automatically**. Rides arrive on Strava as Virtual Rides.

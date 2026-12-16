@@ -56,6 +56,7 @@ export const trainerControlConfig: TrainerControlConfig = shiftingJson.trainerCo
 export const drivetrainPresets = drivetrainsJson.presets as DrivetrainPreset[];
 export const defaultDrivetrainId: string = drivetrainsJson.defaultId;
 export const defaultFtpW: number = riderJson.ftpW;
+export const defaultHeightCm: number = riderJson.heightCm;
 export const riderSettingsLimits = riderJson.limits as RiderSettingsLimits;
 export const buttonMapping = parseButtonMapping(buttonsJson);
 export const recorderConfig: RecorderConfig = recordingJson;
