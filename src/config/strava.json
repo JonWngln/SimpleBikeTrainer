@@ -1,0 +1,5 @@
+{
+  "refreshMarginS": 300,
+  "pollIntervalMs": 2000,
+  "pollTimeoutMs": 60000
+}

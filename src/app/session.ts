@@ -8,6 +8,7 @@ import {
   engineConfig,
   mapConfig,
   recorderConfig,
+  stravaConfig,
   physicsConfig,
   routeConfig,
   simHeartRateConfig,
@@ -35,6 +36,10 @@ import { RideEngine } from '../core/engine/rideEngine';
 import { buildDrivetrain, type Drivetrain } from '../core/physics/drivetrain';
 import { RideRecorder } from '../core/recording/recorder';
 import { RideHistory } from '../core/recording/rideHistory';
+import { StravaAccount } from '../core/strava/stravaAccount';
+import { StravaUploader } from '../core/strava/stravaUploader';
+import { exportRideFit } from './rideExport';
+import { autoUpload, handleStravaRedirect } from './strava';
 import { RoadSpeedModel } from '../core/physics/speedModel';
 import { RouteLibrary } from '../core/route/routeLibrary';
 import { RiderSettingsStore } from '../core/settings/riderSettings';
@@ -137,6 +142,16 @@ export function createSession() {
   }));
   void recorder.init();
 
+  const fetchFn = (input: string, init?: RequestInit) => fetch(input, init);
+  const strava = new StravaAccount(db, fetchFn, clock, stravaConfig);
+  const stravaUploader = new StravaUploader(strava, history, (id) => exportRideFit(history, id), fetchFn, clock, stravaConfig);
+  void strava
+    .load()
+    .then(() => handleStravaRedirect(strava))
+    .then(() => stravaUploader.resumePending())
+    .catch((error: unknown) => console.warn('Strava setup failed', error));
+  autoUpload(recorder, history, strava, stravaUploader);
+
   // Ending a ride releases the trainer.
   let lastStatus = engine.getSnapshot().status;
   engine.subscribe(() => {
@@ -164,6 +179,8 @@ export function createSession() {
     input,
     history,
     recorder,
+    strava,
+    stravaUploader,
     releaseDevices,
   };
 }

@@ -14,6 +14,15 @@ export interface RideSummary {
   maxHeartRateBpm: number | null;
 }
 
+/** Upload of a ride to Strava (milestone 7). */
+export interface RideStravaUpload {
+  state: 'uploading' | 'processing' | 'done' | 'error';
+  uploadId: number | null;
+  activityId: number | null;
+  error: string | null;
+  updatedAt: number;
+}
+
 /** A finished ride in the history. Samples live in RideData. */
 export interface RideRecord {
   id: number;
@@ -23,6 +32,8 @@ export interface RideRecord {
   endedAt: number;
   summary: RideSummary;
   sampleCount: number;
+  /** Absent until the ride is uploaded for the first time. */
+  strava?: RideStravaUpload;
 }
 
 export interface RideData {

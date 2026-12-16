@@ -698,3 +698,106 @@ button.primary {
   font-variant-numeric: tabular-nums;
   color: var(--accent);
 }
+
+/* --- Strava (milestone 7) --- */
+
+.strava__status {
+  margin: 0.4rem 0;
+  font-size: 0.9rem;
+}
+
+.strava__check {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  font-size: 0.85rem;
+}
+
+.strava__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+
+.strava__form,
+.upload-dialog form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.strava__form label,
+.upload-dialog label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.strava__form input,
+.upload-dialog input,
+.upload-dialog textarea {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid #343d49;
+  border-radius: 6px;
+  padding: 0.35rem 0.5rem;
+}
+
+.strava__form a {
+  color: var(--accent);
+}
+
+.upload-dialog {
+  width: min(26rem, 90vw);
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid #343d49;
+  border-radius: 10px;
+  padding: 1rem;
+}
+
+.upload-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.upload-dialog h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1rem;
+}
+
+.strava-button,
+.strava-link,
+.strava-progress {
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.strava-button {
+  padding: 0.3rem 0.6rem;
+}
+
+.strava-button--error {
+  border-color: #e5534b;
+}
+
+.strava-link {
+  color: #fc5200;
+  text-decoration: none;
+}
+
+.strava-link:hover {
+  text-decoration: underline;
+}
+
+.strava-progress {
+  color: var(--muted);
+}
+
+.history__error {
+  font-size: 0.72rem;
+  color: #e5534b;
+}

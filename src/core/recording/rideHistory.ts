@@ -38,6 +38,12 @@ export class RideHistory {
     return record;
   }
 
+  /** Changes a ride's metadata (not its samples). */
+  async update(id: number, patch: Partial<Omit<RideRecord, 'id'>>): Promise<void> {
+    await this.db.rides.update(id, patch);
+    this.changes.emit();
+  }
+
   async remove(id: number): Promise<void> {
     await this.db.transaction('rw', this.db.rides, this.db.rideData, async () => {
       await this.db.rides.delete(id);

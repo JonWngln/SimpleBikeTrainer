@@ -175,6 +175,13 @@ Implementation notes (milestone 6):
 - No backend, so OAuth uses the **user's own Strava API application**: the user creates one at strava.com/settings/api and enters client ID and secret in settings (stored locally). README documents the steps.
 - Upload as activity type Virtual Ride.
 
+Implementation notes (milestone 7):
+
+- Strava answers browser requests with CORS headers (checked 2026-12-16 for `/oauth/token` and `/api/v3/uploads`), so OAuth token exchange and uploads run directly in the browser.
+- OAuth: same-tab redirect to Strava's consent page with scope `read,activity:write` and a random `state`; the redirect back is completed on startup and the code is removed from the URL. Connecting is disabled during a ride. Tokens are refreshed when they expire within `refreshMarginS` (`src/config/strava.json`).
+- Upload (decided 2026-12-16): a **Strava** button after the ride and in the ride list opens a dialog with a suggested name ("Virtual ride: <route>") and a description; an opt-in setting uploads every saved ride automatically with the suggested name. The FIT file sets cycling / virtual activity, plus `trainer=1` and `external_id` = `sbt-<start time>`.
+- The app polls the upload until Strava reports an activity (link "View on Strava"), an error (shown on the ride, retry possible) or `pollTimeoutMs` passes. A duplicate counts as uploaded. Upload status is stored on the ride, and processing uploads are followed again after a reload.
+
 ## 10. Testing strategy
 
 Agents cannot pedal or drive Web Bluetooth in automation. Therefore:

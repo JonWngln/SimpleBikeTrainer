@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { exportAllRidesZip, exportRideFit } from '../../app/rideExport';
 import type { RideHistory } from '../../core/recording/rideHistory';
 import type { RideRecord } from '../../core/recording/types';
+import type { StravaAccount } from '../../core/strava/stravaAccount';
+import type { StravaUploader } from '../../core/strava/stravaUploader';
+import { StravaUpload } from './StravaUpload';
 import { downloadFile } from '../download';
 import { formatDuration, formatKm } from '../format';
 
@@ -28,7 +31,7 @@ export async function downloadRideFit(history: RideHistory, id: number): Promise
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
 /** Ride history (SPEC §9): list, FIT download, delete, export all. */
-export function RideHistoryPanel({ history }: { history: RideHistory }) {
+export function RideHistoryPanel({ history, strava, uploader }: { history: RideHistory; strava: StravaAccount; uploader: StravaUploader }) {
   const rides = useRideList(history);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -77,7 +80,9 @@ export function RideHistoryPanel({ history }: { history: RideHistory }) {
                   {dateFormat.format(ride.startedAt)} · {formatKm(ride.summary.distanceM)} km · {formatDuration(ride.summary.movingTimeS)} ·{' '}
                   {Math.round(ride.summary.avgPowerW)} W
                 </span>
+                {ride.strava?.state === 'error' && <span className="history__error">{ride.strava.error}</span>}
               </div>
+              <StravaUpload ride={ride} account={strava} uploader={uploader} />
               <button type="button" disabled={busy} onClick={() => void run(() => downloadRideFit(history, ride.id))}>
                 FIT
               </button>

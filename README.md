@@ -32,6 +32,17 @@ Tunables live in `src/config/*.json` (physics, virtual shifting, drivetrains, bu
 
 Map tiles come from the [OpenStreetMap](https://www.openstreetmap.org/copyright) tile servers; please respect their [tile usage policy](https://operations.osmfoundation.org/policies/tiles/).
 
+## Strava upload
+
+SimpleBikeTrainer has no server, so it uploads with **your own Strava API application**:
+
+1. Open [strava.com/settings/api](https://www.strava.com/settings/api) and create an application. Name, website and icon are up to you.
+2. Set **Authorization Callback Domain** to the host the app runs on: `localhost` for `npm run dev`, or e.g. `yourname.github.io` when hosted on GitHub Pages.
+3. In the app, open **Strava** in the side panel and enter the application's **Client ID** and **Client Secret**. Both are stored only in this browser's IndexedDB.
+4. Click **Connect with Strava** (not during a ride: it leaves the page) and allow "upload your activities".
+
+After a ride, use **Strava** next to the ride (after stopping, or in the ride list) to upload it with a name and description of your choice, or turn on **Upload every ride automatically**. Rides arrive on Strava as Virtual Rides.
+
 ## License
 
 MIT, see [LICENSE](LICENSE).
