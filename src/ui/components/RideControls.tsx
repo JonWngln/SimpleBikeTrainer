@@ -3,6 +3,7 @@ import type { RideEngine, RideSnapshot } from '../../core/engine/rideEngine';
 import type { RideRecorder } from '../../core/recording/recorder';
 import type { RideHistory } from '../../core/recording/rideHistory';
 import type { StravaAccount } from '../../core/strava/stravaAccount';
+import type { StravaRoutes } from '../../core/strava/stravaRoutes';
 import type { StravaUploader } from '../../core/strava/stravaUploader';
 import type { WorkoutPlayer } from '../../core/workout/workoutPlayer';
 import type { WorkoutsState } from '../useWorkouts';
@@ -22,6 +23,7 @@ export function RideControls({
   history,
   strava,
   uploader,
+  stravaRoutes,
   workouts,
   player,
 }: {
@@ -32,6 +34,7 @@ export function RideControls({
   history: RideHistory;
   strava: StravaAccount;
   uploader: StravaUploader;
+  stravaRoutes: StravaRoutes;
   workouts: WorkoutsState;
   player: WorkoutPlayer;
 }) {
@@ -50,6 +53,8 @@ export function RideControls({
           {choosingRoute && (
             <RouteDialog
               routes={routes}
+              strava={strava}
+              stravaRoutes={stravaRoutes}
               workouts={workouts}
               onCancel={() => setChoosingRoute(false)}
               onStart={() => {

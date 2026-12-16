@@ -1053,6 +1053,16 @@ button.primary {
   gap: 0.25rem;
 }
 
+.route-dialog__routes {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.route-dialog .strava-routes .routes__list {
+  max-height: 24vh;
+}
+
 .workouts__preview {
   margin-top: 0.5rem;
 }

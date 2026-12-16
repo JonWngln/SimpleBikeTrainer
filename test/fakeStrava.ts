@@ -20,6 +20,12 @@ export class FakeStrava {
   uploadError: string | null = null;
   /** HTTP status to answer the next token request with instead. */
   tokenStatus = 200;
+  /** Routes returned by `/athletes/{id}/routes` (raw API shape). */
+  routes: Record<string, unknown>[] = [];
+  /** GPX per route `id_str`. */
+  routeGpx = new Map<string, string>();
+  /** Streams per route `id_str` (raw API shape). */
+  routeStreams = new Map<string, unknown>();
   private tokenCount = 0;
   private readonly uploads = new Map<number, number>();
   private nextUploadId = 100;
@@ -60,6 +66,14 @@ export class FakeStrava {
         ? json({ id, status: 'Your activity is still being processed.', error: null, activity_id: null })
         : json({ id, status: 'Your activity is ready.', error: null, activity_id: 9000 + id });
     }
+    if (/\/api\/v3\/athletes\/\d+\/routes\?/.test(url)) return json(this.routes);
+    const gpx = url.match(/\/api\/v3\/routes\/(\d+)\/export_gpx$/);
+    if (gpx) {
+      const xml = this.routeGpx.get(gpx[1]!);
+      return xml === undefined ? json({ message: 'Record Not Found' }, 404) : new Response(xml, { status: 200, headers: { 'Content-Type': 'application/gpx+xml' } });
+    }
+    const streams = url.match(/\/api\/v3\/routes\/(\d+)\/streams$/);
+    if (streams && this.routeStreams.has(streams[1]!)) return json(this.routeStreams.get(streams[1]!));
     return json({ message: 'Not Found' }, 404);
   };
 }

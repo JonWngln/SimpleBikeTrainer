@@ -11,6 +11,8 @@ export interface RoutesState {
   select(id: number): Promise<void>;
   importFiles(files: FileList | File[]): Promise<void>;
   remove(id: number): Promise<void>;
+  /** Reloads the list after a route was added elsewhere (e.g. from Strava) and selects it. */
+  adopt(id: number): Promise<void>;
   dismissError(): void;
 }
 
@@ -94,5 +96,13 @@ export function useRoutes(library: RouteLibrary, engine: RideEngine, builtIn: Gp
     [library, activate, selectedId],
   );
 
-  return { routes, selectedId, loading, error, select, importFiles, remove, dismissError: () => setError(null) };
+  const adopt = useCallback(
+    async (id: number) => {
+      setRoutes(await library.list());
+      await select(id);
+    },
+    [library, select],
+  );
+
+  return { routes, selectedId, loading, error, select, importFiles, remove, adopt, dismissError: () => setError(null) };
 }

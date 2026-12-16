@@ -20,6 +20,12 @@ export interface StravaConfig {
   pollIntervalMs: number;
   /** Give up waiting for Strava to process an upload after this long. */
   pollTimeoutMs: number;
+  /** Strava routes shown in the start dialog. */
+  routeListSize: number;
+  /** Routes fetched per list request; runs and other types are filtered out of these. */
+  routeFetchSize: number;
+  /** Reuse the fetched route list for this long. */
+  routeListTtlMin: number;
 }
 
 /** What is stored in IndexedDB (SPEC §9: client id and secret are kept locally). */
@@ -27,6 +33,8 @@ interface StoredStrava {
   app: StravaApp | null;
   tokens: StravaTokens | null;
   athlete: StravaAthlete | null;
+  /** Scopes the athlete granted. Missing for connections made before milestone 9. */
+  scopes?: string[] | null;
   autoUpload: boolean;
   /** Random value sent with the authorize request, checked on the redirect. */
   pendingState: string | null;
@@ -39,12 +47,16 @@ export interface StravaAccountState {
   configured: boolean;
   connected: boolean;
   athlete: StravaAthlete | null;
+  /** Scopes the athlete granted; empty when not connected. */
+  scopes: string[];
   autoUpload: boolean;
   error: string | null;
 }
 
 const KEY = 'strava';
-const EMPTY: StoredStrava = { app: null, tokens: null, athlete: null, autoUpload: false, pendingState: null };
+const EMPTY: StoredStrava = { app: null, tokens: null, athlete: null, scopes: null, autoUpload: false, pendingState: null };
+/** What the app asked for before milestone 9; assumed for connections that stored no scope. */
+const LEGACY_SCOPES = ['read', UPLOAD_SCOPE];
 
 /** Strava connection: the user's API application, OAuth tokens and preferences. */
 export class StravaAccount {
@@ -77,7 +89,7 @@ export class StravaAccount {
     if (!/^\d+$/.test(app.clientId)) throw new StravaError('The client ID is a number, see strava.com/settings/api.');
     if (app.clientSecret.length < 10) throw new StravaError('The client secret looks too short.');
     const sameApp = this.stored.app?.clientId === app.clientId;
-    await this.save({ ...this.stored, app, ...(sameApp ? {} : { tokens: null, athlete: null }) });
+    await this.save({ ...this.stored, app, ...(sameApp ? {} : { tokens: null, athlete: null, scopes: null }) });
   }
 
   /** Removes app and connection. */
@@ -110,15 +122,15 @@ export class StravaAccount {
     try {
       const error = params.get('error');
       if (error) throw new StravaError(error === 'access_denied' ? 'Strava access was not granted.' : `Strava: ${error}`);
-      const scope = params.get('scope') ?? '';
-      if (!scope.split(',').includes(UPLOAD_SCOPE)) {
+      const scopes = (params.get('scope') ?? '').split(',').filter(Boolean);
+      if (!scopes.includes(UPLOAD_SCOPE)) {
         throw new StravaError('Uploading needs the permission to "upload your activities". Connect again and keep it ticked.');
       }
       const code = params.get('code');
       const app = this.stored.app;
       if (!code || !app) throw new StravaError('The Strava redirect was incomplete.');
       const { tokens, athlete } = await exchangeCode(this.fetch, app, code);
-      await this.save({ ...this.stored, tokens, athlete });
+      await this.save({ ...this.stored, tokens, athlete, scopes });
     } catch (error) {
       this.publish(messageOf(error));
     }
@@ -127,7 +139,7 @@ export class StravaAccount {
 
   async disconnect(): Promise<void> {
     const tokens = this.stored.tokens;
-    await this.save({ ...this.stored, tokens: null, athlete: null });
+    await this.save({ ...this.stored, tokens: null, athlete: null, scopes: null });
     // Best effort: the local tokens are gone either way.
     if (tokens) await deauthorize(this.fetch, tokens.accessToken).catch(() => undefined);
   }
@@ -145,7 +157,7 @@ export class StravaAccount {
       } catch (error) {
         // A revoked or invalid refresh token: the user has to connect again.
         if (error instanceof StravaError && (error.status === 400 || error.status === 401)) {
-          await this.save({ ...this.stored, tokens: null, athlete: null });
+          await this.save({ ...this.stored, tokens: null, athlete: null, scopes: null });
         }
         throw error;
       } finally {
@@ -172,6 +184,7 @@ export class StravaAccount {
       configured: this.stored.app !== null,
       connected: this.stored.tokens !== null,
       athlete: this.stored.athlete,
+      scopes: this.stored.tokens ? (this.stored.scopes ?? LEGACY_SCOPES) : [],
       autoUpload: this.stored.autoUpload,
       error,
     };

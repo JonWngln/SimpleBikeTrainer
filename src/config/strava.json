@@ -1,5 +1,8 @@
 {
   "refreshMarginS": 300,
   "pollIntervalMs": 2000,
-  "pollTimeoutMs": 60000
+  "pollTimeoutMs": 60000,
+  "routeListSize": 10,
+  "routeFetchSize": 30,
+  "routeListTtlMin": 10
 }

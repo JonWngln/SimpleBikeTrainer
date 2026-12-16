@@ -9,7 +9,7 @@ import { StravaAccount, type StravaConfig } from './stravaAccount';
 import { activityUrl, authorizeUrl, duplicateActivityId } from './stravaApi';
 import { StravaUploader } from './stravaUploader';
 
-const config: StravaConfig = { refreshMarginS: 300, pollIntervalMs: 2000, pollTimeoutMs: 10_000 };
+const config: StravaConfig = { refreshMarginS: 300, pollIntervalMs: 2000, pollTimeoutMs: 10_000, routeListSize: 10, routeFetchSize: 30, routeListTtlMin: 10 };
 const NOW = 1_900_000_000_000;
 
 let counter = 0;
@@ -44,7 +44,7 @@ describe('Strava API helpers', () => {
       client_id: '12345',
       redirect_uri: 'http://localhost:5173/',
       response_type: 'code',
-      scope: 'read,activity:write',
+      scope: 'read,read_all,activity:read_all,activity:write',
       state: 'xyz',
     });
   });

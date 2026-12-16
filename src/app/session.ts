@@ -39,6 +39,7 @@ import { buildDrivetrain, type Drivetrain } from '../core/physics/drivetrain';
 import { RideRecorder } from '../core/recording/recorder';
 import { RideHistory } from '../core/recording/rideHistory';
 import { StravaAccount } from '../core/strava/stravaAccount';
+import { StravaRoutes } from '../core/strava/stravaRoutes';
 import { StravaUploader } from '../core/strava/stravaUploader';
 import { exportRideFit } from './rideExport';
 import { autoUpload, handleStravaRedirect } from './strava';
@@ -164,6 +165,7 @@ export function createSession() {
 
   const fetchFn = (input: string, init?: RequestInit) => fetch(input, init);
   const strava = new StravaAccount(db, fetchFn, clock, stravaConfig);
+  const stravaRoutes = new StravaRoutes(strava, routes, fetchFn, clock, stravaConfig);
   const stravaUploader = new StravaUploader(strava, history, (id) => exportRideFit(history, id), fetchFn, clock, stravaConfig);
   void strava
     .load()
@@ -201,6 +203,7 @@ export function createSession() {
     recorder,
     strava,
     stravaUploader,
+    stravaRoutes,
     workouts,
     workout,
     releaseDevices,

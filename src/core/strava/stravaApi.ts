@@ -1,5 +1,5 @@
 /**
- * Strava API calls (OAuth and uploads). Strava answers browser requests with CORS headers, so
+ * Strava API calls (OAuth, uploads, routes). Strava answers browser requests with CORS headers, so
  * the app talks to it directly with the user's own API application (SPEC §9).
  * `fetch` is injected for tests.
  */
@@ -13,6 +13,10 @@ const API_URL = 'https://www.strava.com/api/v3';
 
 /** Scope needed to upload activities. */
 export const UPLOAD_SCOPE = 'activity:write';
+/** Scope needed to read private routes and segments (SPEC §9 Strava routes and segments). */
+export const READ_ALL_SCOPE = 'read_all';
+/** Everything the app asks for: reading routes, segments and the PR activities, and uploading. */
+export const REQUESTED_SCOPES = ['read', READ_ALL_SCOPE, 'activity:read_all', UPLOAD_SCOPE] as const;
 
 export interface StravaApp {
   clientId: string;
@@ -47,7 +51,7 @@ export function authorizeUrl(clientId: string, redirectUri: string, state: strin
     redirect_uri: redirectUri,
     response_type: 'code',
     approval_prompt: 'auto',
-    scope: `read,${UPLOAD_SCOPE}`,
+    scope: REQUESTED_SCOPES.join(','),
     state,
   });
   return `${AUTHORIZE_URL}?${params.toString()}`;
@@ -136,6 +140,79 @@ export function duplicateActivityId(error: string | null): number | null {
 
 export function activityUrl(activityId: number): string {
   return `https://www.strava.com/activities/${activityId}`;
+}
+
+/** A route as Strava lists it. Ids exceed safe integers, so only the string form is kept. */
+export interface StravaRouteSummary {
+  id: string;
+  name: string;
+  distanceM: number;
+  elevationGainM: number;
+  /** Strava's route type: 1 ride, 2 run. */
+  type: number;
+  /** Encoded polyline of the whole route, for thumbnails. */
+  summaryPolyline: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+interface RouteResponse {
+  id_str: string;
+  name?: string;
+  distance?: number;
+  elevation_gain?: number;
+  type?: number;
+  created_at?: string;
+  updated_at?: string;
+  map?: { summary_polyline?: string | null };
+}
+
+export const STRAVA_ROUTE_TYPE_RIDE = 1;
+
+/** One page of the athlete's routes. */
+export async function listRoutes(fetch: Fetch, accessToken: string, athleteId: number, perPage: number): Promise<StravaRouteSummary[]> {
+  const body = await getJson<RouteResponse[]>(fetch, accessToken, `/athletes/${athleteId}/routes?page=1&per_page=${perPage}`);
+  return body.map((r) => ({
+    id: r.id_str,
+    name: r.name?.trim() || `Strava route ${r.id_str}`,
+    distanceM: r.distance ?? 0,
+    elevationGainM: r.elevation_gain ?? 0,
+    type: r.type ?? 0,
+    summaryPolyline: r.map?.summary_polyline ?? null,
+    createdAt: r.created_at ?? '',
+    updatedAt: r.updated_at ?? r.created_at ?? '',
+  }));
+}
+
+/** The route as GPX text. */
+export async function exportRouteGpx(fetch: Fetch, accessToken: string, routeId: string): Promise<string> {
+  const response = await fetch(`${API_URL}/routes/${routeId}/export_gpx`, { headers: { Authorization: `Bearer ${accessToken}` } });
+  if (!response.ok) throw await errorFrom(response);
+  return response.text();
+}
+
+export interface RouteStreams {
+  latlng: [number, number][];
+  altitude: number[] | null;
+}
+
+type StreamList = { type: string; data: unknown[] }[];
+
+/** Position and altitude streams of a route (fallback when the GPX carries no elevation). */
+export async function routeStreams(fetch: Fetch, accessToken: string, routeId: string): Promise<RouteStreams> {
+  const body = await getJson<StreamList | Record<string, { data: unknown[] }>>(fetch, accessToken, `/routes/${routeId}/streams`);
+  // Strava answers with a list of streams, or with an object keyed by type when asked to.
+  const byType = (type: string) => (Array.isArray(body) ? body.find((s) => s.type === type) : body[type])?.data;
+  const latlng = byType('latlng') as [number, number][] | undefined;
+  if (!latlng || latlng.length < 2) throw new StravaError('Strava sent no positions for this route.');
+  const altitude = byType('altitude') as number[] | undefined;
+  return { latlng, altitude: altitude && altitude.length === latlng.length ? altitude : null };
+}
+
+async function getJson<T>(fetch: Fetch, accessToken: string, path: string): Promise<T> {
+  const response = await fetch(`${API_URL}${path}`, { headers: { Authorization: `Bearer ${accessToken}` } });
+  if (!response.ok) throw await errorFrom(response);
+  return (await response.json()) as T;
 }
 
 async function postToken(fetch: Fetch, params: Record<string, string>): Promise<TokenResponse> {

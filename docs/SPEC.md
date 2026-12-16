@@ -199,6 +199,34 @@ Implementation notes (milestone 7):
 - Upload (decided 2026-12-16): a **Strava** button after the ride and in the ride list opens a dialog with a suggested name ("Virtual ride: <route>") and a description; an opt-in setting uploads every saved ride automatically with the suggested name. The FIT file sets cycling / virtual activity, plus `trainer=1` and `external_id` = `sbt-<start time>`.
 - The app polls the upload until Strava reports an activity (link "View on Strava"), an error (shown on the ride, retry possible) or `pollTimeoutMs` passes. A duplicate counts as uploaded. Upload status is stored on the ride, and processing uploads are followed again after a reload.
 
+### Strava routes and segments (decided 2026-12-16, milestones 9–12)
+
+**Shared groundwork**
+
+- **Scope** becomes `read,read_all,activity:read_all,activity:write`: `read_all` for private routes and segments, `activity:read_all` for the PR activity (PR power). The granted scope (Strava returns it on the redirect) is stored. Upload needs only `activity:write`; features that need more show "Reconnect Strava" instead of failing. Existing connections reconnect once.
+- CORS preflight for `/athletes/{id}/routes`, `/routes/{id}/export_gpx`, `/segments/starred`, `/segments/{id}`, `/activities/{id}` checked 2026-12-16: allowed from any origin with an `Authorization` header.
+- **Rate limits** (2026-12): reads 100 / 15 min and 1,000 / day; overall 200 / 15 min and 2,000 / day. Windows reset at :00/:15/:30/:45, the day at midnight UTC; exceeding returns `429`.
+- Strava route ids exceed JavaScript's safe integers: always use `id_str`.
+
+**Strava routes (milestone 9)**
+
+- The start dialog shows a "From Strava" list under the route library: the newest `routeListSize` ride routes (name, distance, elevation gain, outline from `map.summary_polyline`), from `GET /athletes/{id}/routes`. The list is cached for `routeListTtlMin`; a refresh button reloads it.
+- Clicking a Strava route downloads it (`GET /routes/{id_str}/export_gpx`), imports it into the library and selects it; "Start ride" then starts as usual. A route that is already imported is selected without downloading again, unless Strava's `updated_at` is newer than the import: then the stored GPX is replaced in place (same library id).
+- If the GPX has no elevation, the route is built from `GET /routes/{id_str}/streams` (latlng + altitude) instead.
+- Imported routes keep `stravaRouteId` and `stravaUpdatedAt`.
+
+**Starred segments (milestones 10–12)**
+
+- **Sync (milestone 10).** Local table of the athlete's starred segments. An **Update** button in the Strava settings:
+  1. Fetches the starred list (`GET /segments/starred?per_page=200`, 1 call per 200 segments): new and removed ids, plus PR time, date, effort count and PR activity id, which come with the list for free.
+  2. Queues per-segment work: details (`GET /segments/{id}`: polyline and KOM time) for new segments; PR power (`GET /activities/{pr_activity_id}?include_all_efforts=true`, the PR effort's `average_watts`) when the PR date changed; KOM refresh when older than `komMaxAgeDays`. Segments on the selected route go first.
+  3. Works through the queue while the read budget allows, writes each result immediately, and keeps the rest of the queue for later (continued automatically after the window resets, never during a ride). Progress is shown ("12 / 40, continuing in 9 min").
+- **Read budget.** All Strava reads go through one budget that counts calls per 15-min window and per UTC day (persisted, so a reload doesn't reset it), uses Strava's usage headers when the browser can read them, keeps `reserveCalls` free for route imports and uploads, and stops all reads on `429` until the next window.
+- **Segments on the route (milestone 11).** A segment matches a route stretch when its start and end project onto the route within `matchStartToleranceM`, every `matchSampleM` sample of its polyline lies within `matchCorridorM` of that stretch, the direction agrees and the lengths agree within `matchLengthTolerance`. Reverse matches count on the way back of an out-and-back route; a segment can match more than once; loops are unrolled once for segments across the start. Matches are drawn on the map and the elevation profile.
+- **Live segment overlay (milestone 12).** Shown `segmentPreviewM` before the start and while on the segment: name, length, grade, KOM time, PR time and power; live elapsed time, remaining distance, average power and projected gap to the PR. Start and finish are interpolated between ticks. Turning around inside the segment or stopping the ride drops the effort; a pause keeps the clock running (elapsed time, as on Strava). The result is shown for `resultDisplayS` and stored on the ride. The UI says the time is virtual and for comparison only (Strava doesn't match virtual rides to real segments).
+- If Strava's segment details carry no KOM (`xoms` is undocumented), the overlay shows the PR only. Leaderboards are not in the API.
+- Tunables in `src/config/strava.json`.
+
 ## 10. Testing strategy
 
 Agents cannot pedal or drive Web Bluetooth in automation. Therefore:
@@ -218,6 +246,10 @@ Agents cannot pedal or drive Web Bluetooth in automation. Therefore:
 6. **Recording:** checkpoints, history, FIT export. → first complete ride exported.
 7. **Strava upload.**
 8. **Workouts** (`.zwo`) combined with routes.
+9. **Strava routes** in the start dialog (scope change, list, import).
+10. **Strava segment sync** with the read budget and a resumable queue.
+11. **Segments on the route:** matching, map and elevation profile.
+12. **Live segment overlay** and results on the ride.
 
 ## 12. Licensing
 

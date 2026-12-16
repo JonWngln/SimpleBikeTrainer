@@ -6,7 +6,7 @@ A lean, free, open-source indoor cycling app that runs in the browser.
 - Free Roam with native virtual shifting, or a watt lock you can toggle anytime.
 - Structured `.zwo` workouts in ERG mode, while riding a route.
 - Bluetooth FTMS smart trainers (tested on Elite Direto XR), heart-rate straps, Zwift Click v2.
-- Export FIT files and upload to Strava. No accounts, no server: everything stays local.
+- Export FIT files and upload to Strava; pick your Strava routes when starting a ride. No accounts, no server: everything stays local.
 
 **Status:** all planned milestones are built and ridden on an Elite Direto XR. Known gap: Zwift Click v2 support does not work on real hardware yet. Design and decisions: [`docs/SPEC.md`](docs/SPEC.md).
 
@@ -38,16 +38,18 @@ Map tiles come from the [OpenStreetMap](https://www.openstreetmap.org/copyright)
 
 Choose a workout in the **Start ride** dialog next to the route, or import your own `.zwo` files there (button or drag & drop). Three self-made samples are included (endurance, sweet spot, VO2max). During the workout the trainer runs in ERG mode at the target; a panel on the left lists the steps. + / B (or ↑/↓) change the intensity in 5 % steps, a long press on Y skips a step. Targets use the FTP from your profile.
 
-## Strava upload
+## Strava
 
-SimpleBikeTrainer has no server, so it uploads with **your own Strava API application**:
+SimpleBikeTrainer has no server, so it talks to Strava with **your own Strava API application**:
 
 1. Open [strava.com/settings/api](https://www.strava.com/settings/api) and create an application. Name, website and icon are up to you.
 2. Set **Authorization Callback Domain** to `localhost` (the app runs locally with `npm run dev`).
 3. In the app, open the profile (top right) → **Connections** and enter the application's **Client ID** and **Client Secret**. Both are stored only in this browser's IndexedDB.
-4. Click **Connect with Strava** (not during a ride: it leaves the page) and allow "upload your activities".
+4. Click **Connect with Strava** (not during a ride: it leaves the page) and keep all permissions ticked: "upload your activities" is required, the others let the app read your private routes (and, later, your starred segments).
 
 After a ride, use **Strava** next to the ride (after stopping, or in the ride list) to upload it with a name and description of your choice, or turn on **Upload every ride automatically**. Rides arrive on Strava as Virtual Rides.
+
+**Start ride** also lists your newest Strava routes under **From Strava**. Clicking one downloads it into the route library and selects it; a route edited on Strava since is downloaded again. If you connected before this feature existed, disconnect and connect again so private routes are included.
 
 ## License
 

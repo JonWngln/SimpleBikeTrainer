@@ -1,4 +1,5 @@
 import type { SbtDatabase, StoredRoute } from '../storage/db';
+import type { LatLon } from './geo';
 import { parseGpx, type GpxTrack } from './gpx';
 import { toGpx } from './gpxWriter';
 import { buildRoute, type Route, type RouteConfig } from './route';
@@ -23,22 +24,46 @@ export class RouteLibrary {
 
   /** Validates and stores a GPX file. Throws GpxParseError / RouteError for unusable files. */
   async importGpx(fileName: string, xml: string, builtIn = false): Promise<RouteSummary> {
-    const track = parseGpx(xml);
     const fallbackName = fileName.replace(/\.gpx$/i, '') || 'Unnamed route';
-    const route = buildRoute(track, this.config, fallbackName);
-    const record: Omit<StoredRoute, 'id'> = {
-      name: route.name,
+    const record = { ...this.recordFrom(xml, fallbackName, null), createdAt: Date.now(), builtIn };
+    const id = await this.db.routes.add(record as StoredRoute);
+    return summaryOf({ ...record, id });
+  }
+
+  /**
+   * Stores a route downloaded from Strava under Strava's name. A route imported before is
+   * replaced in place (same id), so a selection or ride history keeps pointing at it.
+   */
+  async importStrava(strava: { id: string; name: string; updatedAt: string }, xml: string): Promise<RouteSummary> {
+    const fields = { ...this.recordFrom(xml, strava.name, strava.name), stravaRouteId: strava.id, stravaUpdatedAt: strava.updatedAt };
+    const existing = await this.db.routes.where('stravaRouteId').equals(strava.id).first();
+    if (existing) {
+      const updated = { ...existing, ...fields };
+      await this.db.routes.put(updated);
+      return summaryOf(updated);
+    }
+    const record = { ...fields, createdAt: Date.now(), builtIn: false };
+    const id = await this.db.routes.add(record as StoredRoute);
+    return summaryOf({ ...record, id });
+  }
+
+  /** The library's copy of a Strava route, if imported. */
+  async findStrava(stravaRouteId: string): Promise<RouteSummary | null> {
+    const stored = await this.db.routes.where('stravaRouteId').equals(stravaRouteId).first();
+    return stored ? summaryOf(stored) : null;
+  }
+
+  /** Validates GPX text (throws GpxParseError / RouteError) and derives the stored fields. */
+  private recordFrom(xml: string, fallbackName: string, name: string | null) {
+    const route = buildRoute(parseGpx(xml), this.config, fallbackName);
+    return {
+      name: name ?? route.name,
       gpx: xml,
-      createdAt: Date.now(),
       totalDistanceM: route.totalDistanceM,
       elevationGainM: route.elevationGainM,
       isLoop: route.isLoop,
-      preview: previewOutline(route),
-      builtIn,
+      preview: outlineOf(route.points),
     };
-    const id = await this.db.routes.add(record as StoredRoute);
-    const { gpx: _gpx, ...summary } = { ...record, id };
-    return summary;
   }
 
   async importTrack(track: GpxTrack, builtIn = false): Promise<RouteSummary> {
@@ -48,7 +73,8 @@ export class RouteLibrary {
   async load(id: number): Promise<Route | null> {
     const stored = await this.db.routes.get(id);
     if (!stored) return null;
-    return buildRoute(parseGpx(stored.gpx), this.config, stored.name);
+    // The stored name wins over the GPX's own, e.g. for Strava routes imported under Strava's name.
+    return { ...buildRoute(parseGpx(stored.gpx), this.config, stored.name), name: stored.name };
   }
 
   async remove(id: number): Promise<void> {
@@ -76,9 +102,16 @@ export class RouteLibrary {
   }
 }
 
-function previewOutline(route: Route): [number, number][] {
-  const step = Math.max(1, Math.floor(route.points.length / PREVIEW_POINTS));
-  const sampled = route.points.filter((_, i) => i % step === 0 || i === route.points.length - 1);
+function summaryOf(stored: StoredRoute): RouteSummary {
+  const { gpx: _gpx, ...summary } = stored;
+  return summary;
+}
+
+/** Simplified outline for list thumbnails: [x, y] in 0..1, y pointing down. */
+export function outlineOf(points: LatLon[]): [number, number][] {
+  if (points.length === 0) return [];
+  const step = Math.max(1, Math.floor(points.length / PREVIEW_POINTS));
+  const sampled = points.filter((_, i) => i % step === 0 || i === points.length - 1);
   // Equirectangular projection around the route's mean latitude.
   const meanLat = sampled.reduce((sum, p) => sum + p.lat, 0) / sampled.length;
   const kx = Math.cos((meanLat * Math.PI) / 180);

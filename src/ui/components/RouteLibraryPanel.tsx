@@ -3,7 +3,7 @@ import type { RouteSummary } from '../../core/route/routeLibrary';
 import { formatKm } from '../format';
 import type { RoutesState } from '../useRoutes';
 
-function Preview({ points }: { points: RouteSummary['preview'] }) {
+export function Preview({ points }: { points: RouteSummary['preview'] }) {
   const d = points.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${(x * 36 + 2).toFixed(1)},${(y * 36 + 2).toFixed(1)}`).join('');
   return (
     <svg className="route-item__preview" viewBox="0 0 40 40" aria-hidden="true">

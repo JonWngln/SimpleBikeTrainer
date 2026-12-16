@@ -14,6 +14,10 @@ export interface StoredRoute {
   preview: [number, number][];
   /** Shipped with the app rather than imported by the user. */
   builtIn: boolean;
+  /** Imported from Strava: the route's `id_str`. */
+  stravaRouteId?: string;
+  /** Strava's `updated_at` of the imported version, to re-import edited routes. */
+  stravaUpdatedAt?: string;
 }
 
 export interface StoredWorkout {
@@ -57,6 +61,9 @@ export class SbtDatabase extends Dexie {
     });
     this.version(3).stores({
       workouts: '++id, name, createdAt',
+    });
+    this.version(4).stores({
+      routes: '++id, name, createdAt, stravaRouteId',
     });
   }
 }
