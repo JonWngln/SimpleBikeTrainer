@@ -29,5 +29,16 @@
   },
   "start": {
     "snapMaxM": 150
+  },
+  "riding": {
+    "bearingSampleM": 30,
+    "straightMaxDeg": 45,
+    "tieDeg": 20,
+    "uTurnMinDeg": 150,
+    "planAheadM": 2000,
+    "trailSpacingM": 5,
+    "relocateMaxM": 50,
+    "junctionPromptMinM": 100,
+    "junctionPromptS": 8
   }
 }

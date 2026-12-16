@@ -211,7 +211,16 @@ Implementation notes (milestone 13):
 - Cached cells store the parsed roads with the query for that cell, so a changed road filter refetches. Terrain tiles are cached as PNG bytes.
 - Junction merging: junctions joined by an edge shorter than `junctionMergeM` share one junction id; the graph itself is not changed.
 - A closed way with no other junction is split in half, so no edge starts and ends at the same node.
-- The Explore tab of the start dialog shows the loaded roads coloured by grade and the start as an arrow (click it or "Reverse" to turn it). A failed load still lets the rider start on the roads that did load. Start ride stays disabled until milestone 14.
+- The Explore tab of the start dialog shows the loaded roads coloured by grade and the start as an arrow (click it or "Reverse" to turn it). A failed load still lets the rider start on the roads that did load.
+
+Implementation notes (milestone 14):
+
+- The ride engine takes a `RideWorld` (`setWorld`, only while not riding) instead of the route. It hands out positions in the route shape, so HUD, map, physics and recording are unchanged; `distanceM` is the distance ridden, `lap` stays 1. Starting a route ride clears the world.
+- `junctions.ts` lists a junction's ways out: merged junctions are crossed as one (the short connecting roads become part of each option), the arrival road is never offered, and exits sharper than `uTurnMinDeg` (the other carriageway) only when nothing else is left. Turn angles are measured `bearingSampleM` into each road. Default: a road within `straightMaxDeg` counts as straight on; roads within `tieDeg` of the straightest tie, as do all roads at a T-junction. The tie goes to the same name, then the bigger road (`trunk` > … > `living_street`, a link just below its road), then the smaller turn.
+- `navigator.ts` moves along the graph: through-nodes are followed, dead ends turn the rider around on the same road, and at a junction the chosen option (else the default) is taken and the choice reset. At the edge of the loaded roads (no way on) the rider turns around too. Grade is negated against the edge direction.
+- When roads load in the background during a ride the edges are renumbered; the ride finds the rider again on the same OSM way (within `relocateMaxM`) and keeps the heading. A pending junction choice may be reset then.
+- ←/→ are ride actions (`junctionLeft` / `junctionRight`, keyboard config in `buttons.json`); the overlay also takes clicks. The map draws the ridden track (orange) and the road ahead along the selected option (blue, dashed) to the end of the exit road.
+- An interrupted Explore ride can be saved but not resumed (the roads may not be loaded at that point); it is recorded with the route name "Explore".
 
 ## 8. Workouts
 

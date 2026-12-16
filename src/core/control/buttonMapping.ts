@@ -20,6 +20,8 @@ export const RIDE_ACTIONS = [
   'intensityUp',
   'intensityDown',
   'skipInterval',
+  'junctionLeft',
+  'junctionRight',
 ] as const;
 
 export type RideAction = (typeof RIDE_ACTIONS)[number];

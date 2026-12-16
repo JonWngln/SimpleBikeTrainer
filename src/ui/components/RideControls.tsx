@@ -62,8 +62,17 @@ export function RideControls({
               explore={explore}
               routeStart={engine.getRoute()?.points[0] ?? null}
               onCancel={() => setChoosingRoute(false)}
-              onStart={() => {
+              onStart={(world) => {
                 setChoosingRoute(false);
+                // Explore rides the road network from the chosen start; a route clears it (SPEC §7.1).
+                if (world === 'explore') {
+                  const ride = explore.rides.create();
+                  if (!ride) return;
+                  engine.setWorld(ride);
+                } else {
+                  explore.rides.clear();
+                  engine.setWorld(null);
+                }
                 player.load(workouts.selected);
                 engine.start();
               }}

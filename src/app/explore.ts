@@ -1,11 +1,13 @@
 import type { ExploreConfig } from '../config';
 import type { RouteConfig } from '../core/route/route';
+import { ExploreRide } from '../core/explore/exploreRide';
 import { OverpassClient, type FetchFn } from '../core/explore/overpass';
 import { RoadNetwork, type RoadCellCache } from '../core/explore/roadNetwork';
 import { StartPicker, type ExploreStart, type StartStore } from '../core/explore/startPicker';
 import { TerrainSampler, tileUrl, type TerrainTile, type TerrainTileLoader } from '../core/explore/terrain';
 import type { SbtDatabase } from '../core/storage/db';
 import type { Clock } from '../core/time/clock';
+import { Emitter, type Unsubscribe } from '../core/util/emitter';
 
 const START_KEY = 'exploreStart';
 
@@ -31,7 +33,48 @@ export function createExplore(db: SbtDatabase, fetchFn: FetchFn, clock: Clock, c
   };
   const startPicker = new StartPicker(network, store, config.start);
   void startPicker.init().catch((error: unknown) => console.warn('Failed to load the Explore start', error));
-  return { network, startPicker };
+  const rides = new ExploreRides(network, startPicker, { ...config.riding, junctionMergeM: config.graph.junctionMergeM, headingLookaheadM: routeConfig.headingLookaheadM });
+  return { network, startPicker, rides };
+}
+
+/** The current Explore ride, if any: created when a ride starts in Explore (store for the UI). */
+export class ExploreRides {
+  private current: ExploreRide | null = null;
+  private readonly changes = new Emitter<ExploreRide | null>();
+
+  constructor(
+    private readonly network: RoadNetwork,
+    private readonly startPicker: StartPicker,
+    private readonly config: ConstructorParameters<typeof ExploreRide>[2],
+  ) {}
+
+  subscribe = (listener: () => void): Unsubscribe => this.changes.on(listener);
+
+  getSnapshot = (): ExploreRide | null => this.current;
+
+  /** A new ride from the chosen start; null if no start is chosen. */
+  create(): ExploreRide | null {
+    const start = this.startPicker.getSnapshot().start;
+    if (!start) return null;
+    this.set(new ExploreRide(this.network, start, this.config));
+    return this.current;
+  }
+
+  /** Ends Explore (a route is ridden instead). */
+  clear(): void {
+    this.set(null);
+  }
+
+  /** Arrow keys: move the junction choice. */
+  steer(delta: number): void {
+    this.current?.steer(delta);
+  }
+
+  private set(ride: ExploreRide | null): void {
+    this.current?.dispose();
+    this.current = ride;
+    this.changes.emit(ride);
+  }
 }
 
 function isStart(value: unknown): value is ExploreStart {

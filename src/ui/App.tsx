@@ -11,6 +11,7 @@ import { ProfileOverlay } from './components/ProfileOverlay';
 import { RecoveryBanner } from './components/RecoveryBanner';
 import { RideControls } from './components/RideControls';
 import { SegmentOverlay } from './components/SegmentOverlay';
+import { JunctionOverlay, useExploreRide } from './components/JunctionOverlay';
 import { WattLockControls } from './components/WattLockControls';
 import { useRide, useStore } from './hooks';
 import { useRoutes } from './useRoutes';
@@ -37,6 +38,9 @@ export function App({ session }: { session: Session }) {
   // The engine holds the loaded route; `ride.route` changes whenever it does.
   const route = engine.getRoute();
   const routeSegments = onRoute.route === route ? onRoute.matches : [];
+  // While a world (Explore) is set, the engine has no route; the map shows the Explore track instead.
+  const exploring = engine.getWorld() !== null;
+  const { state: exploreState } = useExploreRide(explore.rides);
 
   return (
     <div className="app">
@@ -63,7 +67,16 @@ export function App({ session }: { session: Session }) {
       </header>
       <RecoveryBanner recorder={recorder} routes={routes} canResume={ride.status === 'idle'} />
       <main className="stage">
-        <MapView config={mapConfig} route={route} progress={ride.route} follow={inRide} headingUp={headingUp} segments={routeSegments} />
+        <MapView
+          config={mapConfig}
+          route={route}
+          progress={ride.route}
+          follow={inRide}
+          headingUp={headingUp}
+          segments={routeSegments}
+          trail={exploring ? exploreState.trail : []}
+          ahead={exploring && inRide ? exploreState.ahead : []}
+        />
         <Hud
           ride={ride}
           control={control}
@@ -81,6 +94,7 @@ export function App({ session }: { session: Session }) {
           <Icon name={headingUp ? 'compass' : 'north'} />
         </button>
         <SegmentOverlay tracker={segmentTracker} />
+        <JunctionOverlay rides={explore.rides} speedMps={ride.speedMps} riding={inRide && exploring} />
         <LapToast lap={ride.manualLap} />
         <div className="stage__bottom">
           {!workoutTarget && <WattLockControls wattLock={wattLock} shifting={shifting} />}

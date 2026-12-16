@@ -7,6 +7,7 @@ import type { RouteProgress } from '../../core/engine/rideEngine';
 import type { Route } from '../../core/route/route';
 import { matchLine } from '../../core/strava/segmentMatch';
 import type { RouteSegment } from '../../core/strava/segmentsOnRoute';
+import type { LatLon } from '../../core/route/geo';
 
 interface MapViewProps {
   config: MapConfig;
@@ -17,11 +18,21 @@ interface MapViewProps {
   headingUp: boolean;
   /** Starred Strava segments on the route. */
   segments: RouteSegment[];
+  /** Explore (SPEC §7.1): the ridden track… */
+  trail: LatLon[];
+  /** …and the road ahead along the current choice. */
+  ahead: LatLon[];
 }
 
 const ROUTE_SOURCE = 'route';
 const SEGMENT_SOURCE = 'segments';
 const SEGMENT_ENDS_SOURCE = 'segment-ends';
+const TRAIL_SOURCE = 'explore-trail';
+const AHEAD_SOURCE = 'explore-ahead';
+
+function lineGeoJson(points: LatLon[]): Feature<LineString> {
+  return { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: points.map((p) => [p.lon, p.lat]) } };
+}
 
 /** Segment colour on map and profile; keep in step with `--segment` in styles.css. */
 const SEGMENT_COLOR = '#b46bff';
@@ -64,7 +75,7 @@ function routeBounds(route: Route): LngLatBoundsLike {
 }
 
 /** OpenStreetMap view of the route with the rider marker; the stand-in for Zwift's 3D world. */
-export function MapView({ config, route, progress, follow, headingUp, segments }: MapViewProps) {
+export function MapView({ config, route, progress, follow, headingUp, segments, trail, ahead }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const markerRef = useRef<Marker | null>(null);
@@ -100,6 +111,36 @@ export function MapView({ config, route, progress, follow, headingUp, segments }
         id: 'route-line',
         type: 'line',
         source: ROUTE_SOURCE,
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: { 'line-color': '#ff8a3d', 'line-width': 4 },
+      });
+      map.addSource(AHEAD_SOURCE, { type: 'geojson', data: lineGeoJson([]) });
+      map.addLayer({
+        id: 'explore-ahead-casing',
+        type: 'line',
+        source: AHEAD_SOURCE,
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: { 'line-color': '#0b2340', 'line-width': 7, 'line-opacity': 0.45 },
+      });
+      map.addLayer({
+        id: 'explore-ahead',
+        type: 'line',
+        source: AHEAD_SOURCE,
+        layout: { 'line-join': 'round', 'line-cap': 'butt' },
+        paint: { 'line-color': '#4c9aff', 'line-width': 4, 'line-dasharray': [2, 1.5] },
+      });
+      map.addSource(TRAIL_SOURCE, { type: 'geojson', data: lineGeoJson([]) });
+      map.addLayer({
+        id: 'explore-trail-casing',
+        type: 'line',
+        source: TRAIL_SOURCE,
+        layout: { 'line-join': 'round', 'line-cap': 'round' },
+        paint: { 'line-color': '#1a0d03', 'line-width': 8, 'line-opacity': 0.6 },
+      });
+      map.addLayer({
+        id: 'explore-trail',
+        type: 'line',
+        source: TRAIL_SOURCE,
         layout: { 'line-join': 'round', 'line-cap': 'round' },
         paint: { 'line-color': '#ff8a3d', 'line-width': 4 },
       });
@@ -148,6 +189,16 @@ export function MapView({ config, route, progress, follow, headingUp, segments }
     if (!styleReady) return;
     (mapRef.current?.getSource(ROUTE_SOURCE) as GeoJSONSource | undefined)?.setData(routeGeoJson(route));
   }, [route, styleReady]);
+
+  // Explore: ridden track and the road ahead.
+  useEffect(() => {
+    if (!styleReady) return;
+    (mapRef.current?.getSource(TRAIL_SOURCE) as GeoJSONSource | undefined)?.setData(lineGeoJson(trail));
+  }, [trail, styleReady]);
+  useEffect(() => {
+    if (!styleReady) return;
+    (mapRef.current?.getSource(AHEAD_SOURCE) as GeoJSONSource | undefined)?.setData(lineGeoJson(ahead));
+  }, [ahead, styleReady]);
 
   // Strava segments on the route.
   useEffect(() => {

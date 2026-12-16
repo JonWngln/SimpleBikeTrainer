@@ -37,7 +37,7 @@ export function RecoveryBanner({ recorder, routes, canResume }: { recorder: Ride
         type="button"
         className="primary"
         disabled={busy || !canResume || !routeAvailable}
-        title={routeAvailable ? undefined : 'The route of this ride is no longer in the library'}
+        title={routeAvailable ? undefined : interrupted.routeName === 'Explore' ? 'Explore rides cannot be resumed; save it instead' : 'The route of this ride is no longer in the library'}
         onClick={() => void resume()}
       >
         Resume

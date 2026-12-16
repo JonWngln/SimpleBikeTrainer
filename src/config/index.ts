@@ -39,6 +39,7 @@ import type { CellConfig } from '../core/explore/cells';
 import type { RoadGraphConfig } from '../core/explore/roadGraph';
 import type { TerrainConfig } from '../core/explore/terrain';
 import type { StartPickerConfig } from '../core/explore/startPicker';
+import type { ExploreRideConfig } from '../core/explore/exploreRide';
 
 export interface MapConfig {
   tileUrl: string;
@@ -87,5 +88,12 @@ export interface ExploreConfig {
   graph: RoadGraphConfig;
   terrain: TerrainConfig & { attribution: string };
   start: StartPickerConfig;
+  /** Junction and ride tunables; `junctionMergeM` comes from `graph`, `headingLookaheadM` from route.json. */
+  riding: Omit<ExploreRideConfig, 'junctionMergeM' | 'headingLookaheadM'> & {
+    /** The junction overlay appears this far before a junction at the latest… */
+    junctionPromptMinM: number;
+    /** …or this many seconds before it at the current speed, whichever is farther. */
+    junctionPromptS: number;
+  };
 }
 export const exploreConfig: ExploreConfig = exploreJson;

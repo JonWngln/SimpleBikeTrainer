@@ -3,6 +3,7 @@ import type { Explore } from '../../app/explore';
 import type { LatLon } from '../../core/route/geo';
 import type { StravaAccount } from '../../core/strava/stravaAccount';
 import type { StravaRoutes } from '../../core/strava/stravaRoutes';
+import { useStore } from '../hooks';
 import type { RoutesState } from '../useRoutes';
 import type { WorkoutsState } from '../useWorkouts';
 import { ExplorePanel } from './ExplorePanel';
@@ -10,7 +11,7 @@ import { RouteLibraryPanel } from './RouteLibraryPanel';
 import { StravaRoutesPanel } from './StravaRoutesPanel';
 import { WorkoutLibraryPanel } from './WorkoutLibraryPanel';
 
-type World = 'route' | 'explore';
+export type World = 'route' | 'explore';
 
 /**
  * Opened by "Start ride": choose or import a route, or a start point for Explore (SPEC §7.1),
@@ -33,19 +34,21 @@ export function RouteDialog({
   explore: Explore;
   /** First point of the selected route: where the Explore map opens without a remembered start. */
   routeStart: LatLon | null;
-  onStart: () => void;
+  onStart: (world: World) => void;
   onCancel: () => void;
 }) {
   const [world, setWorld] = useState<World>('route');
+  const picker = useStore(explore.startPicker);
+  const roads = useStore(explore.network);
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const dialog = ref.current;
     dialog?.showModal();
     return () => dialog?.close();
   }, []);
-  // Riding in Explore comes with milestone 14.
-  const canStart = world === 'route' && routes.selectedId !== null;
-  const startHint = world === 'explore' ? 'Riding in Explore is not available yet' : 'Choose a route first';
+  const exploreReady = picker.snapped !== null && roads.status !== 'loading';
+  const canStart = world === 'route' ? routes.selectedId !== null : exploreReady;
+  const startHint = world === 'explore' ? 'Choose a start point on a road first' : 'Choose a route first';
   return (
     <dialog ref={ref} className="route-dialog" onCancel={onCancel}>
       <nav className="route-dialog__tabs" aria-label="Where to ride">
@@ -71,7 +74,7 @@ export function RouteDialog({
         <button type="button" onClick={onCancel}>
           Cancel
         </button>
-        <button type="button" className="primary" disabled={!canStart} title={canStart ? undefined : startHint} onClick={onStart}>
+        <button type="button" className="primary" disabled={!canStart} title={canStart ? undefined : startHint} onClick={() => onStart(world)}>
           Start ride
         </button>
       </div>

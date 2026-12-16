@@ -1609,3 +1609,78 @@ button.primary {
   color: var(--muted);
   font-size: 0.75rem;
 }
+
+/* --- Explore junction overlay (SPEC §7.1) --- */
+
+.junction-overlay {
+  position: absolute;
+  top: 0.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  max-width: calc(100% - 28rem);
+  min-width: 15rem;
+  padding: 0.55rem 0.75rem 0.65rem;
+  border-left: 3px solid #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.junction-overlay__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+}
+
+.junction-overlay__keys {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.junction-overlay__options {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.junction-option {
+  flex: 1 1 0;
+  min-width: 5.5rem;
+  max-width: 9rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.4rem 0.35rem;
+  background: rgba(255, 255, 255, 0.06);
+  border: 2px solid transparent;
+  border-radius: 8px;
+  color: var(--muted);
+}
+
+.junction-option svg {
+  fill: currentColor;
+  transition: transform 0.2s;
+}
+
+.junction-option--selected {
+  border-color: var(--accent);
+  background: rgba(255, 138, 61, 0.18);
+  color: var(--text);
+}
+
+.junction-option__name {
+  font-size: 0.78rem;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.junction-option__default {
+  font-size: 0.65rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}

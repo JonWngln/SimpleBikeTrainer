@@ -11,11 +11,19 @@ function targets(status: RideStatus = 'riding') {
     shifting: { shift: log('shift'), shiftMany: log('shiftMany') },
     view: { toggleHeadingUp: log('toggleHeadingUp') },
     workout: { adjustIntensity: log('intensity'), skipStep: log('skip') },
+    junction: { steer: log('steer') },
   });
   return { handle, calls };
 }
 
 describe('rideActionHandler', () => {
+  it('steers the Explore junction choice', () => {
+    const { handle, calls } = targets();
+    handle('junctionLeft');
+    handle('junctionRight');
+    expect(calls).toEqual(['steer(-1)', 'steer(1)']);
+  });
+
   it('maps actions to shifting, watt lock, view and engine', () => {
     const { handle, calls } = targets();
     handle('shiftHarder');

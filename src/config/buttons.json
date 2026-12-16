@@ -65,7 +65,9 @@
       "KeyW": "a"
     },
     "actions": {
-      "Space": "togglePause"
+      "Space": "togglePause",
+      "ArrowLeft": "junctionLeft",
+      "ArrowRight": "junctionRight"
     }
   }
 }

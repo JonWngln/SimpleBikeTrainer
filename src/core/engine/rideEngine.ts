@@ -55,6 +55,18 @@ export interface RideSnapshot {
   route: RouteProgress | null;
 }
 
+/**
+ * Something to ride instead of a route (SPEC §7.1 Explore): it owns the position and moves it
+ * by the distance the physics produced. Positions use the route shape so the rest of the app
+ * (HUD, map, recording) works unchanged; `distanceM` is the distance ridden, `lap` stays 1.
+ */
+export interface RideWorld {
+  /** Puts the rider at the start and returns that position. */
+  start(): RouteProgress;
+  /** Moves `meters` further and returns the new position. */
+  advance(meters: number): RouteProgress;
+}
+
 /** One recorded second of riding. */
 export interface RideSample {
   timestamp: number;
@@ -118,6 +130,7 @@ export class RideEngine {
 
   private snapshot: RideSnapshot = INITIAL_SNAPSHOT;
   private route: Route | null = null;
+  private world: RideWorld | null = null;
   private samples: RideSample[] = [];
   private lapMarks: LapMark[] = [];
   private stopTicking: Unsubscribe | undefined;
@@ -172,15 +185,34 @@ export class RideEngine {
     return true;
   }
 
+  /** The route being ridden; null while a world (Explore) is set instead. */
   getRoute(): Route | null {
-    return this.route;
+    return this.world ? null : this.route;
+  }
+
+  /**
+   * Rides `world` instead of the route (null: back to the route). Only possible while no ride is
+   * in progress; returns false otherwise.
+   */
+  setWorld(world: RideWorld | null): boolean {
+    const { status } = this.snapshot;
+    if (status === 'riding' || status === 'paused') return false;
+    this.world = world;
+    this.update({ ...this.snapshot, route: world ? null : this.routeStart() });
+    return true;
+  }
+
+  getWorld(): RideWorld | null {
+    return this.world;
   }
 
   private routeStart(): RouteProgress | null {
+    if (this.world) return this.world.start();
     return this.route ? { ...positionOnRoute(this.route, 0), lap: 1 } : null;
   }
 
   private advanceRoute(progress: RouteProgress | null, meters: number): RouteProgress | null {
+    if (this.world && progress) return this.world.advance(meters);
     if (!this.route || !progress) return progress;
     const total = this.route.totalDistanceM;
     let distance = progress.distanceM;
@@ -270,8 +302,9 @@ export class RideEngine {
     this.zeroPowerForS = 0;
     this.lastTickAt = now;
     const progress = saved.snapshot.route;
+    // An Explore ride can't continue where it was (the roads may not be loaded): it starts over.
     const route =
-      this.route && progress
+      this.route && progress && !this.world
         ? { ...positionOnRoute(this.route, Math.min(progress.distanceM, this.route.totalDistanceM), progress.direction), lap: progress.lap }
         : this.routeStart();
     const totals = this.restoreTotals(route);

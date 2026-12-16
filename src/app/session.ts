@@ -141,11 +141,13 @@ export function createSession() {
     bluetooth: () => new ZwiftClick(connector, clock, zwiftClickConfig),
   });
   const view = new ViewState({ headingUp: mapConfig.headingUpByDefault });
+  const fetchFn = (input: string, init?: RequestInit) => fetch(input, init);
+  const explore = createExplore(db, fetchFn, clock, exploreConfig, routeConfig);
   const input = new ControllerInput(
     clock,
     buttonMapping,
     () => (workout.ergActive ? 'workout' : wattLock.getSnapshot().enabled ? 'wattLock' : 'shifting'),
-    rideActionHandler({ engine, wattLock, shifting, view, workout }),
+    rideActionHandler({ engine, wattLock, shifting, view, workout, junction: explore.rides }),
   );
   input.attach(controllerSlot.device);
   controllerSlot.subscribe(() => input.attach(controllerSlot.device));
@@ -167,13 +169,11 @@ export function createSession() {
   };
 
   const history = new RideHistory(db);
-  const recorder = new RideRecorder(engine, clock, history, recorderConfig, async () => ({
-    id: await routes.getSelectedId(),
-    name: engine.getRoute()?.name ?? null,
-  }));
+  const recorder = new RideRecorder(engine, clock, history, recorderConfig, async () =>
+    engine.getWorld() ? { id: null, name: 'Explore' } : { id: await routes.getSelectedId(), name: engine.getRoute()?.name ?? null },
+  );
   void recorder.init();
 
-  const fetchFn = (input: string, init?: RequestInit) => fetch(input, init);
   const strava = new StravaAccount(db, fetchFn, clock, stravaConfig);
   const stravaBudget = new StravaReadBudget(db, clock, stravaReadBudgetConfig);
   const stravaRoutes = new StravaRoutes(strava, routes, stravaBudget.fetchFor('foreground', fetchFn), clock, stravaConfig);
@@ -191,7 +191,6 @@ export function createSession() {
     .then(() => stravaBudget.load())
     .then(() => segmentSync.load())
     .catch((error: unknown) => console.warn('Strava setup failed', error));
-  const explore = createExplore(db, fetchFn, clock, exploreConfig, routeConfig);
   autoUpload(recorder, history, strava, stravaUploader);
   saveSegmentEfforts(recorder, history, segmentTracker);
 

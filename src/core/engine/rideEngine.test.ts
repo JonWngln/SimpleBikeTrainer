@@ -344,3 +344,70 @@ describe('RideEngine manual laps', () => {
     expect(engine.getLapMarks()).toEqual([]);
   });
 });
+
+describe('RideEngine with a world (Explore)', () => {
+  const testLoop = () =>
+    buildRoute(syntheticLoop({ center: { lat: 0, lon: 0 }, radiusM: 80, pointCount: 60, hills: 1, hillHeightM: 0, baseElevationM: 0 }), {
+      resampleSpacingM: 10,
+      elevationSmoothingWindowM: 0,
+      maxGradePct: 20,
+      loopThresholdM: 50,
+      headingLookaheadM: 30,
+      minPointSpacingM: 0.5,
+    });
+
+  /** A straight road going north with a constant grade. */
+  function fakeWorld(gradePct = 0) {
+    let distance = 0;
+    const at = (d: number) => ({ lat: 48 + d / 111_195, lon: 11, distanceM: d, elevationM: 500 + (d * gradePct) / 100, gradePct, headingDeg: 0, direction: 'forward' as const, lap: 1 });
+    const world = {
+      starts: 0,
+      start() {
+        this.starts++;
+        distance = 0;
+        return at(0);
+      },
+      advance(meters: number) {
+        distance += meters;
+        return at(distance);
+      },
+    };
+    return world;
+  }
+
+  it('takes positions from the world instead of the route', async () => {
+    const { clock, engine, snap } = await setup();
+    engine.setRoute(testLoop());
+    const world = fakeWorld();
+    expect(engine.setWorld(world)).toBe(true);
+    expect(engine.getRoute()).toBeNull();
+    engine.start();
+    expect(world.starts).toBe(1);
+    clock.advance(10_000);
+    expect(snap().route!.distanceM).toBeCloseTo(snap().distanceM, 6);
+    expect(engine.getSamples().at(-1)!.lat).toBeCloseTo(48 + snap().distanceM / 111_195, 9);
+  });
+
+  it('feeds the world grade into the physics and counts the climb', async () => {
+    const { clock, engine, snap } = await setup();
+    engine.setWorld(fakeWorld(5));
+    engine.start();
+    clock.advance(20_000);
+    expect(snap().elevationGainM).toBeGreaterThan(0);
+    expect(snap().route!.gradePct).toBe(5);
+  });
+
+  it('cannot switch worlds during a ride and goes back to the route when cleared', async () => {
+    const { engine } = await setup();
+    const route = testLoop();
+    engine.setRoute(route);
+    engine.setWorld(fakeWorld());
+    engine.start();
+    expect(engine.setWorld(null)).toBe(false);
+    engine.stop();
+    engine.reset();
+    expect(engine.setWorld(null)).toBe(true);
+    expect(engine.getRoute()).toBe(route);
+    expect(engine.getSnapshot().route!.distanceM).toBe(0);
+  });
+});

@@ -11,10 +11,12 @@ export interface RideActionTargets {
   shifting: Pick<VirtualShifting, 'shift' | 'shiftMany'>;
   view: Pick<ViewState, 'toggleHeadingUp'>;
   workout: Pick<WorkoutPlayer, 'adjustIntensity' | 'skipStep'>;
+  /** The Explore junction choice (SPEC §7.1); does nothing outside an Explore ride. */
+  junction: { steer(delta: number): void };
 }
 
 /** Executes the actions that buttons and keys are mapped to. */
-export function rideActionHandler({ engine, wattLock, shifting, view, workout }: RideActionTargets): (action: RideAction) => void {
+export function rideActionHandler({ engine, wattLock, shifting, view, workout, junction }: RideActionTargets): (action: RideAction) => void {
   const handlers: Record<RideAction, () => void> = {
     shiftHarder: () => shifting.shift(1),
     shiftEasier: () => shifting.shift(-1),
@@ -37,6 +39,8 @@ export function rideActionHandler({ engine, wattLock, shifting, view, workout }:
     intensityUp: () => workout.adjustIntensity(1),
     intensityDown: () => workout.adjustIntensity(-1),
     skipInterval: () => workout.skipStep(),
+    junctionLeft: () => junction.steer(-1),
+    junctionRight: () => junction.steer(1),
   };
   return (action) => handlers[action]();
 }
