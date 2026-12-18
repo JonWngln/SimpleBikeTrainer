@@ -62,7 +62,11 @@ Ride the route freely.
   - Downhill: a configurable minimum power floor; you coast with low resistance.
 - **Watt lock** can be toggled on/off at any time:
   - On: takes over the current power as the ERG target. Adjust in **±5 W** steps (long press: ±50 W).
-  - Off: back to virtual shifting.
+  - Off: back to the chosen shifting mode (virtual or manual).
+- **Manual shifting** (decided 2026-12-18, milestone 16): for shifting on the bike itself, either mechanically or with a trainer / smart frame that shifts on the device (e.g. Wahoo KICKR BIKE SHIFT, Elite Square). The trainer runs in **FTMS Indoor Bike Simulation** instead of ERG: SBT sends the current grade (with Crr and wind resistance from the same road model as the speed), and the trainer sets the resistance from its own flywheel speed, i.e. from the gear on the bike. SBT's virtual gears and the shift buttons are off.
+  - The grade is scaled by a **difficulty** factor (like Zwift's trainer difficulty), a rider setting (default 100 %, range in config), clamped to the trainer's range (Direto XR: max 24 %), and re-sent only when it changed noticeably, at most about once per second (`src/config/shifting.json`).
+  - Speed and map position still come from the road model (§6), as in every mode.
+- The **free-ride mode** is one of three: **Watt lock | Virtual | Manual**, switched in the bottom overlay (§4) or with button A, which cycles Virtual → Manual → Watt lock → Virtual (§5.3). The last shifting mode used (virtual or manual) is remembered as a rider setting and is the mode a ride starts in; watt lock is per ride as before. Leaving the watt lock any other way (e.g. picking Virtual or Manual in the overlay) switches to that mode, which is then remembered.
 
 ### 3.2 Mode: Workout
 
@@ -71,7 +75,7 @@ A `.zwo` workout runs **while riding a route**.
 - The trainer is in ERG mode at the workout's target power. Grade only affects speed (and thus map position), not resistance.
 - Intensity adjustable in **±5 %** steps.
 - `Ramp` / `Warmup` / `Cooldown`: target power changes **continuously** (per second).
-- `FreeRide` segments: switch to virtual shifting for the segment.
+- `FreeRide` segments: switch to the chosen shifting mode (virtual or manual) for the segment.
 - Cadence targets and text events from the `.zwo` are displayed.
 - After the workout ends, the ride continues in **Free Roam with watt lock at the last target** (press A to go back to shifting).
 - Long-press Y skips the current interval.
@@ -84,10 +88,10 @@ Layout decided 2026-12-16: no sidebar. The map fills the screen below a slim top
 - **Start ride** opens a route dialog (route list, GPX import); the ride starts from there.
 - **Profile overlay** slides in from the right with tabs: Rider (weight, height, bike weight, FTP, drivetrain), Rides (history), Connections (Strava), Developer (BLE log).
 - **Ride data** in two translucent panels (light backdrop blur) over the map:
-  - Left, effort: power (3 s average, large), average power, heart rate, cadence, gear (or watt-lock target), ERG target.
+  - Left, effort: power (3 s average, large), average power, heart rate, cadence, gear (or watt-lock target; "Manual" in manual shifting), ERG target (the simulated grade in manual shifting).
   - Right, progress: speed (large), average speed, distance, elevation gain, grade, moving time.
   - Averages use moving time only (pauses and auto-pause excluded); average power counts coasting as 0 W. Elevation gain sums the climbs from the first recorded sample, like the saved ride summary.
-- Bottom: the shifting / watt-lock controls and the elevation profile with position marker, both floating.
+- Bottom: the shifting / watt-lock controls and the elevation profile with position marker, both floating. The controls start with a three-way switch **Watt lock | Virtual | Manual** (decided 2026-12-18); below it the ±5/±50 W buttons, the gear selector, or the simulated grade (e.g. "Sim 4.2 %"), depending on the mode.
 - **Workout overlay** (decided 2026-12-16): while a workout runs, a third translucent panel sits on the left **below the effort panel**: workout name and time, interval chart with progress cursor, the current step (target watts, time left, % FTP, cadence target, text event, intensity −/+, Skip) and the list of all steps (title, target, duration; done dimmed, current highlighted with progress, scrolled into view). The effort panel shows intensity instead of the gear, and the bottom shift / watt-lock bar is hidden while the workout sets the target.
 - Map: **heading-up** and zoomed in close (street level) by default; a small button toggles north-up.
 
@@ -103,7 +107,7 @@ Other FTMS trainers should work with the same driver but are untested. Tacx Neo 
 
 Notes: Direto XR allows only one BLE connection at a time; ERG step response ~3–4 s (150→450 W).
 
-FTMS control flow: Request Control → Start/Resume ("not supported" is tolerated) → Set Target Power. While riding, the trainer is always in ERG: the target comes from virtual shifting or the watt lock. Outside a ride or while paused, ERG is released by sending Indoor Bike Simulation with a flat road (`src/config/ble.json`). The last ERG target is re-applied after an automatic reconnect.
+FTMS control flow: Request Control → Start/Resume ("not supported" is tolerated) → Set Target Power. While riding, the trainer is in ERG (target from a workout, virtual shifting or the watt lock), except in manual shifting, where it gets Indoor Bike Simulation with the current grade (§3.1). The `Trainer` interface therefore takes a resistance command (ERG watts, simulation, or released) instead of only an ERG target. Outside a ride or while paused, ERG is released by sending Indoor Bike Simulation with a flat road (`src/config/ble.json`). The last ERG target is re-applied after an automatic reconnect (in manual shifting: the last simulation).
 
 ### 5.2 Heart rate
 
@@ -118,17 +122,19 @@ Standard Bluetooth Heart Rate Service (0x180D).
 
 #### Button mapping (in a config file, not editable in UI for v1)
 
-| Button | Free Roam (shifting) | Free Roam (watt lock) | Workout |
-|---|---|---|---|
-| **+** | shift harder | +5 W | intensity +5 % |
-| **B** | shift easier | −5 W | intensity −5 % |
-| **A** | watt lock on (current watts) | watt lock off | pause / resume |
-| **Y** | toggle heading-up / north-up | same | long press: skip interval |
-| **Z** | mark lap | same | same |
+| Button | Free Roam (virtual shifting) | Free Roam (manual shifting) | Free Roam (watt lock) | Workout |
+|---|---|---|---|---|
+| **+** | shift harder | — | +5 W | intensity +5 % |
+| **B** | shift easier | — | −5 W | intensity −5 % |
+| **A** | → manual shifting | → watt lock on (current watts) | watt lock off → virtual shifting | pause / resume |
+| **Y** | toggle heading-up / north-up | same | same | long press: skip interval |
+| **Z** | mark lap | same | same | same |
 
 Long press on +/B: multiple gears (e.g. 3) / ±50 W.
 
-Keyboard fallback: ↑/↓ = +/B, `W` = watt lock, Space = pause.
+Decided 2026-12-18: in manual shifting + and B do nothing (shifting happens on the bike), and A cycles through the three free-ride modes. Difficulty is not on a button; it is a rider setting.
+
+Keyboard fallback: ↑/↓ = +/B, `W` = A (cycles the free-ride mode), Space = pause.
 
 The mapping lives in `src/config/buttons.json` and is validated at startup. Buttons with a long-press action fire their short action on release (or the long action once held for `longPressMs`); all other buttons fire on press. Keys mapped to buttons behave the same way.
 
@@ -141,11 +147,11 @@ The mapping lives in `src/config/buttons.json` and is validated at startup. Butt
 
 ## 6. Physics
 
-- Rider settings (UI): rider weight, height, bike weight, FTP, drivetrain preset (e.g. 2×12 50/34 + 11–34, or a virtual 1×24).
+- Rider settings (UI): rider weight, height, bike weight, FTP, drivetrain preset (e.g. 2×12 50/34 + 11–34, or a virtual 1×24), shifting mode (virtual / manual, remembered from the last ride) and manual-shifting difficulty (§3.1).
 - Everything else lives in a **JSON physics config** for tuning by feel: CdA (hoods/drops defaults), Crr, air density, drivetrain inertia/smoothing, ERG target smoothing, power cap, low-cadence threshold and reduction, downhill floor, grade scaling.
   - `src/config/physics.json`: road model (CdA, Crr, air density, rotating mass, default masses).
   - Height scales CdA (decided 2026-12-16): `CdA = cdaM2 · (height / cdaReferenceHeightCm) ^ cdaHeightExponent`. The exponent is deliberately small (0.4: 15 cm taller ≈ +3 % CdA), because tall riders often sit low; set it to 0 to ignore height.
-  - `src/config/shifting.json`: virtual shifting (wheel circumference, start ratio, target smoothing, cap, floor, low-cadence threshold, grade scale, freewheel margin) and the minimum ERG change worth re-sending.
+  - `src/config/shifting.json`: virtual shifting (wheel circumference, start ratio, target smoothing, cap, floor, low-cadence threshold, grade scale, freewheel margin), manual shifting (default difficulty and its range, grade clamp, minimum grade change and minimum interval between simulation commands) and the minimum ERG change worth re-sending.
   - `src/config/drivetrains.json`: drivetrain presets.
 - Road model: speed is integrated from measured power (m·dv/dt = P·η/v − gravity − rolling − aero), so climbs slow you down, descents speed you up, and the bike carries momentum.
 - Virtual shifting: gear speed = cadence × ratio × wheel circumference; the ERG target is the power needed to hold that speed on the current grade. If the bike is faster than the gear speed (e.g. after a descent), the pedals don't engage and the target drops to the floor (freewheeling). Gear display (decided 2026-12-16): chainrings on top (big ring first, active one highlighted), the cassette below with the active cog in the middle and the next smaller/larger cog left and right; clicking a number shifts there, any combination allowed. The shift buttons (+/B, ↑/↓) move the cog on the current ring and change rings only at the end of the cassette, to the closest gear in that direction. Virtual 1× drivetrains show the neighbouring ratios instead.
@@ -232,8 +238,8 @@ Implementation notes (milestone 8):
 - The workout is chosen in the start dialog next to the route ("No workout" = Free Roam). Samples live in `src/workouts/*.zwo` and are added once; a deleted sample stays deleted.
 - Parser: `SteadyState`, `Warmup`, `Cooldown`, `Ramp`, `IntervalsT` (expanded into on/off steps), `FreeRide`, `MaxEffort` (ridden as free ride), `Cadence` / `CadenceResting`, `textevent`. Unknown elements are skipped. Power values above 5 are read as percent.
 - Workout time follows the ride's **moving time**: pauses and auto-pause hold the workout. Targets = fraction × FTP × intensity, recomputed every second (ramps) and sent on every change.
-- **ERG button** in the workout overlay header (decided 2026-12-16, default on, reset for each workout): on, the trainer holds the workout target; off, the workout keeps running and shows its targets ("shift to match"), but resistance comes from virtual shifting or the watt lock, and the buttons work as in Free Roam.
-- Target priority in trainer control: running workout step with a target and ERG on → watt lock → virtual shifting. A workout step with a target switches the watt lock off; free-ride steps use the normal shifting / watt-lock controls.
+- **ERG button** in the workout overlay header (decided 2026-12-16, default on, reset for each workout): on, the trainer holds the workout target; off, the workout keeps running and shows its targets ("shift to match"), but resistance comes from the chosen free-ride mode (virtual shifting, manual shifting or the watt lock), and the buttons work as in Free Roam.
+- Target priority in trainer control: running workout step with a target and ERG on → watt lock → the chosen shifting mode (virtual: ERG target; manual: simulation). A workout step with a target switches the watt lock off; free-ride steps use the normal shifting / watt-lock controls.
 - Buttons in workout mode (`buttons.json`): + / B intensity ±5 % (50–150 %, `src/config/workout.json`), A pause/resume, Y map orientation (long: skip step), Z lap. Keyboard ↑/↓ = + / B.
 - Stopping the ride ends the workout; "New ride" starts without one unless chosen again. A ride resumed after a crash continues without its workout (not restored).
 
@@ -337,6 +343,8 @@ Agents cannot pedal or drive Web Bluetooth in automation. Therefore:
 13. **Explore data:** road graph from OSM, elevation, start point (§7.1).
 14. **Explore riding:** junctions, default direction, dead ends, junction overlay.
 15. **Explore polish:** roundabouts, elevation profile preview, loading ahead.
+16. **Manual shifting** (§3.1): trainer resistance commands (ERG / simulation / released) with byte fixtures, the manual mode in trainer control, the three-way free-ride switch, the button column and the rider setting.
+17. **Gear estimate** (optional, after testing 16 on real hardware): read the trainer's speed from FTMS Indoor Bike Data, derive the ratio (speed ÷ (cadence × wheel circumference)), snap it to the rider's drivetrain and show it read-only in the gear display. Whether device-side virtual shifting (KICKR BIKE SHIFT, Elite Square) shows up in that speed is unknown until tested.
 
 ## 12. Licensing
 

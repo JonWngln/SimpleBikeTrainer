@@ -60,9 +60,13 @@ export function Hud({
           ) : control.mode === 'workout' ? (
             <Metric label="Intensity" value={String(intensityPct ?? 100)} unit="%" />
           ) : (
-            <Metric label="Gear" value={gear.label} />
+            <Metric label="Gear" value={control.mode === 'manual' ? 'Manual' : gear.label} />
           )}
-          <Metric label="Target" value={target} unit={control.targetW === null ? '' : 'W'} />
+          {control.mode === 'manual' ? (
+            <Metric label="Sim grade" value={control.gradePct === null ? '–' : control.gradePct.toFixed(1)} unit="%" />
+          ) : (
+            <Metric label="Target" value={target} unit={control.targetW === null ? '' : 'W'} />
+          )}
         </section>
         {belowEffort}
       </div>

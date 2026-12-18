@@ -1,6 +1,6 @@
 import type { Clock } from '../../time/clock';
 import { Emitter, type Unsubscribe } from '../../util/emitter';
-import type { Trainer, TrainerData } from '../types';
+import type { ResistanceCommand, Trainer, TrainerData } from '../types';
 import { SimDevice } from './simDevice';
 
 export interface SimTrainerConfig {
@@ -12,7 +12,7 @@ export interface SimTrainerConfig {
   powerNoiseW: number;
   /** Uniform noise amplitude added to reported cadence (±). */
   cadenceNoiseRpm: number;
-  /** Power the simulated rider produces when no ERG target is set. */
+  /** Power the simulated rider produces when the trainer is not in ERG (simulation or released). */
   initialRiderPowerW: number;
   initialCadenceRpm: number;
 }
@@ -20,7 +20,8 @@ export interface SimTrainerConfig {
 /**
  * Simulated smart trainer. The "rider" is controlled via setRiderPower/setCadence.
  * In ERG mode the brake drives power towards the target regardless of the rider's effort,
- * as long as the rider keeps pedaling; at 0 rpm power drops to 0.
+ * as long as the rider keeps pedaling; at 0 rpm power drops to 0. In simulation mode and when
+ * released, power is whatever the simulated rider puts in.
  */
 export class SimTrainer extends SimDevice implements Trainer {
   private readonly dataEmitter = new Emitter<TrainerData>();
@@ -29,7 +30,7 @@ export class SimTrainer extends SimDevice implements Trainer {
 
   private riderPowerW: number;
   private cadenceRpm: number;
-  private ergTargetW: number | null = null;
+  private command: ResistanceCommand = { kind: 'released' };
   private actualPowerW = 0;
 
   constructor(
@@ -46,12 +47,17 @@ export class SimTrainer extends SimDevice implements Trainer {
     return this.dataEmitter.on(listener);
   }
 
-  async setErgTarget(watts: number | null): Promise<void> {
-    this.ergTargetW = watts === null ? null : Math.max(0, watts);
+  async setResistance(command: ResistanceCommand): Promise<void> {
+    this.command = command.kind === 'erg' ? { kind: 'erg', watts: Math.max(0, command.watts) } : command;
   }
 
+  get resistance(): ResistanceCommand {
+    return this.command;
+  }
+
+  /** The ERG target, or null when the trainer is in simulation or released. */
   get ergTarget(): number | null {
-    return this.ergTargetW;
+    return this.command.kind === 'erg' ? this.command.watts : null;
   }
 
   get riderPower(): number {
@@ -85,7 +91,8 @@ export class SimTrainer extends SimDevice implements Trainer {
     const dtS = (now - (this.lastStepAt ?? now)) / 1000;
     this.lastStepAt = now;
 
-    const target = this.cadenceRpm <= 0 ? 0 : (this.ergTargetW ?? this.riderPowerW);
+    // In simulation mode the rider's own effort (and gear) sets the power, as on a real trainer.
+    const target = this.cadenceRpm <= 0 ? 0 : (this.ergTarget ?? this.riderPowerW);
     const alpha = 1 - Math.exp(-dtS / this.config.powerTimeConstantS);
     this.actualPowerW += (target - this.actualPowerW) * alpha;
 

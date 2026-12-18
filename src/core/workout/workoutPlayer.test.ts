@@ -5,7 +5,7 @@ import { FakeRide } from '../../../test/fakeRide';
 import { TrainerControl } from '../control/trainerControl';
 import { VirtualShifting } from '../control/virtualShifting';
 import { WattLock } from '../control/wattLock';
-import type { Trainer } from '../devices/types';
+import type { ResistanceCommand, Trainer } from '../devices/types';
 import { buildDrivetrain } from '../physics/drivetrain';
 import { SbtDatabase } from '../storage/db';
 import { ManualClock } from '../time/clock';
@@ -118,7 +118,9 @@ describe('TrainerControl with a workout', () => {
     );
     const control = new TrainerControl({ clock, config: { minChangeW: 3 }, ride, wattLock, shifting, massKg: () => 83, workout: player });
     const sent: (number | null)[] = [];
-    control.setTrainer({ setErgTarget: async (w: number | null) => void sent.push(w) } as unknown as Trainer);
+    control.setTrainer({
+      setResistance: async (command: ResistanceCommand) => void sent.push(command.kind === 'erg' ? command.watts : null),
+    } as unknown as Trainer);
 
     const tick = (n = 1) => {
       for (let i = 0; i < n; i++) {
@@ -127,17 +129,17 @@ describe('TrainerControl with a workout', () => {
       }
     };
     ride.set({ status: 'riding' });
-    expect(control.getSnapshot()).toEqual({ mode: 'workout', targetW: 100 });
+    expect(control.getSnapshot()).toEqual({ mode: 'workout', targetW: 100, gradePct: null });
     wattLock.enable(300);
-    expect(control.getSnapshot()).toEqual({ mode: 'workout', targetW: 100 });
+    expect(control.getSnapshot()).toEqual({ mode: 'workout', targetW: 100, gradePct: null });
     tick(2);
     expect(control.getSnapshot().targetW).toBe(102); // ramp: +1 W/s, sent every change
     tick(170); // free-ride step: the watt lock (still on here) or shifting takes over
-    expect(control.getSnapshot()).toEqual({ mode: 'wattLock', targetW: 300 });
+    expect(control.getSnapshot()).toEqual({ mode: 'wattLock', targetW: 300, gradePct: null });
     wattLock.disable();
     expect(control.getSnapshot().mode).toBe('shifting');
     ride.set({ status: 'paused' });
-    expect(control.getSnapshot()).toEqual({ mode: 'off', targetW: null });
+    expect(control.getSnapshot()).toEqual({ mode: 'off', targetW: null, gradePct: null });
     expect(sent.at(-1)).toBeNull();
   });
 });
@@ -194,7 +196,7 @@ describe('ERG switch', () => {
     expect(player.getSnapshot()).toMatchObject({ status: 'running', elapsedS: 10, targetW: 110, ergEnabled: false });
 
     player.setErg(true);
-    expect(control.getSnapshot()).toEqual({ mode: 'workout', targetW: 110 });
+    expect(control.getSnapshot()).toEqual({ mode: 'workout', targetW: 110, gradePct: null });
   });
 
   it('starts every workout with ERG on', () => {

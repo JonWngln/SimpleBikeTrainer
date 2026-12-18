@@ -10,18 +10,26 @@ export interface RiderSettings {
   /** Used by workouts (milestone 8). */
   ftpW: number;
   drivetrainId: string;
+  /** The last shifting mode used; a ride starts in it (SPEC §3.1). */
+  shiftingMode: ShiftingMode;
+  /** Manual shifting: the route grade is scaled by this before it goes to the trainer. */
+  manualDifficultyPct: number;
 }
+
+/** Virtual: SBT's gears drive ERG targets. Manual: the trainer simulates the road, the rider shifts on the bike. */
+export type ShiftingMode = 'virtual' | 'manual';
 
 export interface RiderSettingsLimits {
   riderMassKg: [number, number];
   bikeMassKg: [number, number];
   heightCm: [number, number];
   ftpW: [number, number];
+  manualDifficultyPct: [number, number];
 }
 
 const KEY = 'rider';
 
-/** Clamps numbers to the limits and drops unknown drivetrains; invalid values fall back to the defaults. */
+/** Clamps numbers to the limits and drops unknown drivetrains and shifting modes; invalid values fall back to the defaults. */
 export function sanitizeRiderSettings(
   value: Partial<RiderSettings>,
   defaults: RiderSettings,
@@ -38,12 +46,15 @@ export function sanitizeRiderSettings(
     typeof value.drivetrainId === 'string' && drivetrainIds.includes(value.drivetrainId)
       ? value.drivetrainId
       : defaults.drivetrainId;
+  const shiftingMode = value.shiftingMode === 'virtual' || value.shiftingMode === 'manual' ? value.shiftingMode : defaults.shiftingMode;
   return {
     riderMassKg: number('riderMassKg'),
     bikeMassKg: number('bikeMassKg'),
     heightCm: number('heightCm'),
     ftpW: number('ftpW'),
     drivetrainId,
+    shiftingMode,
+    manualDifficultyPct: number('manualDifficultyPct'),
   };
 }
 

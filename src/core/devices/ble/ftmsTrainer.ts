@@ -14,14 +14,14 @@ import {
 } from '../../protocols/ftms';
 import type { Clock } from '../../time/clock';
 import { Emitter, type Unsubscribe } from '../../util/emitter';
-import type { Trainer, TrainerData } from '../types';
+import type { ResistanceCommand, Trainer, TrainerData } from '../types';
 import { BleDevice, type ReconnectConfig } from './bleDevice';
 import { ControlPointClient } from './controlPoint';
 
 export interface FtmsTrainerConfig {
   controlPointTimeoutMs: number;
   reconnect: ReconnectConfig;
-  /** Sent when ERG is released (setErgTarget(null)): a flat road, so pedaling feels natural. */
+  /** Sent when control is released: a flat road, so pedaling feels natural. */
   freeRideSimulation: IndoorBikeSimulation;
 }
 
@@ -32,8 +32,8 @@ export class FtmsTrainer extends BleDevice implements Trainer {
   private link: BleConnection | null = null;
   private ready = false;
 
-  /** Wanted ERG target (null = released). Survives reconnects and is re-applied. */
-  private ergTargetW: number | null = null;
+  /** Wanted resistance. Survives reconnects and is re-applied. */
+  private command: ResistanceCommand = { kind: 'released' };
   private appliedCommand: string | null = null;
   private applying: Promise<void> | null = null;
   private powerRange: PowerRange | null = null;
@@ -61,12 +61,12 @@ export class FtmsTrainer extends BleDevice implements Trainer {
     return this.dataEmitter.on(listener);
   }
 
-  get ergTarget(): number | null {
-    return this.ergTargetW;
+  get resistance(): ResistanceCommand {
+    return this.command;
   }
 
-  async setErgTarget(watts: number | null): Promise<void> {
-    this.ergTargetW = watts === null ? null : this.clampToRange(watts);
+  async setResistance(command: ResistanceCommand): Promise<void> {
+    this.command = this.clampToRange(command);
     if (this.ready) await this.apply();
   }
 
@@ -90,7 +90,7 @@ export class FtmsTrainer extends BleDevice implements Trainer {
     await this.controlPoint.send(encodeStartOrResume()).catch(() => undefined);
 
     this.ready = true;
-    if (this.ergTargetW !== null) this.ergTargetW = this.clampToRange(this.ergTargetW);
+    this.command = this.clampToRange(this.command);
     await this.apply();
   }
 
@@ -114,7 +114,7 @@ export class FtmsTrainer extends BleDevice implements Trainer {
     this.dataEmitter.emit({ timestamp: this.clock.now(), powerW: this.latestPowerW, cadenceRpm: this.latestCadenceRpm });
   }
 
-  /** Brings the trainer in line with ergTargetW. Concurrent calls coalesce to the latest target. */
+  /** Brings the trainer in line with the wanted command. Concurrent calls coalesce to the latest one. */
   private apply(): Promise<void> {
     this.applying ??= this.applyLoop().finally(() => {
       this.applying = null;
@@ -124,8 +124,7 @@ export class FtmsTrainer extends BleDevice implements Trainer {
 
   private async applyLoop(): Promise<void> {
     while (this.ready) {
-      const command =
-        this.ergTargetW === null ? encodeSetIndoorBikeSimulation(this.config.freeRideSimulation) : encodeSetTargetPower(this.ergTargetW);
+      const command = this.encode(this.command);
       const key = toHex(new DataView(command.buffer));
       if (key === this.appliedCommand) return;
       const result = await this.controlPoint.send(command);
@@ -138,7 +137,23 @@ export class FtmsTrainer extends BleDevice implements Trainer {
     }
   }
 
-  private clampToRange(watts: number): number {
+  private encode(command: ResistanceCommand): Uint8Array {
+    switch (command.kind) {
+      case 'erg':
+        return encodeSetTargetPower(command.watts);
+      case 'simulation':
+        return encodeSetIndoorBikeSimulation(command.simulation);
+      case 'released':
+        return encodeSetIndoorBikeSimulation(this.config.freeRideSimulation);
+    }
+  }
+
+  /** ERG targets are clamped to the trainer's supported power range. */
+  private clampToRange(command: ResistanceCommand): ResistanceCommand {
+    return command.kind === 'erg' ? { kind: 'erg', watts: this.clampWatts(command.watts) } : command;
+  }
+
+  private clampWatts(watts: number): number {
     const min = this.powerRange?.minW ?? 0;
     const max = this.powerRange && this.powerRange.maxW > min ? this.powerRange.maxW : Number.POSITIVE_INFINITY;
     return Math.min(max, Math.max(min, Math.round(watts)));

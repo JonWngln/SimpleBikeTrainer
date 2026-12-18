@@ -10,6 +10,17 @@
     "gradeScale": 1,
     "freewheelMarginPct": 3
   },
+  "manualShifting": {
+    "defaultDifficultyPct": 100,
+    "difficultyLimitsPct": [
+      0,
+      150
+    ],
+    "minGradePct": -10,
+    "maxGradePct": 24,
+    "minGradeChangePct": 0.1,
+    "minIntervalMs": 1000
+  },
   "trainerControl": {
     "minChangeW": 2
   }

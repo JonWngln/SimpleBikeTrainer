@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import type { Drivetrain } from '../../core/physics/drivetrain';
-import type { RiderSettings, RiderSettingsStore } from '../../core/settings/riderSettings';
+import type { RiderSettings, RiderSettingsStore, ShiftingMode } from '../../core/settings/riderSettings';
 import { useStore } from '../hooks';
 
-type NumberField = 'riderMassKg' | 'bikeMassKg' | 'heightCm' | 'ftpW';
+type NumberField = 'riderMassKg' | 'bikeMassKg' | 'heightCm' | 'ftpW' | 'manualDifficultyPct';
 
 const FIELDS: { key: NumberField; label: string; unit: string }[] = [
   { key: 'riderMassKg', label: 'Rider weight', unit: 'kg' },
@@ -12,7 +12,12 @@ const FIELDS: { key: NumberField; label: string; unit: string }[] = [
   { key: 'ftpW', label: 'FTP', unit: 'W' },
 ];
 
-/** Rider settings (SPEC §6). Saved on blur / Enter; everything else is tuned in JSON. Height scales the CdA. */
+const DIFFICULTY_FIELD = { key: 'manualDifficultyPct', label: 'Manual difficulty', unit: '%' } as const;
+
+/**
+ * Rider settings (SPEC §6). Saved on blur / Enter; everything else is tuned in JSON. Height scales
+ * the CdA. Manual difficulty scales the grade the trainer simulates in manual shifting (§3.1).
+ */
 export function RiderSettingsPanel({ store, drivetrains }: { store: RiderSettingsStore; drivetrains: Drivetrain[] }) {
   const settings = useStore(store);
   return (
@@ -32,6 +37,14 @@ export function RiderSettingsPanel({ store, drivetrains }: { store: RiderSetting
             ))}
           </select>
         </label>
+        <label>
+          Shifting
+          <select value={settings.shiftingMode} onChange={(e) => void store.update({ shiftingMode: e.target.value as ShiftingMode })}>
+            <option value="virtual">Virtual (SBT gears)</option>
+            <option value="manual">Manual (on the bike)</option>
+          </select>
+        </label>
+        <NumberInput field={DIFFICULTY_FIELD} settings={settings} store={store} />
       </div>
     </section>
   );
@@ -42,7 +55,7 @@ function NumberInput({
   settings,
   store,
 }: {
-  field: (typeof FIELDS)[number];
+  field: { key: NumberField; label: string; unit: string };
   settings: RiderSettings;
   store: RiderSettingsStore;
 }) {

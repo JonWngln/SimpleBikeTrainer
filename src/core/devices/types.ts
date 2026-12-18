@@ -17,13 +17,30 @@ export interface TrainerData {
   cadenceRpm: number;
 }
 
+/** Road parameters for a trainer's simulation mode (FTMS Indoor Bike Simulation). */
+export interface TrainerSimulation {
+  windSpeedMps: number;
+  gradePct: number;
+  crr: number;
+  /** Wind resistance coefficient (0.5 · ρ · CdA) in kg/m. */
+  cwKgPerM: number;
+}
+
+/**
+ * How the trainer sets its resistance (SPEC §5.1):
+ * - `erg`: hold `watts` regardless of cadence (workouts, virtual shifting, watt lock);
+ * - `simulation`: resist like the given road, so the bike's own gears matter (manual shifting);
+ * - `released`: no control from SBT (outside a ride or paused); the trainer rides like a flat road.
+ */
+export type ResistanceCommand =
+  | { kind: 'erg'; watts: number }
+  | { kind: 'simulation'; simulation: TrainerSimulation }
+  | { kind: 'released' };
+
 export interface Trainer extends Device {
   onData(listener: (data: TrainerData) => void): Unsubscribe;
-  /**
-   * Put the trainer into ERG mode holding `watts`, or release ERG control with `null`.
-   * All riding modes in SBT drive the trainer through ERG (see SPEC §3).
-   */
-  setErgTarget(watts: number | null): Promise<void>;
+  /** Applies the command now, or on connect; the latest command is re-applied after a reconnect. */
+  setResistance(command: ResistanceCommand): Promise<void>;
 }
 
 export interface HeartRateData {

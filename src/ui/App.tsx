@@ -12,14 +12,14 @@ import { RecoveryBanner } from './components/RecoveryBanner';
 import { RideControls } from './components/RideControls';
 import { SegmentOverlay } from './components/SegmentOverlay';
 import { JunctionOverlay, useExploreRide } from './components/JunctionOverlay';
-import { WattLockControls } from './components/WattLockControls';
+import { FreeRideControls } from './components/FreeRideControls';
 import { useRide, useStore } from './hooks';
 import { useRoutes } from './useRoutes';
 import { useWorkouts } from './useWorkouts';
 import { WorkoutPanel } from './components/WorkoutPanel';
 
 export function App({ session }: { session: Session }) {
-  const { engine, wattLock, shifting, trainerControl, settings, drivetrains, trainerSlot, heartRateSlot, controllerSlot, packetLog } = session;
+  const { engine, wattLock, shifting, freeRide, trainerControl, settings, drivetrains, trainerSlot, heartRateSlot, controllerSlot, packetLog } = session;
   const { routes: library, builtInRoutes, view, history, recorder, strava, stravaUploader, stravaRoutes, segmentSync, segmentsOnRoute, segmentTracker, workouts: workoutLibrary, workout, explore } = session;
   const ride = useRide(engine);
   const control = useStore(trainerControl);
@@ -97,7 +97,9 @@ export function App({ session }: { session: Session }) {
         <JunctionOverlay rides={explore.rides} speedMps={ride.speedMps} riding={inRide && exploring} />
         <LapToast lap={ride.manualLap} />
         <div className="stage__bottom">
-          {!workoutTarget && <WattLockControls wattLock={wattLock} shifting={shifting} />}
+          {!workoutTarget && (
+            <FreeRideControls freeRide={freeRide} wattLock={wattLock} shifting={shifting} trainerControl={trainerControl} settings={settings} />
+          )}
           {route && <ElevationProfile route={route} progress={ride.route} segments={routeSegments} />}
         </div>
         {profileOpen && (

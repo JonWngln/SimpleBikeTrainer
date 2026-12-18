@@ -54,20 +54,30 @@ describe('SimTrainer', () => {
   it('holds the ERG target regardless of rider power, and releases it', async () => {
     const { clock, trainer, last } = connectedTrainer();
     await trainer.connect();
-    await trainer.setErgTarget(250);
+    await trainer.setResistance({ kind: 'erg', watts: 250 });
     trainer.setRiderPower(100);
     clock.advance(10_000);
     expect(last()?.powerW).toBe(250);
 
-    await trainer.setErgTarget(null);
+    await trainer.setResistance({ kind: 'released' });
     clock.advance(10_000);
     expect(last()?.powerW).toBe(100);
+  });
+
+  it('follows the rider power in simulation mode', async () => {
+    const { clock, trainer, last } = connectedTrainer();
+    await trainer.connect();
+    await trainer.setResistance({ kind: 'simulation', simulation: { windSpeedMps: 0, gradePct: 6, crr: 0.004, cwKgPerM: 0.2 } });
+    trainer.setRiderPower(220);
+    clock.advance(10_000);
+    expect(last()?.powerW).toBe(220);
+    expect(trainer.ergTarget).toBeNull();
   });
 
   it('reports zero power and cadence when the rider stops pedaling', async () => {
     const { clock, trainer, last } = connectedTrainer();
     await trainer.connect();
-    await trainer.setErgTarget(200);
+    await trainer.setResistance({ kind: 'erg', watts: 200 });
     clock.advance(5000);
     trainer.setCadence(0);
     clock.advance(250);

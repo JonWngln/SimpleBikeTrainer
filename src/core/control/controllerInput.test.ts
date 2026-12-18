@@ -33,24 +33,33 @@ describe('shipped button mapping (SPEC §5.3)', () => {
     expect(actions).toEqual(['shiftHarder', 'shiftEasier', 'shiftHarderMany', 'shiftEasierMany']);
   });
 
-  it('A switches the watt lock on; in watt lock mode + / B change watts and A switches off', async () => {
+  it('A cycles the free-ride mode; in watt lock mode + / B change watts', async () => {
     const { tap, actions, setMode } = await setup();
+    tap('a');
+    setMode('manual');
     tap('a');
     setMode('wattLock');
     tap('plus');
     tap('b', 800);
     tap('a');
-    expect(actions).toEqual(['wattLockOn', 'wattUp', 'wattDownLarge', 'wattLockOff']);
+    expect(actions).toEqual(['cycleFreeRideMode', 'cycleFreeRideMode', 'wattUp', 'wattDownLarge', 'cycleFreeRideMode']);
   });
 
-  it('Y toggles the map orientation, Z marks a lap, in both modes', async () => {
+  it('+ / B do nothing in manual shifting (the rider shifts on the bike)', async () => {
+    const { tap, actions } = await setup('manual');
+    tap('plus');
+    tap('b', 800);
+    expect(actions).toEqual([]);
+  });
+
+  it('Y toggles the map orientation, Z marks a lap, in every free-ride mode', async () => {
     const { tap, actions, setMode } = await setup();
-    tap('y');
-    tap('z');
-    setMode('wattLock');
-    tap('y');
-    tap('z');
-    expect(actions).toEqual(['toggleMapOrientation', 'markLap', 'toggleMapOrientation', 'markLap']);
+    for (const mode of ['shifting', 'manual', 'wattLock'] as const) {
+      setMode(mode);
+      tap('y');
+      tap('z');
+    }
+    expect(actions).toEqual(Array(3).fill(['toggleMapOrientation', 'markLap']).flat());
   });
 
   it('maps the keyboard: arrows like + / B, W like A, Space pauses', async () => {
@@ -66,7 +75,7 @@ describe('shipped button mapping (SPEC §5.3)', () => {
     input.keyUp('KeyW');
     input.keyDown('Space', false);
     expect(input.keyDown('KeyQ', false)).toBe(false);
-    expect(actions).toEqual(['shiftHarder', 'shiftEasierMany', 'wattLockOn', 'togglePause']);
+    expect(actions).toEqual(['shiftHarder', 'shiftEasierMany', 'cycleFreeRideMode', 'togglePause']);
   });
 
   it('stops listening to a detached controller', async () => {

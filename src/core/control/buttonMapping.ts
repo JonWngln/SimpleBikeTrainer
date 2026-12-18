@@ -10,6 +10,7 @@ export const RIDE_ACTIONS = [
   'wattLockOn',
   'wattLockOff',
   'wattLockToggle',
+  'cycleFreeRideMode',
   'wattUp',
   'wattDown',
   'wattUpLarge',
@@ -26,8 +27,8 @@ export const RIDE_ACTIONS = [
 
 export type RideAction = (typeof RIDE_ACTIONS)[number];
 
-/** Which column of the mapping table applies (SPEC §5.3). */
-export type ControlMode = 'shifting' | 'wattLock' | 'workout';
+/** Which column of the mapping table applies (SPEC §5.3); `shifting` is virtual shifting, `manual` manual shifting. */
+export type ControlMode = 'shifting' | 'manual' | 'wattLock' | 'workout';
 
 export type ButtonBinding = Partial<Record<Gesture, RideAction>>;
 
@@ -43,7 +44,7 @@ export interface ButtonMapping {
 }
 
 const BUTTONS: readonly string[] = ['plus', 'a', 'b', 'y', 'z'] satisfies ControllerButton[];
-const MODES: readonly ControlMode[] = ['shifting', 'wattLock', 'workout'];
+const MODES: readonly ControlMode[] = ['shifting', 'manual', 'wattLock', 'workout'];
 const GESTURES: readonly string[] = ['short', 'long'] satisfies Gesture[];
 
 export class ButtonMappingError extends Error {

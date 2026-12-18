@@ -11,7 +11,18 @@
         "long": "shiftEasierMany"
       },
       "a": {
-        "short": "wattLockOn"
+        "short": "cycleFreeRideMode"
+      },
+      "y": {
+        "short": "toggleMapOrientation"
+      },
+      "z": {
+        "short": "markLap"
+      }
+    },
+    "manual": {
+      "a": {
+        "short": "cycleFreeRideMode"
       },
       "y": {
         "short": "toggleMapOrientation"
@@ -30,7 +41,7 @@
         "long": "wattDownLarge"
       },
       "a": {
-        "short": "wattLockOff"
+        "short": "cycleFreeRideMode"
       },
       "y": {
         "short": "toggleMapOrientation"

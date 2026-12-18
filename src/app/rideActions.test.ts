@@ -9,6 +9,7 @@ function targets(status: RideStatus = 'riding') {
     engine: { getSnapshot: () => ({ status }) as never, pause: log('pause'), resume: log('resume'), markLap: () => (calls.push('markLap'), true) },
     wattLock: { enable: log('enable'), disable: log('disable'), toggle: log('toggle'), step: log('step'), largeStep: log('largeStep') },
     shifting: { shift: log('shift'), shiftMany: log('shiftMany') },
+    freeRide: { cycle: log('cycle') },
     view: { toggleHeadingUp: log('toggleHeadingUp') },
     workout: { adjustIntensity: log('intensity'), skipStep: log('skip') },
     junction: { steer: log('steer') },
@@ -34,7 +35,8 @@ describe('rideActionHandler', () => {
     handle('wattLockOff');
     handle('toggleMapOrientation');
     handle('markLap');
-    expect(calls).toEqual(['shift(1)', 'shiftMany(-1)', 'enable', 'step(-1)', 'largeStep(1)', 'disable', 'toggleHeadingUp', 'markLap']);
+    handle('cycleFreeRideMode');
+    expect(calls).toEqual(['shift(1)', 'shiftMany(-1)', 'enable', 'step(-1)', 'largeStep(1)', 'disable', 'toggleHeadingUp', 'markLap', 'cycle']);
   });
 
   it('maps workout actions', () => {

@@ -8,6 +8,7 @@ import type { FtmsTrainerConfig } from '../core/devices/ble/ftmsTrainer';
 import type { ZwiftClickConfig } from '../core/devices/ble/zwiftClick';
 import type { TrainerControlConfig } from '../core/control/trainerControl';
 import type { VirtualShiftingConfig } from '../core/control/virtualShifting';
+import type { ManualShiftingConfig } from '../core/control/manualShifting';
 import type { DrivetrainPreset } from '../core/physics/drivetrain';
 import type { RiderSettingsLimits } from '../core/settings/riderSettings';
 import drivetrainsJson from './drivetrains.json';
@@ -65,13 +66,17 @@ export const zwiftClickConfig: ZwiftClickConfig = { ...bleJson.zwiftClick, recon
 export const wattLockConfig: WattLockConfig = wattLockJson;
 export const mapConfig: MapConfig = mapJson;
 export const virtualShiftingConfig: VirtualShiftingConfig = shiftingJson.virtualShifting;
+export const manualShiftingConfig = shiftingJson.manualShifting as ManualShiftingConfig;
 export const trainerControlConfig: TrainerControlConfig = shiftingJson.trainerControl;
 // JSON imports widen string literals, so the preset union is checked by validation at startup instead.
 export const drivetrainPresets = drivetrainsJson.presets as DrivetrainPreset[];
 export const defaultDrivetrainId: string = drivetrainsJson.defaultId;
 export const defaultFtpW: number = riderJson.ftpW;
 export const defaultHeightCm: number = riderJson.heightCm;
-export const riderSettingsLimits = riderJson.limits as RiderSettingsLimits;
+export const riderSettingsLimits: RiderSettingsLimits = {
+  ...(riderJson.limits as Omit<RiderSettingsLimits, 'manualDifficultyPct'>),
+  manualDifficultyPct: manualShiftingConfig.difficultyLimitsPct,
+};
 export const buttonMapping = parseButtonMapping(buttonsJson);
 export const recorderConfig: RecorderConfig = recordingJson;
 export const stravaConfig: StravaConfig = stravaJson;

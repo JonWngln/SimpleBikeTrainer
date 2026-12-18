@@ -3,8 +3,22 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { SbtDatabase } from '../storage/db';
 import { RiderSettingsStore, sanitizeRiderSettings, type RiderSettings, type RiderSettingsLimits } from './riderSettings';
 
-const defaults: RiderSettings = { riderMassKg: 75, bikeMassKg: 8, heightCm: 180, ftpW: 250, drivetrainId: 'a' };
-const limits: RiderSettingsLimits = { riderMassKg: [30, 200], bikeMassKg: [3, 30], heightCm: [120, 220], ftpW: [50, 600] };
+const defaults: RiderSettings = {
+  riderMassKg: 75,
+  bikeMassKg: 8,
+  heightCm: 180,
+  ftpW: 250,
+  drivetrainId: 'a',
+  shiftingMode: 'virtual',
+  manualDifficultyPct: 100,
+};
+const limits: RiderSettingsLimits = {
+  riderMassKg: [30, 200],
+  bikeMassKg: [3, 30],
+  heightCm: [120, 220],
+  ftpW: [50, 600],
+  manualDifficultyPct: [0, 150],
+};
 const ids = ['a', 'b'];
 
 let counter = 0;
@@ -22,8 +36,30 @@ afterEach(async () => {
 describe('sanitizeRiderSettings', () => {
   it('clamps numbers, replaces garbage and unknown drivetrains', () => {
     expect(
-      sanitizeRiderSettings({ riderMassKg: 500, bikeMassKg: Number.NaN, heightCm: 250, ftpW: 300, drivetrainId: 'zzz' }, defaults, limits, ids),
-    ).toEqual({ riderMassKg: 200, bikeMassKg: 8, heightCm: 220, ftpW: 300, drivetrainId: 'a' });
+      sanitizeRiderSettings(
+        {
+          riderMassKg: 500,
+          bikeMassKg: Number.NaN,
+          heightCm: 250,
+          ftpW: 300,
+          drivetrainId: 'zzz',
+          shiftingMode: 'bogus' as never,
+          manualDifficultyPct: 400,
+        },
+        defaults,
+        limits,
+        ids,
+      ),
+    ).toEqual({ riderMassKg: 200, bikeMassKg: 8, heightCm: 220, ftpW: 300, drivetrainId: 'a', shiftingMode: 'virtual', manualDifficultyPct: 150 });
+  });
+
+  it('keeps a valid shifting mode and fills in manual-shifting fields missing from older settings', () => {
+    const old = { riderMassKg: 80, bikeMassKg: 8, heightCm: 175, ftpW: 250, drivetrainId: 'a' };
+    expect(sanitizeRiderSettings(old, defaults, limits, ids)).toMatchObject({ shiftingMode: 'virtual', manualDifficultyPct: 100 });
+    expect(sanitizeRiderSettings({ ...old, shiftingMode: 'manual', manualDifficultyPct: 50 }, defaults, limits, ids)).toMatchObject({
+      shiftingMode: 'manual',
+      manualDifficultyPct: 50,
+    });
   });
 
   it('fills in a missing height from settings saved before it existed', () => {

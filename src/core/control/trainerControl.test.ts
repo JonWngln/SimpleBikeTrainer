@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { testPhysics } from '../../../test/testPhysics';
-import type { Trainer } from '../devices/types';
+import type { ResistanceCommand, Trainer } from '../devices/types';
+import type { ShiftingMode } from '../settings/riderSettings';
 import type { RideSnapshot } from '../engine/rideEngine';
 import { buildDrivetrain } from '../physics/drivetrain';
 import { ManualClock } from '../time/clock';
 import { Emitter } from '../util/emitter';
+import type { ManualShiftingConfig } from './manualShifting';
 import { TrainerControl } from './trainerControl';
 import { VirtualShifting, type VirtualShiftingConfig } from './virtualShifting';
 import { WattLock } from './wattLock';
@@ -52,28 +54,67 @@ class FakeRide {
   }
 }
 
+const manualConfig: ManualShiftingConfig = {
+  defaultDifficultyPct: 100,
+  difficultyLimitsPct: [0, 150],
+  minGradePct: -10,
+  maxGradePct: 24,
+  minGradeChangePct: 0.1,
+  minIntervalMs: 1000,
+};
+
+class FakeSettings {
+  private snapshot: { shiftingMode: ShiftingMode; manualDifficultyPct: number } = { shiftingMode: 'virtual', manualDifficultyPct: 100 };
+  private readonly changes = new Emitter<void>();
+  subscribe = (listener: () => void) => this.changes.on(listener);
+  getSnapshot = () => this.snapshot;
+  set(patch: Partial<typeof this.snapshot>) {
+    this.snapshot = { ...this.snapshot, ...patch };
+    this.changes.emit();
+  }
+}
+
+/** A trainer that records commands: ERG watts, `null` for released, the grade for simulation. */
+function recordingTrainer(targets: (number | null)[], commands: ResistanceCommand[] = []): Trainer {
+  return {
+    setResistance: async (command: ResistanceCommand) => {
+      commands.push(command);
+      targets.push(command.kind === 'erg' ? command.watts : command.kind === 'released' ? null : command.simulation.gradePct);
+    },
+  } as unknown as Trainer;
+}
+
 function setup() {
   const clock = new ManualClock(1_000);
   const ride = new FakeRide();
   const wattLock = new WattLock({ stepW: 5, largeStepW: 50, minW: 50, maxW: 1000, roundToW: 5, fallbackTargetW: 150 }, () => 200);
   const drivetrain = buildDrivetrain({ id: 'v', name: 'Virtual', kind: 'virtual', count: 9, minRatio: 1, maxRatio: 3 });
   const shifting = new VirtualShifting(shiftingConfig, testPhysics, drivetrain);
-  const control = new TrainerControl({ clock, config: { minChangeW: 3 }, ride, wattLock, shifting, massKg: () => 83 });
+  const settings = new FakeSettings();
+  const control = new TrainerControl({
+    clock,
+    config: { minChangeW: 3 },
+    ride,
+    wattLock,
+    shifting,
+    massKg: () => 83,
+    manual: { config: manualConfig, settings, road: () => ({ crr: 0.004, cdaM2: 0.32, airDensityKgM3: 1.225 }) },
+  });
   const targets: (number | null)[] = [];
-  const trainer = { setErgTarget: async (w: number | null) => void targets.push(w) } as unknown as Trainer;
-  control.setTrainer(trainer);
+  const commands: ResistanceCommand[] = [];
+  control.setTrainer(recordingTrainer(targets, commands));
   /** One engine tick, one second later. */
   const tick = (patch: Partial<RideSnapshot> = {}) => {
     clock.advance(1000);
     ride.set(patch);
   };
-  return { clock, ride, wattLock, shifting, control, targets, tick };
+  return { clock, ride, wattLock, shifting, settings, control, targets, commands, tick };
 }
 
 describe('TrainerControl', () => {
   it('releases ERG outside a ride', () => {
     const { control, targets } = setup();
-    expect(control.getSnapshot()).toEqual({ mode: 'off', targetW: null });
+    expect(control.getSnapshot()).toEqual({ mode: 'off', targetW: null, gradePct: null });
     expect(targets).toEqual([null]);
   });
 
@@ -101,7 +142,7 @@ describe('TrainerControl', () => {
     const { control, targets, tick, wattLock } = setup();
     tick({ status: 'riding' });
     wattLock.enable(250);
-    expect(control.getSnapshot()).toEqual({ mode: 'wattLock', targetW: 250 });
+    expect(control.getSnapshot()).toEqual({ mode: 'wattLock', targetW: 250, gradePct: null });
     tick(); // engine ticks don't disturb the lock
     wattLock.step(1);
     expect(targets.slice(-2)).toEqual([250, 255]);
@@ -112,18 +153,74 @@ describe('TrainerControl', () => {
   it('keeps the watt lock outside a ride and releases ERG on pause', () => {
     const { control, tick, wattLock } = setup();
     wattLock.enable(200);
-    expect(control.getSnapshot()).toEqual({ mode: 'wattLock', targetW: 200 });
+    expect(control.getSnapshot()).toEqual({ mode: 'wattLock', targetW: 200, gradePct: null });
     wattLock.disable();
     tick({ status: 'riding' });
     tick({ status: 'paused' });
-    expect(control.getSnapshot()).toEqual({ mode: 'off', targetW: null });
+    expect(control.getSnapshot()).toEqual({ mode: 'off', targetW: null, gradePct: null });
   });
 
   it('sends the current target to a newly attached trainer', () => {
     const { control, wattLock } = setup();
     wattLock.enable(220);
     const targets: (number | null)[] = [];
-    control.setTrainer({ setErgTarget: async (w: number | null) => void targets.push(w) } as unknown as Trainer);
+    control.setTrainer(recordingTrainer(targets));
     expect(targets).toEqual([220]);
+  });
+
+  const route = (gradePct: number) => ({ gradePct }) as RideSnapshot['route'];
+
+  it('simulates the road in manual shifting, scaled by difficulty', () => {
+    const { control, commands, tick, settings } = setup();
+    settings.set({ shiftingMode: 'manual', manualDifficultyPct: 50 });
+    tick({ status: 'riding', route: route(6) });
+    expect(control.getSnapshot()).toEqual({ mode: 'manual', targetW: null, gradePct: 3 });
+    expect(commands.at(-1)).toEqual({
+      kind: 'simulation',
+      simulation: { windSpeedMps: 0, gradePct: 3, crr: 0.004, cwKgPerM: 0.5 * 1.225 * 0.32 },
+    });
+  });
+
+  it('re-sends the grade only when it changed noticeably, at most once per second', () => {
+    const { clock, ride, targets, tick, settings } = setup();
+    settings.set({ shiftingMode: 'manual' });
+    tick({ status: 'riding', route: route(2) });
+    clock.advance(500);
+    ride.set({ route: route(5) }); // too soon
+    tick({ route: route(5.05) }); // a second after the first command
+    tick({ route: route(5.1) }); // change too small
+    expect(targets).toEqual([null, 2, 5.05]);
+  });
+
+  it('switches between virtual and manual shifting while riding', () => {
+    const { control, commands, tick, settings } = setup();
+    tick({ status: 'riding', route: route(4) });
+    expect(control.getSnapshot().mode).toBe('shifting');
+    settings.set({ shiftingMode: 'manual' });
+    expect(control.getSnapshot()).toMatchObject({ mode: 'manual', gradePct: 4 });
+    settings.set({ shiftingMode: 'virtual' });
+    expect(control.getSnapshot().mode).toBe('shifting');
+    expect(commands.map((c) => c.kind)).toEqual(['released', 'erg', 'simulation', 'erg']);
+  });
+
+  it('lets the watt lock take over from manual shifting and releases on pause', () => {
+    const { control, tick, settings, wattLock } = setup();
+    settings.set({ shiftingMode: 'manual' });
+    tick({ status: 'riding', route: route(4) });
+    wattLock.enable(230);
+    expect(control.getSnapshot()).toEqual({ mode: 'wattLock', targetW: 230, gradePct: null });
+    wattLock.disable();
+    expect(control.getSnapshot().mode).toBe('manual');
+    tick({ status: 'paused' });
+    expect(control.getSnapshot()).toEqual({ mode: 'off', targetW: null, gradePct: null });
+  });
+
+  it('sends the simulation to a trainer attached mid-ride', () => {
+    const { tick, settings, control } = setup();
+    settings.set({ shiftingMode: 'manual' });
+    tick({ status: 'riding', route: route(7) });
+    const commands: ResistanceCommand[] = [];
+    control.setTrainer(recordingTrainer([], commands));
+    expect(commands).toEqual([expect.objectContaining({ kind: 'simulation', simulation: expect.objectContaining({ gradePct: 7 }) })]);
   });
 });

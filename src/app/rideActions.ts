@@ -1,4 +1,5 @@
 import type { RideAction } from '../core/control/buttonMapping';
+import type { FreeRideModes } from '../core/control/freeRideMode';
 import type { VirtualShifting } from '../core/control/virtualShifting';
 import type { WattLock } from '../core/control/wattLock';
 import type { RideEngine } from '../core/engine/rideEngine';
@@ -9,6 +10,7 @@ export interface RideActionTargets {
   engine: Pick<RideEngine, 'getSnapshot' | 'pause' | 'resume' | 'markLap'>;
   wattLock: Pick<WattLock, 'enable' | 'disable' | 'toggle' | 'step' | 'largeStep'>;
   shifting: Pick<VirtualShifting, 'shift' | 'shiftMany'>;
+  freeRide: Pick<FreeRideModes, 'cycle'>;
   view: Pick<ViewState, 'toggleHeadingUp'>;
   workout: Pick<WorkoutPlayer, 'adjustIntensity' | 'skipStep'>;
   /** The Explore junction choice (SPEC §7.1); does nothing outside an Explore ride. */
@@ -16,7 +18,7 @@ export interface RideActionTargets {
 }
 
 /** Executes the actions that buttons and keys are mapped to. */
-export function rideActionHandler({ engine, wattLock, shifting, view, workout, junction }: RideActionTargets): (action: RideAction) => void {
+export function rideActionHandler({ engine, wattLock, shifting, freeRide, view, workout, junction }: RideActionTargets): (action: RideAction) => void {
   const handlers: Record<RideAction, () => void> = {
     shiftHarder: () => shifting.shift(1),
     shiftEasier: () => shifting.shift(-1),
@@ -25,6 +27,7 @@ export function rideActionHandler({ engine, wattLock, shifting, view, workout, j
     wattLockOn: () => wattLock.enable(),
     wattLockOff: () => wattLock.disable(),
     wattLockToggle: () => wattLock.toggle(),
+    cycleFreeRideMode: () => freeRide.cycle(),
     wattUp: () => wattLock.step(1),
     wattDown: () => wattLock.step(-1),
     wattUpLarge: () => wattLock.largeStep(1),

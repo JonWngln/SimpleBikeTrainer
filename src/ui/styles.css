@@ -721,7 +721,7 @@ button.primary {
   margin: 0 0 0.5rem;
 }
 
-.watt-lock {
+.free-ride {
   align-self: center;
   pointer-events: auto;
   display: flex;
@@ -734,7 +734,31 @@ button.primary {
   padding: 0.35rem;
 }
 
-.watt-lock__target {
+.free-ride__modes {
+  display: flex;
+  gap: 0.2rem;
+  padding-right: 0.35rem;
+  margin-right: 0.1rem;
+  border-right: 1px solid var(--glass-border);
+}
+
+.free-ride__modes button {
+  font-size: 0.8rem;
+  padding: 0.3rem 0.6rem;
+}
+
+.free-ride__modes button[aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.free-ride__note {
+  font-size: 0.8rem;
+  color: var(--muted);
+  padding-right: 0.3rem;
+}
+
+.free-ride__value {
   min-width: 4.5rem;
   text-align: center;
   font-size: 1.2rem;

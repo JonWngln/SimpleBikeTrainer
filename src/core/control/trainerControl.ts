@@ -1,7 +1,9 @@
-import type { Trainer } from '../devices/types';
+import type { ResistanceCommand, Trainer, TrainerSimulation } from '../devices/types';
 import type { RideSnapshot } from '../engine/rideEngine';
+import type { ShiftingMode } from '../settings/riderSettings';
 import type { Clock } from '../time/clock';
 import { Emitter, type Unsubscribe } from '../util/emitter';
+import { manualSimulation, shouldResendGrade, type ManualShiftingConfig, type RoadParameters } from './manualShifting';
 import type { VirtualShifting } from './virtualShifting';
 import type { WattLockState } from './wattLock';
 
@@ -10,13 +12,15 @@ export interface TrainerControlConfig {
   minChangeW: number;
 }
 
-/** Who drives the trainer right now. */
-export type ResistanceMode = 'off' | 'shifting' | 'wattLock' | 'workout';
+/** Who drives the trainer right now. `shifting` is virtual shifting; `manual` is manual shifting. */
+export type ResistanceMode = 'off' | 'shifting' | 'manual' | 'wattLock' | 'workout';
 
 export interface TrainerControlState {
   mode: ResistanceMode;
-  /** Last ERG target sent, null when ERG is released. */
+  /** Last ERG target sent, null when the trainer is not in ERG. */
   targetW: number | null;
+  /** Last simulated grade sent in manual shifting, null otherwise. */
+  gradePct: number | null;
 }
 
 interface RideSource {
@@ -27,6 +31,14 @@ interface RideSource {
 interface StateSource<T> {
   subscribe(listener: () => void): Unsubscribe;
   getSnapshot(): T;
+}
+
+export interface ManualShiftingDeps {
+  config: ManualShiftingConfig;
+  /** The rider settings: which shifting mode is chosen, and the manual difficulty. */
+  settings: StateSource<{ shiftingMode: ShiftingMode; manualDifficultyPct: number }>;
+  /** Rolling and air resistance of SBT's road model, so the trainer matches the speed shown. */
+  road: () => RoadParameters;
 }
 
 export interface TrainerControlDeps {
@@ -41,23 +53,31 @@ export interface TrainerControlDeps {
   cdaM2?: () => number;
   /** A running workout's ERG target (null in free-ride steps). */
   workout?: StateSource<{ status: string; targetW: number | null; ergEnabled: boolean }>;
+  /** Manual shifting (SPEC §3.1); without it the shifting mode is always virtual. */
+  manual?: ManualShiftingDeps;
 }
 
+const OFF: TrainerControlState = { mode: 'off', targetW: null, gradePct: null };
+
 /**
- * Decides the trainer's ERG target (SPEC §3): a running workout's target while riding (ERG on),
- * else the watt lock when it is on, otherwise virtual shifting while riding (also in a
- * workout's free-ride steps); outside a ride, ERG is released.
+ * Decides how the trainer resists (SPEC §3, §8): a running workout's ERG target while riding
+ * (ERG on), else the watt lock when it is on, otherwise the chosen shifting mode while riding
+ * (also in a workout's free-ride steps): virtual shifting sends ERG targets, manual shifting
+ * sends the road as a simulation. Outside a ride the trainer is released.
  */
 export class TrainerControl {
   private trainer: Trainer | null = null;
-  private state: TrainerControlState = { mode: 'off', targetW: null };
+  private state: TrainerControlState = OFF;
+  private command: ResistanceCommand = { kind: 'released' };
   private lastShiftingAt: number | null = null;
+  private lastSimulation: { simulation: TrainerSimulation; sentAtMs: number } | null = null;
   private readonly changes = new Emitter<TrainerControlState>();
   private readonly unsubscribes: Unsubscribe[];
 
   constructor(private readonly deps: TrainerControlDeps) {
     this.unsubscribes = [deps.ride.subscribe(() => this.evaluate()), deps.wattLock.subscribe(() => this.evaluate())];
     if (deps.workout) this.unsubscribes.push(deps.workout.subscribe(() => this.evaluate()));
+    if (deps.manual) this.unsubscribes.push(deps.manual.settings.subscribe(() => this.evaluate()));
     this.evaluate();
   }
 
@@ -65,10 +85,10 @@ export class TrainerControl {
 
   getSnapshot = (): TrainerControlState => this.state;
 
-  /** Attach the active trainer; the current target is sent to it right away. */
+  /** Attach the active trainer; the current command is sent to it right away. */
   setTrainer(trainer: Trainer | null): void {
     this.trainer = trainer;
-    this.send(this.state.targetW);
+    this.send();
   }
 
   dispose(): void {
@@ -81,20 +101,23 @@ export class TrainerControl {
     const workout = this.deps.workout?.getSnapshot();
 
     if (ride.status === 'riding' && workout?.status === 'running' && workout.ergEnabled && workout.targetW !== null) {
-      this.lastShiftingAt = null;
       // Ramps change every second; send each change, the trainer handles 1 Hz.
-      this.apply('workout', workout.targetW, true);
+      this.applyErg('workout', workout.targetW, true);
       return;
     }
 
     if (lock.enabled) {
-      this.lastShiftingAt = null;
-      this.apply('wattLock', lock.targetW, true);
+      this.applyErg('wattLock', lock.targetW, true);
       return;
     }
     if (ride.status !== 'riding') {
-      this.lastShiftingAt = null;
-      this.apply('off', null, true);
+      this.set(OFF, { kind: 'released' });
+      return;
+    }
+
+    const manual = this.deps.manual;
+    if (manual && manual.settings.getSnapshot().shiftingMode === 'manual') {
+      this.applyManual(manual, ride);
       return;
     }
 
@@ -114,25 +137,40 @@ export class TrainerControl {
       cdaM2: this.deps.cdaM2?.(),
       dtS,
     });
-    this.apply('shifting', target, entering);
+    this.applyErg('shifting', target, entering);
   }
 
-  private apply(mode: ResistanceMode, targetW: number | null, force: boolean): void {
+  private applyManual(manual: ManualShiftingDeps, ride: RideSnapshot): void {
+    const now = this.deps.clock.now();
+    const simulation = manualSimulation(ride.route?.gradePct ?? 0, manual.settings.getSnapshot().manualDifficultyPct, manual.road(), manual.config);
+    const last = this.state.mode === 'manual' ? this.lastSimulation : null;
+    const roadChanged = last !== null && (last.simulation.crr !== simulation.crr || last.simulation.cwKgPerM !== simulation.cwKgPerM);
+    const previous = last && { gradePct: last.simulation.gradePct, sentAtMs: last.sentAtMs };
+    if (!roadChanged && !shouldResendGrade(previous, simulation.gradePct, now, manual.config)) return;
+    this.lastSimulation = { simulation, sentAtMs: now };
+    this.set({ mode: 'manual', targetW: null, gradePct: simulation.gradePct }, { kind: 'simulation', simulation });
+  }
+
+  private applyErg(mode: ResistanceMode, targetW: number, force: boolean): void {
     const previous = this.state;
     if (previous.mode === mode && previous.targetW === targetW) return;
     const small =
-      !force &&
-      previous.mode === mode &&
-      previous.targetW !== null &&
-      targetW !== null &&
-      Math.abs(targetW - previous.targetW) < this.deps.config.minChangeW;
+      !force && previous.mode === mode && previous.targetW !== null && Math.abs(targetW - previous.targetW) < this.deps.config.minChangeW;
     if (small) return;
-    this.state = { mode, targetW };
-    this.changes.emit(this.state);
-    this.send(targetW);
+    this.set({ mode, targetW, gradePct: null }, { kind: 'erg', watts: targetW });
   }
 
-  private send(targetW: number | null): void {
-    this.trainer?.setErgTarget(targetW).catch((error: unknown) => console.warn('Failed to set ERG target', error));
+  private set(state: TrainerControlState, command: ResistanceCommand): void {
+    if (state.mode !== 'shifting') this.lastShiftingAt = null;
+    const previous = this.state;
+    if (previous.mode === state.mode && previous.targetW === state.targetW && previous.gradePct === state.gradePct && state.mode !== 'manual') return;
+    this.state = state;
+    this.command = command;
+    this.changes.emit(state);
+    this.send();
+  }
+
+  private send(): void {
+    this.trainer?.setResistance(this.command).catch((error: unknown) => console.warn('Failed to set trainer resistance', error));
   }
 }

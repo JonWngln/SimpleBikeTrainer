@@ -12,6 +12,7 @@ const config: FtmsTrainerConfig = {
 };
 
 const CP = '0x2ad9';
+const erg = (watts: number) => ({ kind: 'erg', watts }) as const;
 const FREE_RIDE = '11 00 00 00 00 28 33';
 
 /** Answers every control point write with success, unless overridden per op code. */
@@ -59,16 +60,29 @@ describe('FtmsTrainer', () => {
 
   it('sets the ERG target, clamped to the supported range, and skips duplicates', async () => {
     await trainer.connect();
-    await trainer.setErgTarget(200);
-    await trainer.setErgTarget(200);
-    await trainer.setErgTarget(5000);
-    await trainer.setErgTarget(null);
+    await trainer.setResistance(erg(200));
+    await trainer.setResistance(erg(200));
+    await trainer.setResistance(erg(5000));
+    await trainer.setResistance({ kind: 'released' });
     expect(conn.writesTo(FTMS.controlPoint).slice(3)).toEqual(['05 c8 00', '05 fc 08', FREE_RIDE]);
+  });
+
+  it('sends a simulation command for manual shifting and re-applies it after a reconnect', async () => {
+    await trainer.connect();
+    const simulation = { windSpeedMps: 0, gradePct: 4.2, crr: 0.004, cwKgPerM: 0.2 };
+    await trainer.setResistance({ kind: 'simulation', simulation });
+    await trainer.setResistance({ kind: 'simulation', simulation: { ...simulation } });
+    expect(conn.writesTo(FTMS.controlPoint).slice(3)).toEqual(['11 00 00 a4 01 28 14']);
+
+    conn.dropLink();
+    await clock.advanceAsync(1000);
+    expect(trainer.state).toBe('connected');
+    expect(conn.writesTo(FTMS.controlPoint).slice(-3)).toEqual(['00', '07', '11 00 00 a4 01 28 14']);
   });
 
   it('coalesces rapid target changes to the latest value', async () => {
     await trainer.connect();
-    const calls = [trainer.setErgTarget(200), trainer.setErgTarget(205), trainer.setErgTarget(210)];
+    const calls = [trainer.setResistance(erg(200)), trainer.setResistance(erg(205)), trainer.setResistance(erg(210))];
     await Promise.all(calls);
     const sent = conn.writesTo(FTMS.controlPoint).slice(3);
     expect(sent.at(-1)).toBe('05 d2 00');
@@ -76,7 +90,7 @@ describe('FtmsTrainer', () => {
   });
 
   it('remembers a target set before connecting', async () => {
-    await trainer.setErgTarget(180);
+    await trainer.setResistance(erg(180));
     await trainer.connect();
     expect(conn.writesTo(FTMS.controlPoint)).toEqual(['00', '07', '05 b4 00']);
   });
@@ -97,7 +111,7 @@ describe('FtmsTrainer', () => {
   it('reports a rejected target', async () => {
     autoRespond(conn, { '05': '03' });
     await trainer.connect();
-    await trainer.setErgTarget(200);
+    await trainer.setResistance(erg(200));
     expect(trainer.lastError).toMatch(/invalidParameter/);
   });
 
@@ -113,7 +127,7 @@ describe('FtmsTrainer', () => {
 
   it('reconnects after link loss with backoff and re-applies the ERG target', async () => {
     await trainer.connect();
-    await trainer.setErgTarget(220);
+    await trainer.setResistance(erg(220));
     const states: string[] = [];
     trainer.onStateChange((s) => states.push(s));
 

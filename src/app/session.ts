@@ -25,10 +25,12 @@ import {
   virtualShiftingConfig,
   wattLockConfig,
   zwiftClickConfig,
+  manualShiftingConfig,
 } from '../config';
 import { PacketLog } from '../core/ble/packetLog';
 import { webBluetoothConnector, type DeviceMemory } from '../core/ble/webBluetooth';
 import { ControllerInput } from '../core/control/controllerInput';
+import { FreeRideModes } from '../core/control/freeRideMode';
 import { TrainerControl } from '../core/control/trainerControl';
 import { VirtualShifting } from '../core/control/virtualShifting';
 import { WattLock } from '../core/control/wattLock';
@@ -84,6 +86,8 @@ export function createSession() {
       heightCm: defaultHeightCm,
       ftpW: defaultFtpW,
       drivetrainId: defaultDrivetrainId,
+      shiftingMode: 'virtual',
+      manualDifficultyPct: manualShiftingConfig.defaultDifficultyPct,
     },
     riderSettingsLimits,
     [...drivetrains.keys()],
@@ -125,6 +129,16 @@ export function createSession() {
     massKg,
     cdaM2,
     workout,
+    manual: {
+      config: manualShiftingConfig,
+      settings,
+      road: () => ({ crr: physicsConfig.crr, cdaM2: cdaM2(), airDensityKgM3: physicsConfig.airDensityKgM3 }),
+    },
+  });
+  const freeRide = new FreeRideModes(wattLock, {
+    subscribe: settings.subscribe,
+    get: () => settings.getSnapshot().shiftingMode,
+    set: (shiftingMode) => void settings.update({ shiftingMode }).catch((error: unknown) => console.warn('Failed to save shifting mode', error)),
   });
 
   const trainerSlot = new DeviceSlot<Trainer>({
@@ -146,8 +160,12 @@ export function createSession() {
   const input = new ControllerInput(
     clock,
     buttonMapping,
-    () => (workout.ergActive ? 'workout' : wattLock.getSnapshot().enabled ? 'wattLock' : 'shifting'),
-    rideActionHandler({ engine, wattLock, shifting, view, workout, junction: explore.rides }),
+    () => {
+      if (workout.ergActive) return 'workout';
+      const mode = freeRide.getSnapshot();
+      return mode === 'virtual' ? 'shifting' : mode;
+    },
+    rideActionHandler({ engine, wattLock, shifting, freeRide, view, workout, junction: explore.rides }),
   );
   input.attach(controllerSlot.device);
   controllerSlot.subscribe(() => input.attach(controllerSlot.device));
@@ -211,6 +229,7 @@ export function createSession() {
     engine,
     wattLock,
     shifting,
+    freeRide,
     trainerControl,
     settings,
     drivetrains: [...drivetrains.values()],
