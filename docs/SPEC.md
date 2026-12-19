@@ -193,7 +193,8 @@ Standard Bluetooth Heart Rate Service (0x180D).
 
 - The left pod is server-locked by Zwift (time-limited unlock via Zwift's servers). **We do not implement the unlock.** Only the right pod's buttons are used; it was never locked.
 - Right pod buttons: **+, A, B, Y, Z**. We still connect via the left pod (it is the BLE endpoint; the right pod relays over a private radio link).
-- Protocol facts (reverse engineered, no official spec): custom service `00000001-19ca-4651-86e5-fa29dcdd09d1`, characteristics Async `…0002` (notify), SyncRX `…0003` (write), SyncTX `…0004` (indicate). Plaintext "RideOn" handshake; Click v2 button frames type `0x23`, protobuf field 1 bitmap, **0 = pressed**. Manufacturer ID `0x094A`.
+- Both pods advertise as "Zwift Click", so the chooser can list two identical entries. Decided 2026-12-19: while the Bluetooth controller is not connected, its popover shows a short guide: 1. wake up only the left pod, 2. Connect and choose "Zwift Click", 3. once connected, wake up the right pod and use its buttons.
+- Protocol facts (reverse engineered, no official spec): Zwift service `0xFC82` (the author's Click v2, left pod, captured 2026-12-19; older firmware per zwiftboard: custom service `00000001-19ca-4651-86e5-fa29dcdd09d1`, tried second), characteristics Async `…0002` (notify), SyncRX `…0003` (write), SyncTX `…0004` (indicate). Plaintext "RideOn" handshake; Click v2 button frames type `0x23`, protobuf field 1 bitmap, **0 = pressed**. Manufacturer ID `0x094A`.
 - Implementation (following zwiftboard, MIT): subscribe Async and SyncTX, then write `"RideOn" 02 03`, `00 08 00`, `00 08 10` to SyncRX ~100 ms apart. The left pod's unlock challenge (`ff 03 …`) is acknowledged with `ff 04 00` and not solved. After 55 s without any frame we send `18` (pod reset) before the pod's own watchdog drops the link; the app reconnects. Right-pod masks: A `0x10`, B `0x20`, Y `0x40`, Z `0x80`, + `0x1000`.
 
 #### Button mapping (in a config file, not editable in UI for v1)
@@ -425,7 +426,7 @@ Agents cannot pedal or drive Web Bluetooth in automation. Therefore:
 
 - Simulated trainer/HR/controller implement the same interfaces as real devices.
 - Unit tests for physics, GPX smoothing, `.zwo` parser, FIT encoder, FTMS / Click parsers (against recorded byte captures).
-- A **BLE recorder** (dev tool) saves real packets from the author's devices as test fixtures.
+- A **BLE recorder** (dev tool) saves real packets from the author's devices as test fixtures. It also records connection steps and failures (`dir: "info"`); when a service or characteristic is missing it lists the services and characteristics the device does offer.
 - The author tests real hardware after each milestone.
 
 ## 11. Milestones

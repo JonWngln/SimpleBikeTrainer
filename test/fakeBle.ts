@@ -11,6 +11,14 @@ export class FakeBleConnection implements BleConnection {
   readonly reads = new Map<string, string>();
   /** Number of upcoming connect() calls that should fail. */
   failConnects = 0;
+  /** Thrown by subscribe() when set, e.g. a NotFoundError for a missing service. */
+  subscribeError: Error | null = null;
+  /** Set when the device was dropped as the remembered choice. */
+  forgotten = false;
+  /** Services hasService() reports; null means every service. */
+  services: BleUuid[] | null = null;
+  /** Services that subscribe() and write() were called with. */
+  readonly servicesUsed = new Set<string>();
   /** Called after each write; return hex to indicate back on `indicateOn`, or null for no answer. */
   respond: (characteristic: string, hex: string) => { on: BleUuid; hex: string } | null = () => null;
 
@@ -25,6 +33,10 @@ export class FakeBleConnection implements BleConnection {
       throw new Error('connect failed');
     }
     this.connected = true;
+  }
+
+  forget(): void {
+    this.forgotten = true;
   }
 
   disconnect(): void {
@@ -43,6 +55,11 @@ export class FakeBleConnection implements BleConnection {
     return this.disconnects.on(listener);
   }
 
+  async hasService(service: BleUuid): Promise<boolean> {
+    this.assertConnected();
+    return this.services === null || this.services.some((s) => uuidLabel(s) === uuidLabel(service));
+  }
+
   async read(_service: BleUuid, characteristic: BleUuid): Promise<DataView> {
     this.assertConnected();
     const hex = this.reads.get(uuidLabel(characteristic));
@@ -50,8 +67,9 @@ export class FakeBleConnection implements BleConnection {
     return fromHex(hex);
   }
 
-  async write(_service: BleUuid, characteristic: BleUuid, data: Uint8Array): Promise<void> {
+  async write(service: BleUuid, characteristic: BleUuid, data: Uint8Array): Promise<void> {
     this.assertConnected();
+    this.servicesUsed.add(uuidLabel(service));
     const label = uuidLabel(characteristic);
     const hex = toHex(new DataView(data.buffer, data.byteOffset, data.byteLength));
     this.writes.push({ characteristic: label, hex });
@@ -59,8 +77,10 @@ export class FakeBleConnection implements BleConnection {
     if (answer) queueMicrotask(() => this.notify(answer.on, answer.hex));
   }
 
-  async subscribe(_service: BleUuid, characteristic: BleUuid, listener: (value: DataView) => void): Promise<void> {
+  async subscribe(service: BleUuid, characteristic: BleUuid, listener: (value: DataView) => void): Promise<void> {
     this.assertConnected();
+    this.servicesUsed.add(uuidLabel(service));
+    if (this.subscribeError) throw this.subscribeError;
     this.subscriptions.set(uuidLabel(characteristic), listener);
   }
 

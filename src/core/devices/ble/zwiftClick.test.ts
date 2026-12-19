@@ -15,9 +15,10 @@ const IDLE = '23 08 ff 3f';
 const PLUS_DOWN = '23 08 ff 1f'; // 0x0fff: bit 0x1000 cleared
 const PLUS_AND_A_DOWN = '23 08 ef 1f';
 
-async function connected() {
+async function connected(services: (number | string)[] | null = null) {
   const clock = new ManualClock(0);
   const link = new FakeBleConnection('Zwift Click');
+  link.services = services;
   const click = new ZwiftClick(fakeConnector(link), clock, config);
   const events: ButtonEvent[] = [];
   click.onButton((e) => events.push(e));
@@ -64,6 +65,36 @@ describe('ZwiftClick', () => {
     expect(link.writesTo(ZWIFT_CLICK.syncRx)).not.toContain('18');
     await clock.advanceAsync(6_000);
     expect(link.writesTo(ZWIFT_CLICK.syncRx).at(-1)).toBe('18');
+  });
+
+  it('uses the 16-bit Zwift service 0xFC82 when the pod offers it (captured 2026-12-19)', async () => {
+    const { link, click } = await connected([0x180f, 0xfc82, 0x180a]);
+    expect(click.state).toBe('connected');
+    expect([...link.servicesUsed]).toEqual(['0xfc82']);
+  });
+
+  it('falls back to the 128-bit Zwift service', async () => {
+    const legacy = '00000001-19ca-4651-86e5-fa29dcdd09d1';
+    const { link, click } = await connected([legacy]);
+    expect(click.state).toBe('connected');
+    expect([...link.servicesUsed]).toEqual([legacy]);
+  });
+
+  it('reports a device without any Zwift service', async () => {
+    const { click } = await connected([0x180f]);
+    expect(click.state).toBe('disconnected');
+    expect(click.lastError).toContain('offers none of the Zwift services');
+  });
+
+  it('shows a missing service as an error and forgets the chosen pod', async () => {
+    const clock = new ManualClock(0);
+    const link = new FakeBleConnection('Zwift Click');
+    link.subscribeError = new DOMException('No Services matching UUID found in Device.', 'NotFoundError');
+    const click = new ZwiftClick(fakeConnector(link), clock, config);
+    await click.connect();
+    expect(click.state).toBe('disconnected');
+    expect(click.lastError).toContain('No Services matching UUID');
+    expect(link.forgotten).toBe(true);
   });
 
   it('releases held buttons when the link drops and reconnects', async () => {

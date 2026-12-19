@@ -4,10 +4,14 @@ export interface PacketLogEntry {
   /** Epoch milliseconds. */
   t: number;
   device: string;
-  /** rx: notification/indication/read from the device, tx: write to the device. */
-  dir: 'rx' | 'tx';
+  /**
+   * rx: notification/indication/read from the device, tx: write to the device,
+   * info: a connection step or failure (text in `note`, empty `hex`).
+   */
+  dir: 'rx' | 'tx' | 'info';
   characteristic: string;
   hex: string;
+  note?: string;
 }
 
 /**

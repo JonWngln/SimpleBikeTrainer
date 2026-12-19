@@ -13,7 +13,12 @@ import type { ControllerButton } from '../devices/types';
 const BASE = '-19ca-4651-86e5-fa29dcdd09d1';
 
 export const ZWIFT_CLICK = {
-  service: `00000001${BASE}`,
+  /**
+   * The Zwift service, tried in this order. The author's Click v2 (left pod) offers 0xFC82
+   * (captured 2026-12-19); zwiftboard documents the 128-bit one. Both carry the same
+   * characteristics below.
+   */
+  services: [0xfc82, `00000001${BASE}`] as const,
   /** Notify: button and status frames. */
   async: `00000002${BASE}`,
   /** Write: handshake, challenge reply, pod reset. */
@@ -22,6 +27,11 @@ export const ZWIFT_CLICK = {
   syncTx: `00000004${BASE}`,
   manufacturerId: 0x094a,
   namePrefix: 'Zwift',
+  /**
+   * Not used by the protocol. Requested only so the BLE log can list them when the Zwift
+   * service is missing: Device Information and Battery.
+   */
+  diagnosticServices: [0x180a, 0x180f],
 } as const;
 
 export const FrameType = {

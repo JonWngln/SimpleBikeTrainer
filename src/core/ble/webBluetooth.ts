@@ -54,12 +54,18 @@ class WebBleConnection implements BleConnection {
     });
     try {
       this.server = await Promise.race([gatt.connect(), timeout]);
+      this.note('connected');
     } catch (error) {
+      this.note(`connect failed: ${messageOf(error)}`);
       this.onConnectFailed?.();
       throw error;
     } finally {
       clearTimeout(timer);
     }
+  }
+
+  forget(): void {
+    this.onConnectFailed?.();
   }
 
   disconnect(): void {
@@ -70,6 +76,19 @@ class WebBleConnection implements BleConnection {
 
   onDisconnected(listener: () => void): Unsubscribe {
     return this.disconnects.on(listener);
+  }
+
+  async hasService(service: BleUuid): Promise<boolean> {
+    if (!this.server?.connected) throw new Error('Not connected');
+    const key = String(service);
+    if (this.services.has(key)) return true;
+    try {
+      this.services.set(key, await this.server.getPrimaryService(service));
+      return true;
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'NotFoundError') return false;
+      throw error;
+    }
   }
 
   async read(service: BleUuid, characteristic: BleUuid): Promise<DataView> {
@@ -83,8 +102,13 @@ class WebBleConnection implements BleConnection {
     const char = await this.characteristic(service, characteristic);
     this.record('tx', characteristic, new DataView(data.buffer, data.byteOffset, data.byteLength));
     // FTMS needs acknowledged writes; some vendor characteristics only allow unacknowledged ones.
-    if (char.properties.write) await char.writeValueWithResponse(data as Uint8Array<ArrayBuffer>);
-    else await char.writeValueWithoutResponse(data as Uint8Array<ArrayBuffer>);
+    try {
+      if (char.properties.write) await char.writeValueWithResponse(data as Uint8Array<ArrayBuffer>);
+      else await char.writeValueWithoutResponse(data as Uint8Array<ArrayBuffer>);
+    } catch (error) {
+      this.note(`write to ${uuidLabel(characteristic)} failed: ${messageOf(error)}`);
+      throw error;
+    }
   }
 
   async subscribe(service: BleUuid, characteristic: BleUuid, listener: (value: DataView) => void): Promise<void> {
@@ -97,7 +121,13 @@ class WebBleConnection implements BleConnection {
     };
     char.addEventListener('characteristicvaluechanged', handler);
     this.listeners.push({ characteristic: char, handler });
-    await char.startNotifications();
+    try {
+      await char.startNotifications();
+    } catch (error) {
+      this.note(`subscribing to ${uuidLabel(characteristic)} failed: ${messageOf(error)}`);
+      throw error;
+    }
+    this.note(`subscribed to ${uuidLabel(characteristic)}`);
   }
 
   private async characteristic(service: BleUuid, characteristic: BleUuid): Promise<BluetoothRemoteGATTCharacteristic> {
@@ -105,10 +135,44 @@ class WebBleConnection implements BleConnection {
     const key = String(service);
     let svc = this.services.get(key);
     if (!svc) {
-      svc = await this.server.getPrimaryService(service);
+      try {
+        svc = await this.server.getPrimaryService(service);
+      } catch (error) {
+        this.note(`service ${uuidLabel(service)} not found: ${messageOf(error)}`);
+        await this.logServices();
+        throw new Error(`${this.deviceName} does not offer service ${uuidLabel(service)}. The BLE log lists the services it does offer.`);
+      }
       this.services.set(key, svc);
     }
-    return svc.getCharacteristic(characteristic);
+    try {
+      return await svc.getCharacteristic(characteristic);
+    } catch (error) {
+      this.note(`characteristic ${uuidLabel(characteristic)} not found: ${messageOf(error)}`);
+      await this.logServices();
+      throw new Error(`${this.deviceName} has no characteristic ${uuidLabel(characteristic)}. The BLE log lists the ones it does offer.`);
+    }
+  }
+
+  /**
+   * Writes every service and characteristic we may see to the log. The browser only shows
+   * services named in the request's services or optionalServices.
+   */
+  private async logServices(): Promise<void> {
+    try {
+      const services = (await this.server?.getPrimaryServices()) ?? [];
+      if (services.length === 0) this.note('no accessible services (only requested services are visible)');
+      for (const service of services) {
+        const chars = await service.getCharacteristics().catch(() => []);
+        const list = chars.map((c) => `${c.uuid} (${propertiesOf(c.properties)})`).join(', ');
+        this.note(`service ${service.uuid}: ${list || 'no characteristics'}`);
+      }
+    } catch (error) {
+      this.note(`listing services failed: ${messageOf(error)}`);
+    }
+  }
+
+  private note(text: string): void {
+    this.log?.record({ t: Date.now(), device: this.deviceName, dir: 'info', characteristic: '', hex: '', note: text });
   }
 
   private cleanup(): void {
@@ -163,4 +227,14 @@ export function webBluetoothConnector({ log, memory, connectTimeoutMs }: WebBlue
     if (role) await memory?.set(role, device.id).catch(() => undefined);
     return new WebBleConnection(device, connectTimeoutMs, log, forget);
   };
+}
+
+function messageOf(error: unknown): string {
+  if (error instanceof Error) return error.name && error.name !== 'Error' ? `${error.name}: ${error.message}` : error.message;
+  return String(error);
+}
+
+function propertiesOf(p: BluetoothCharacteristicProperties): string {
+  const names = (['read', 'write', 'writeWithoutResponse', 'notify', 'indicate'] as const).filter((name) => p[name]);
+  return names.join(' ') || 'none';
 }

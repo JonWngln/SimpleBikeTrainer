@@ -59,22 +59,29 @@ export abstract class BleDevice implements Device {
     if (this.currentState !== 'disconnected') return;
     this.setError(null);
     this.setState('connecting');
+    let choosing = false;
     try {
       if (!this.connection) {
+        choosing = true;
         this.connection = await this.connector(this.request);
+        choosing = false;
         this.unsubscribeDisconnect = this.connection.onDisconnected(() => this.handleLinkLoss());
       }
       await this.establish(this.connection);
       this.setState('connected');
     } catch (error) {
       // Drop the device: the next click opens the chooser again instead of retrying a device
-      // that may be busy or out of range (e.g. still held by a page that was just reloaded).
+      // that may be busy, out of range (e.g. still held by a page that was just reloaded) or
+      // the wrong one (e.g. one of two Zwift Click pods).
+      this.connection?.forget?.();
       this.connection?.disconnect();
       this.unsubscribeDisconnect?.();
       this.connection = null;
       this.setState('disconnected');
-      // Closing the chooser is not an error worth showing.
-      if (!(error instanceof DOMException && error.name === 'NotFoundError')) this.setError(messageOf(error));
+      // Closing the chooser is not an error worth showing. A NotFoundError after the chooser
+      // (a missing service or characteristic) is.
+      const chooserClosed = choosing && error instanceof DOMException && error.name === 'NotFoundError';
+      if (!chooserClosed) this.setError(messageOf(error));
     }
   }
 
