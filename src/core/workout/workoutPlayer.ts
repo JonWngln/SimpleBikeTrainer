@@ -34,7 +34,7 @@ export interface WorkoutState {
   cadenceRpm: number | null;
   /** The text event currently shown, if any. */
   message: string | null;
-  /** Last ERG target the workout set, kept for the watt lock after the end. */
+  /** Last ERG target the workout set. */
   lastTargetW: number | null;
 }
 
@@ -68,6 +68,7 @@ export class WorkoutPlayer {
   private state: WorkoutState = IDLE;
   private readonly changes = new Emitter<WorkoutState>();
   private readonly finishes = new Emitter<WorkoutState>();
+  private readonly starts = new Emitter<WorkoutState>();
   /** Ride moving time when the workout started. */
   private startMovingS = 0;
   /** Time skipped with "skip interval". */
@@ -88,15 +89,37 @@ export class WorkoutPlayer {
 
   getSnapshot = (): WorkoutState => this.state;
 
-  /** Fires once when the last step is done. */
+  /** Fires once when the workout ends during the ride: last step done or ended early. */
   onFinish(listener: (state: WorkoutState) => void): Unsubscribe {
     return this.finishes.on(listener);
+  }
+
+  /** Fires when a workout starts in the middle of a ride (not one chosen for the ride's start). */
+  onStartMidRide(listener: (state: WorkoutState) => void): Unsubscribe {
+    return this.starts.on(listener);
   }
 
   /** Chooses the workout for the next ride (null: free ride). Only before the ride starts. */
   load(workout: Workout | null): boolean {
     if (this.state.status === 'running') return false;
     this.set({ ...IDLE, status: workout ? 'ready' : 'none', workout });
+    return true;
+  }
+
+  /**
+   * Starts `workout` now, during a ride (riding or paused, SPEC §8). Its time starts at the
+   * current moving time; intensity and ERG start fresh. Refused outside a ride and while
+   * another workout runs (that one has to be ended first).
+   */
+  start(workout: Workout): boolean {
+    const ride = this.ride.getSnapshot();
+    if (this.running || (ride.status !== 'riding' && ride.status !== 'paused')) return false;
+    this.startMovingS = ride.movingTimeS;
+    this.skippedS = 0;
+    this.state = { ...IDLE, status: 'running', workout };
+    // Announced before the first refresh, so a start always comes before its finish.
+    this.starts.emit(this.state);
+    this.refresh();
     return true;
   }
 
@@ -140,7 +163,7 @@ export class WorkoutPlayer {
     this.refresh();
   }
 
-  /** Ends the workout early; the ride continues in Free Roam. */
+  /** Ends the workout early; the ride continues without one (like finishing the last step). */
   stop(): void {
     if (!this.running) return;
     this.finish();

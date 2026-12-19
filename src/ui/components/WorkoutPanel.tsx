@@ -74,7 +74,7 @@ export function WorkoutPanel({ player }: { player: WorkoutPlayer }) {
       </span>
 
       {done ? (
-        <p className="workout-panel__done">Workout complete. Watt lock holds the last target; press A for shifting.</p>
+        <p className="workout-panel__done">Workout over. You are in manual shifting now; press A to change the mode.</p>
       ) : (
         step && <CurrentStep state={state} step={step} player={player} />
       )}

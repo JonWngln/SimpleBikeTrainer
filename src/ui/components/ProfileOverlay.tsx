@@ -1,19 +1,24 @@
 import { useEffect, useState } from 'react';
 import type { PacketLog } from '../../core/ble/packetLog';
+import type { RideStatus } from '../../core/engine/rideEngine';
 import type { Drivetrain } from '../../core/physics/drivetrain';
 import type { RideHistory } from '../../core/recording/rideHistory';
 import type { RiderSettingsStore } from '../../core/settings/riderSettings';
 import type { SegmentSync } from '../../core/strava/segmentSync';
 import type { StravaAccount } from '../../core/strava/stravaAccount';
 import type { StravaUploader } from '../../core/strava/stravaUploader';
+import type { WorkoutPlayer } from '../../core/workout/workoutPlayer';
+import type { WorkoutsState } from '../useWorkouts';
 import { BleLogPanel } from './BleLogPanel';
 import { Icon } from './Icon';
 import { RideHistoryPanel } from './RideHistoryPanel';
 import { RiderSettingsPanel } from './RiderSettingsPanel';
 import { StravaPanel } from './StravaPanel';
+import { WorkoutsTab } from './WorkoutsTab';
 
 const TABS = [
   { id: 'rider', label: 'Rider' },
+  { id: 'workouts', label: 'Workouts' },
   { id: 'rides', label: 'Rides' },
   { id: 'connections', label: 'Connections' },
   { id: 'developer', label: 'Developer' },
@@ -21,7 +26,7 @@ const TABS = [
 
 type Tab = (typeof TABS)[number]['id'];
 
-/** Profile overlay opened from the avatar in the top bar: settings, ride history, Strava, dev tools. */
+/** Profile overlay opened from the avatar in the top bar: settings, workouts, ride history, Strava, dev tools. */
 export function ProfileOverlay({
   onClose,
   settings,
@@ -31,6 +36,9 @@ export function ProfileOverlay({
   uploader,
   segmentSync,
   packetLog,
+  workouts,
+  player,
+  rideStatus,
   canLeavePage,
   onSwitchUser,
 }: {
@@ -42,6 +50,9 @@ export function ProfileOverlay({
   uploader: StravaUploader;
   segmentSync: SegmentSync;
   packetLog: PacketLog;
+  workouts: WorkoutsState;
+  player: WorkoutPlayer;
+  rideStatus: RideStatus;
   canLeavePage: boolean;
   onSwitchUser: () => void;
 }) {
@@ -72,6 +83,7 @@ export function ProfileOverlay({
             <Icon name="close" />
           </button>
           {tab === 'rider' && <RiderSettingsPanel store={settings} drivetrains={drivetrains} />}
+          {tab === 'workouts' && <WorkoutsTab workouts={workouts} player={player} rideStatus={rideStatus} onStarted={onClose} />}
           {tab === 'rides' && <RideHistoryPanel history={history} strava={strava} uploader={uploader} />}
           {tab === 'connections' && <StravaPanel account={strava} segmentSync={segmentSync} canLeavePage={canLeavePage} />}
           {tab === 'developer' && <BleLogPanel log={packetLog} />}

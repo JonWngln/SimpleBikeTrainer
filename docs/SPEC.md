@@ -83,11 +83,21 @@ The Strava connection has to be per user anyway: a new Strava API application on
   - **A→B route:** the rider turns around at the end and rides the route back (out & back), then turns again at the start, and so on. No jumps in position, track or elevation profile. Grade and heading are mirrored on the way back.
   - A "lap" is one pass through the route (each loop crossing or turnaround starts a new one).
 - Position on the route is always derived from the **physics model** (speed from power, grade, mass, drag).
-- Instead of a route, the rider can ride **Explore** (open roads, §7.1): the road network around a chosen start point, turning at junctions. Free Roam and Workout work the same on both.
+- Instead of a route, the rider can ride **Explore** (open roads, §7.1): the road network around a chosen start point, turning at junctions.
 
-### 3.1 Mode: Free Roam
+**Three independent choices** (clarified 2026-12-19, milestone 19):
 
-Ride the route freely.
+| Choice | Options | When |
+| --- | --- | --- |
+| **World** | Follow a route · Explore | at the start of the ride |
+| **Resistance mode** | Watt lock · Virtual · Manual (§3.1) | any time during the ride |
+| **Workout** | none · one `.zwo` workout (§3.2) | at the start of the ride or during the ride |
+
+A workout is not a ride mode of its own but a layer on top of the resistance mode: with ERG on it sets the resistance, with ERG off it only shows its targets. Every combination of world, resistance mode and workout works. "Free Roam" means riding without a workout.
+
+### 3.1 Resistance modes
+
+How the trainer resists when no workout sets the target.
 
 - **Virtual shifting** (default): the app models a drivetrain (gear ratio × cadence → wheel speed). From speed, grade, mass, CdA and Crr it computes the power required and sends it continuously to the trainer as an **ERG target**.
   - Targets are capped and smoothed (configurable).
@@ -101,16 +111,16 @@ Ride the route freely.
   - Speed and map position still come from the road model (§6), as in every mode.
 - The **free-ride mode** is one of three: **Watt lock | Virtual | Manual**, switched in the bottom overlay (§4) or with button A, which cycles Virtual → Manual → Watt lock → Virtual (§5.3). The last shifting mode used (virtual or manual) is remembered as a rider setting and is the mode a ride starts in; watt lock is per ride as before. Leaving the watt lock any other way (e.g. picking Virtual or Manual in the overlay) switches to that mode, which is then remembered.
 
-### 3.2 Mode: Workout
+### 3.2 Workouts
 
-A `.zwo` workout runs **while riding a route**.
+A `.zwo` workout runs **while riding a route or Explore**. It is chosen in the start dialog or started during the ride from profile → **Workouts** (§8), where a running workout can also be ended.
 
 - The trainer is in ERG mode at the workout's target power. Grade only affects speed (and thus map position), not resistance.
 - Intensity adjustable in **±5 %** steps.
 - `Ramp` / `Warmup` / `Cooldown`: target power changes **continuously** (per second).
 - `FreeRide` segments: switch to the chosen shifting mode (virtual or manual) for the segment.
 - Cadence targets and text events from the `.zwo` are displayed.
-- After the workout ends, the ride continues in **Free Roam with watt lock at the last target** (press A to go back to shifting).
+- When the workout ends, whether its last step is done or the rider ends it, the ride continues without a workout in **manual shifting** (decided 2026-12-19; replaces "watt lock at the last target"). Manual becomes the remembered shifting mode, as when it is picked in the bottom overlay; button A cycles on from there.
 - Long-press Y skips the current interval.
 
 ## 4. Screen / HUD
@@ -119,7 +129,7 @@ Layout decided 2026-12-16: no sidebar. The map fills the screen below a slim top
 
 - **Top bar**, left to right: app name and ride status · three **device circles** (Trainer, Heart rate, Controller) whose ring shows the connection state (green connected, dashed yellow connecting, grey disconnected, red on error); clicking one opens a popover with source (Simulator / Bluetooth), device name, error, Connect/Disconnect and, for simulators, the sim controls · **ride buttons** (idle: Start ride; riding: Pause/Resume and Stop; finished: FIT download, Strava upload, New ride) · **profile** button.
 - **Start ride** opens a route dialog (route list, GPX import); the ride starts from there.
-- **Profile overlay** slides in from the right with tabs: Rider (weight, height, bike weight, FTP, drivetrain), Rides (history), Connections (Strava), Developer (BLE log), and at the end of the tab bar **Switch user** (§2.1).
+- **Profile overlay** slides in from the right with tabs: Rider (weight, height, bike weight, FTP, drivetrain), Workouts (§8), Rides (history), Connections (Strava), Developer (BLE log), and at the end of the tab bar **Switch user** (§2.1).
 - **Ride data** in two translucent panels (light backdrop blur) over the map:
   - Left, effort: power (3 s average, large), average power, heart rate, cadence, gear (or watt-lock target; "Manual" in manual shifting), ERG target (the simulated grade in manual shifting).
   - Right, progress: speed (large), average speed, distance, elevation gain, grade, moving time.
@@ -155,7 +165,7 @@ Standard Bluetooth Heart Rate Service (0x180D).
 
 #### Button mapping (in a config file, not editable in UI for v1)
 
-| Button | Free Roam (virtual shifting) | Free Roam (manual shifting) | Free Roam (watt lock) | Workout |
+| Button | Virtual shifting | Manual shifting | Watt lock | Workout (ERG on, step with a target) |
 |---|---|---|---|---|
 | **+** | shift harder | — | +5 W | intensity +5 % |
 | **B** | shift easier | — | −5 W | intensity −5 % |
@@ -199,7 +209,7 @@ The mapping lives in `src/config/buttons.json` and is validated at startup. Butt
 
 ### 7.1 Explore: open roads (decided 2026-12-16, milestones 13–15)
 
-The rider picks a start point and a direction on the map and then rides the real road network, choosing a direction at each junction. "Explore" is a world, like a route; it is not a third ride mode (Free Roam and Workout both work in it).
+The rider picks a start point and a direction on the map and then rides the real road network, choosing a direction at each junction. "Explore" is a world, like a route; it is not a ride mode (all resistance modes and workouts work in it, §3).
 
 **Data**
 
@@ -275,6 +285,13 @@ Implementation notes (milestone 8):
 - Target priority in trainer control: running workout step with a target and ERG on → watt lock → the chosen shifting mode (virtual: ERG target; manual: simulation). A workout step with a target switches the watt lock off; free-ride steps use the normal shifting / watt-lock controls.
 - Buttons in workout mode (`buttons.json`): + / B intensity ±5 % (50–150 %, `src/config/workout.json`), A pause/resume, Y map orientation (long: skip step), Z lap. Keyboard ↑/↓ = + / B.
 - Stopping the ride ends the workout; "New ride" starts without one unless chosen again. A ride resumed after a crash continues without its workout (not restored).
+
+### Workouts during the ride (decided 2026-12-19, milestone 19)
+
+- **Workouts tab** in the profile overlay (§4): the workout list with preview, import (upload / drag & drop) and delete, the same library as in the start dialog (which keeps its workout choice).
+- **Start:** during a ride (riding or paused) a workout can be started from the tab. Its time starts at the current moving time; intensity (100 %) and the ERG button (on) are reset. Outside a ride, Start is disabled with the hint "Choose a workout in the start dialog to ride it". While a workout runs, Start is disabled too: the running workout has to be ended first. Several workouts can be ridden one after another in one ride.
+- **End workout:** the tab shows the running workout with an **End workout** button. Ending early and finishing the last step behave the same: the ride continues without a workout in manual shifting (§3.2).
+- **Recording:** starting and ending a workout each set a lap mark, like the Z button, so the workout becomes its own FIT lap(s).
 
 ## 9. Recording & export
 
@@ -379,6 +396,7 @@ Agents cannot pedal or drive Web Bluetooth in automation. Therefore:
 16. **Manual shifting** (§3.1): trainer resistance commands (ERG / simulation / released) with byte fixtures, the manual mode in trainer control, the three-way free-ride switch, the button column and the rider setting.
 17. **Multiple users** (§2.1): shared and per-user databases, migration of the single-user database, the shared route library with Strava route owners, Switch user and Who's riding? overlays, initials in the top bar.
 18. **Gear estimate** (optional, after testing 16 on real hardware): read the trainer's speed from FTMS Indoor Bike Data, derive the ratio (speed ÷ (cadence × wheel circumference)), snap it to the rider's drivetrain and show it read-only in the gear display. Whether device-side virtual shifting (KICKR BIKE SHIFT, Elite Square) shows up in that speed is unknown until tested.
+19. **Workouts during the ride** (§3, §3.2, §8): start a workout mid-ride and end it from the new Workouts tab in the profile overlay; on any workout end the ride continues in manual shifting; lap marks at workout start and end.
 
 ## 12. Licensing
 

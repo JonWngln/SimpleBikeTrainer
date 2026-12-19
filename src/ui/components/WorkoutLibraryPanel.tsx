@@ -3,8 +3,11 @@ import { formatDuration } from '../format';
 import type { WorkoutsState } from '../useWorkouts';
 import { WorkoutChart } from './WorkoutChart';
 
-/** Workout choice for the next ride, with `.zwo` import (file picker or drag & drop). */
-export function WorkoutLibraryPanel({ state }: { state: WorkoutsState }) {
+/**
+ * Workout list with `.zwo` import (file picker or drag & drop) and a preview of the selected
+ * one. In the start dialog it offers "No workout"; the Workouts tab (`inRide`) does not.
+ */
+export function WorkoutLibraryPanel({ state, title = 'Workout', hint = 'Optional. Drop .zwo files here.', offerNone = true }: { state: WorkoutsState; title?: string; hint?: string; offerNone?: boolean }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [dragging, setDragging] = useState(false);
 
@@ -23,7 +26,7 @@ export function WorkoutLibraryPanel({ state }: { state: WorkoutsState }) {
       }}
     >
       <header>
-        <h2>Workout</h2>
+        <h2>{title}</h2>
         <button type="button" onClick={() => inputRef.current?.click()}>
           Import .zwo
         </button>
@@ -39,7 +42,7 @@ export function WorkoutLibraryPanel({ state }: { state: WorkoutsState }) {
           }}
         />
       </header>
-      <p className="routes__hint">Optional. Drop .zwo files here.</p>
+      <p className="routes__hint">{hint}</p>
       {state.error && (
         <div className="routes__error" role="alert">
           <pre>{state.error}</pre>
@@ -49,14 +52,16 @@ export function WorkoutLibraryPanel({ state }: { state: WorkoutsState }) {
         </div>
       )}
       <ul className="routes__list">
-        <li className={`route-item${state.selectedId === null ? ' route-item--selected' : ''}`}>
-          <button type="button" className="route-item__main" aria-pressed={state.selectedId === null} onClick={() => void state.select(null)}>
-            <span className="route-item__text">
-              <strong>No workout</strong>
-              <small>Free Roam: shift or use the watt lock</small>
-            </span>
-          </button>
-        </li>
+        {offerNone && (
+          <li className={`route-item${state.selectedId === null ? ' route-item--selected' : ''}`}>
+            <button type="button" className="route-item__main" aria-pressed={state.selectedId === null} onClick={() => void state.select(null)}>
+              <span className="route-item__text">
+                <strong>No workout</strong>
+                <small>Free Roam: shift or use the watt lock</small>
+              </span>
+            </button>
+          </li>
+        )}
         {state.workouts.map((workout) => {
           const selected = workout.id === state.selectedId;
           return (

@@ -104,6 +104,72 @@ describe('WorkoutPlayer', () => {
   });
 });
 
+describe('WorkoutPlayer during a ride', () => {
+  function freeRide() {
+    const ride = new FakeRide();
+    const player = new WorkoutPlayer(ride, config, () => 200);
+    const starts: number[] = [];
+    player.onStartMidRide(() => starts.push(ride.getSnapshot().movingTimeS));
+    return { ride, player, starts };
+  }
+
+  it('starts at the current moving time with fresh intensity and ERG', () => {
+    const { ride, player, starts } = freeRide();
+    ride.set({ status: 'riding' });
+    ride.ride(600);
+    expect(player.start(parseZwo(ZWO))).toBe(true);
+    expect(player.getSnapshot()).toMatchObject({ status: 'running', elapsedS: 0, stepIndex: 0, targetW: 100, intensityPct: 100, ergEnabled: true });
+    expect(starts).toEqual([600]);
+    ride.ride(50);
+    expect(player.getSnapshot()).toMatchObject({ elapsedS: 50, targetW: 150 });
+  });
+
+  it('starts while paused and holds until the ride moves', () => {
+    const { ride, player } = freeRide();
+    ride.set({ status: 'riding' });
+    ride.ride(30);
+    ride.set({ status: 'paused' });
+    expect(player.start(parseZwo(ZWO))).toBe(true);
+    expect(player.getSnapshot().elapsedS).toBe(0);
+    ride.set({ status: 'riding' });
+    ride.ride(10);
+    expect(player.getSnapshot().elapsedS).toBe(10);
+  });
+
+  it('refuses to start outside a ride or while another workout runs', () => {
+    const { ride, player, starts } = freeRide();
+    expect(player.start(parseZwo(ZWO))).toBe(false);
+    ride.set({ status: 'riding' });
+    expect(player.start(parseZwo(ZWO))).toBe(true);
+    expect(player.start(parseZwo(ZWO))).toBe(false);
+    expect(starts).toHaveLength(1);
+    ride.set({ status: 'finished' });
+    expect(player.start(parseZwo(ZWO))).toBe(false);
+  });
+
+  it('ends early like a finished workout, then a next one can start', () => {
+    const { ride, player } = freeRide();
+    const finished: unknown[] = [];
+    player.onFinish((s) => finished.push(s.lastTargetW));
+    ride.set({ status: 'riding' });
+    player.start(parseZwo(ZWO));
+    ride.ride(120);
+    player.stop();
+    expect(player.getSnapshot()).toMatchObject({ status: 'finished', targetW: null });
+    expect(finished).toEqual([200]);
+    expect(player.start(parseZwo(ZWO))).toBe(true);
+    expect(player.getSnapshot()).toMatchObject({ status: 'running', elapsedS: 0 });
+  });
+
+  it('does not announce a workout chosen for the start of the ride as a mid-ride start', () => {
+    const { ride, player, starts } = freeRide();
+    player.load(parseZwo(ZWO));
+    ride.set({ status: 'riding' });
+    expect(player.running).toBe(true);
+    expect(starts).toEqual([]);
+  });
+});
+
 describe('TrainerControl with a workout', () => {
   it('uses the workout target, shifting in free-ride steps, and beats the watt lock', () => {
     const clock = new ManualClock(1000);

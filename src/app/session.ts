@@ -67,6 +67,7 @@ import { rideActionHandler } from './rideActions';
 import { WorkoutLibrary } from '../core/workout/workoutLibrary';
 import { WorkoutPlayer } from '../core/workout/workoutPlayer';
 import { builtInWorkouts } from './builtInWorkouts';
+import { bindWorkoutToRide } from './workoutRide';
 import { ViewState } from './viewState';
 import { createExplore } from './explore';
 
@@ -118,14 +119,6 @@ export function createSession(shared: SharedDatabase, users: UserRegistry) {
   const workouts = new WorkoutLibrary(db);
   void workouts.seedBuiltIn(builtInWorkouts).catch((error: unknown) => console.warn('Failed to add sample workouts', error));
   const workout = new WorkoutPlayer(engine, workoutConfig, () => settings.getSnapshot().ftpW);
-  // A workout step with a target takes over from the watt lock; after the last step the ride
-  // continues in Free Roam with the watt lock at the last target (SPEC §3.2).
-  workout.subscribe(() => {
-    if (workout.ergActive) wattLock.disable();
-  });
-  workout.onFinish(({ lastTargetW }) => {
-    if (engine.getSnapshot().status !== 'finished') wattLock.enable(lastTargetW ?? undefined);
-  });
   const trainerControl = new TrainerControl({
     clock,
     config: trainerControlConfig,
@@ -146,6 +139,8 @@ export function createSession(shared: SharedDatabase, users: UserRegistry) {
     get: () => settings.getSnapshot().shiftingMode,
     set: (shiftingMode) => void settings.update({ shiftingMode }).catch((error: unknown) => console.warn('Failed to save shifting mode', error)),
   });
+  // Watt lock hand-over, laps around a mid-ride workout, manual shifting after it (SPEC §3.2, §8).
+  bindWorkoutToRide({ workout, engine, wattLock, freeRide });
 
   const trainerSlot = new DeviceSlot<Trainer>({
     sim: () => new SimTrainer(clock, simTrainerConfig),

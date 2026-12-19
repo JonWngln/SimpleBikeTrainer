@@ -1168,6 +1168,49 @@ button.primary {
   margin-top: 0.5rem;
 }
 
+/* --- Profile → Workouts (milestone 19) --- */
+
+.workouts-tab__running {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0.75rem 2.5rem 0.25rem 0.75rem;
+  padding: 0.6rem 0.75rem;
+  background: var(--panel-2);
+  border-left: 3px solid var(--accent);
+  border-radius: 6px;
+}
+
+.workouts-tab__running-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.workouts-tab__running-text small {
+  color: var(--muted);
+}
+
+.workouts-tab__start {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0 0.75rem 0.75rem;
+}
+
+.workouts-tab__start button {
+  white-space: nowrap;
+}
+
+.workouts-tab__start .routes__hint {
+  margin: 0;
+}
+
+.profile-overlay__body .workouts header {
+  margin-right: 2.5rem;
+}
+
 .workout-chart {
   display: block;
   width: 100%;

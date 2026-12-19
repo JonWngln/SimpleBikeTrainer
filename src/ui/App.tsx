@@ -120,6 +120,9 @@ export function App({ session }: { session: Session }) {
             uploader={stravaUploader}
             segmentSync={segmentSync}
             packetLog={packetLog}
+            workouts={workouts}
+            player={workout}
+            rideStatus={ride.status}
             canLeavePage={ride.status === 'idle' || ride.status === 'finished'}
             onSwitchUser={() => {
               setProfileOpen(false);
