@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { usersConfig } from './config';
 import { installKeyboard } from './app/keyboard';
+import { registerServiceWorker } from './app/serviceWorker';
 import { createSession } from './app/session';
 import { chosenInThisTab, markChosen } from './app/users';
 import { SharedDatabase } from './core/storage/sharedDb';
@@ -13,6 +14,7 @@ import './ui/styles.css';
 const root = document.getElementById('root');
 if (!root) throw new Error('Missing #root element');
 const reactRoot = createRoot(root);
+registerServiceWorker();
 
 async function boot(): Promise<void> {
   const shared = new SharedDatabase();

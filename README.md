@@ -10,9 +10,11 @@ A lean, free, open-source indoor cycling app that runs in the browser.
 
 **Status:** all planned milestones are built and ridden on an Elite Direto XR. Known gap: Zwift Click v2 support does not work on real hardware yet. Design and decisions: [`docs/SPEC.md`](docs/SPEC.md).
 
-**Getting it:** clone this repository and run it locally (see Development); there is no hosted version.
+**Getting it:** open **https://jonwngln.github.io/SimpleBikeTrainer/** in Chrome or Edge. Nothing to install. To get it as an app with its own icon and window, click the install icon at the right of the address bar (or menu → *Install SimpleBikeTrainer*). Updates arrive by themselves the next time you open it. Your rides, routes and settings stay in this browser on this computer; clearing the browser's site data deletes them.
 
 **Requirements:** Chrome or Edge on desktop (Web Bluetooth).
+
+**Hosting:** every push to `main` is tested, built and deployed to GitHub Pages by `.github/workflows/pages.yml` (repo settings → Pages → Source: *GitHub Actions*).
 
 ## Development
 
@@ -43,7 +45,7 @@ Choose a workout in the **Start ride** dialog next to the route, or import your 
 SimpleBikeTrainer has no server, so it talks to Strava with **your own Strava API application**:
 
 1. Open [strava.com/settings/api](https://www.strava.com/settings/api) and create an application. Name, website and icon are up to you.
-2. Set **Authorization Callback Domain** to `localhost` (the app runs locally with `npm run dev`).
+2. Set **Authorization Callback Domain** to `jonwngln.github.io` (or `localhost` if you run the app locally with `npm run dev`).
 3. In the app, open the profile (top right) → **Connections** and enter the application's **Client ID** and **Client Secret**. Both are stored only in this browser's IndexedDB.
 4. Click **Connect with Strava** (not during a ride: it leaves the page) and keep all permissions ticked: "upload your activities" is required, the others let the app read your private routes (and, later, your starred segments).
 
