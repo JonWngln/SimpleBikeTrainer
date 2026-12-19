@@ -62,6 +62,19 @@ describe('UserRegistry', () => {
     expect(users.active.name).toBe('Rider 1');
   });
 
+  it('starts the first-start tutorial on a fresh install only', async () => {
+    const fresh = names();
+    const { shared } = await registry(fresh.shared, fresh.legacy);
+    expect((await shared.meta.get('onboarding'))?.value).toBe('welcome');
+
+    const migrated = names();
+    await writeLegacy(migrated.legacy);
+    const { shared: migratedShared, users } = await registry(migrated.shared, migrated.legacy);
+    expect(await migratedShared.meta.get('onboarding')).toBeUndefined();
+    await users.create('Anna');
+    expect(await migratedShared.meta.get('onboarding')).toBeUndefined();
+  });
+
   it('moves routes and caches of the single-user database to the shared one', async () => {
     const n = names();
     await writeLegacy(n.legacy);

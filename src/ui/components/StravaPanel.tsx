@@ -71,6 +71,7 @@ export function StravaPanel({ account, segmentSync, canLeavePage }: { account: S
             <button
               type="button"
               className="primary"
+              data-tour="strava-connect"
               disabled={busy || !canLeavePage}
               title={canLeavePage ? undefined : 'Finish the ride first: connecting leaves this page for strava.com'}
               onClick={() => void connect()}
@@ -106,6 +107,7 @@ function AppForm({
   return (
     <form
       className="strava__form"
+      data-tour="strava-app"
       onSubmit={(e) => {
         e.preventDefault();
         onSave(clientId, secret);

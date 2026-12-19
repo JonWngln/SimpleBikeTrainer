@@ -5,6 +5,8 @@ import { installKeyboard } from './app/keyboard';
 import { registerServiceWorker } from './app/serviceWorker';
 import { createSession } from './app/session';
 import { chosenInThisTab, markChosen } from './app/users';
+import { loadFlags } from './app/flags';
+import { FIRST_PHASE, sharedMetaPersistence } from './core/onboarding/onboarding';
 import { SharedDatabase } from './core/storage/sharedDb';
 import { needsUserPicker, UserRegistry } from './core/users/userRegistry';
 import { App } from './ui/App';
@@ -20,10 +22,13 @@ async function boot(): Promise<void> {
   const shared = new SharedDatabase();
   const users = new UserRegistry(shared, usersConfig);
   await users.init();
+  const flags = loadFlags();
+  // `?tutorial`: run the first-start tutorial again, e.g. to try it out (SPEC §2.3).
+  if (flags.tutorial) await sharedMetaPersistence(shared.meta).save(FIRST_PHASE);
 
   const start = () => {
     markChosen(window.sessionStorage);
-    const session = createSession(shared, users);
+    const session = createSession(shared, users, flags);
     installKeyboard(window, session.input);
     // A reload or closed tab must not leave the trainer held by the old page (it allows one connection).
     window.addEventListener('pagehide', session.releaseDevices);

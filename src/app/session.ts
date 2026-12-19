@@ -56,6 +56,8 @@ import { exportRideFit } from './rideExport';
 import { autoUpload, handleStravaRedirect, nearRoutePriority, saveSegmentEfforts } from './strava';
 import { riderCdaM2, RoadSpeedModel } from '../core/physics/speedModel';
 import { RouteLibrary } from '../core/route/routeLibrary';
+import { Onboarding, sharedMetaPersistence } from '../core/onboarding/onboarding';
+import type { AppFlags } from './flags';
 import { RiderSettingsStore } from '../core/settings/riderSettings';
 import { SbtDatabase } from '../core/storage/db';
 import type { SharedDatabase } from '../core/storage/sharedDb';
@@ -75,7 +77,7 @@ import { createExplore } from './explore';
  * Composition root: wires devices, storage and engine together for the active user (SPEC §2.1).
  * Framework-free. Switching users reloads the page, so a session never changes its user.
  */
-export function createSession(shared: SharedDatabase, users: UserRegistry) {
+export function createSession(shared: SharedDatabase, users: UserRegistry, flags: AppFlags) {
   const clock = new RealClock();
   const user = users.active;
   const db = new SbtDatabase(user.dbName);
@@ -142,19 +144,30 @@ export function createSession(shared: SharedDatabase, users: UserRegistry) {
   // Watt lock hand-over, laps around a mid-ride workout, manual shifting after it (SPEC §3.2, §8).
   bindWorkoutToRide({ workout, engine, wattLock, freeRide });
 
-  const trainerSlot = new DeviceSlot<Trainer>({
-    sim: () => new SimTrainer(clock, simTrainerConfig),
-    bluetooth: () => new FtmsTrainer(connector, clock, bleConfig),
-  });
-  const heartRateSlot = new DeviceSlot<HeartRateMonitor>({
-    // The simulated strap follows whatever power the engine sees (sim or real trainer).
-    sim: () => new SimHeartRate(clock, simHeartRateConfig, () => engine.getSnapshot().powerW),
-    bluetooth: () => new BleHeartRate(connector, clock, bleConfig.reconnect),
-  });
-  const controllerSlot = new DeviceSlot<Controller>({
-    sim: () => new SimController(clock),
-    bluetooth: () => new ZwiftClick(connector, clock, zwiftClickConfig),
-  });
+  // Simulated devices are a debug tool (SPEC §2.3); without debug every slot is Bluetooth.
+  const initialSource: DeviceSource = flags.debug ? 'sim' : 'bluetooth';
+  const trainerSlot = new DeviceSlot<Trainer>(
+    {
+      sim: () => new SimTrainer(clock, simTrainerConfig),
+      bluetooth: () => new FtmsTrainer(connector, clock, bleConfig),
+    },
+    initialSource,
+  );
+  const heartRateSlot = new DeviceSlot<HeartRateMonitor>(
+    {
+      // The simulated strap follows whatever power the engine sees (sim or real trainer).
+      sim: () => new SimHeartRate(clock, simHeartRateConfig, () => engine.getSnapshot().powerW),
+      bluetooth: () => new BleHeartRate(connector, clock, bleConfig.reconnect),
+    },
+    initialSource,
+  );
+  const controllerSlot = new DeviceSlot<Controller>(
+    {
+      sim: () => new SimController(clock),
+      bluetooth: () => new ZwiftClick(connector, clock, zwiftClickConfig),
+    },
+    initialSource,
+  );
   const view = new ViewState({ headingUp: mapConfig.headingUpByDefault });
   const fetchFn = (input: string, init?: RequestInit) => fetch(input, init);
   const explore = createExplore(shared, db, fetchFn, clock, exploreConfig, routeConfig);
@@ -181,7 +194,7 @@ export function createSession(shared: SharedDatabase, users: UserRegistry) {
   heartRateSlot.subscribe(() => engine.setHeartRate(heartRateSlot.device));
 
   const slots = { trainer: trainerSlot, heartRate: heartRateSlot, controller: controllerSlot };
-  void rememberDeviceSources(db, slots).catch((error: unknown) => console.warn('Failed to load device sources', error));
+  void rememberDeviceSources(db, slots, flags.debug).catch((error: unknown) => console.warn('Failed to load device sources', error));
   /** Frees the Bluetooth devices, e.g. before a reload, so the next page can connect at once. */
   const releaseDevices = () => {
     for (const slot of Object.values(slots)) void slot.device.disconnect();
@@ -211,6 +224,8 @@ export function createSession(shared: SharedDatabase, users: UserRegistry) {
     .then(() => segmentSync.load())
     .catch((error: unknown) => console.warn('Strava setup failed', error));
   autoUpload(recorder, history, strava, stravaUploader);
+  const onboarding = new Onboarding(sharedMetaPersistence(shared.meta));
+  void onboarding.load().catch((error: unknown) => console.warn('Failed to load the tutorial state', error));
   saveSegmentEfforts(recorder, history, segmentTracker);
 
   // Ending a ride releases the trainer.
@@ -252,18 +267,27 @@ export function createSession(shared: SharedDatabase, users: UserRegistry) {
     workouts,
     workout,
     explore,
+    onboarding,
+    flags,
     releaseDevices,
   };
 }
 
 const SOURCES_KEY = 'deviceSources';
 
-/** Restores each slot's source (simulator / Bluetooth) from the last visit and saves changes. */
-async function rememberDeviceSources(db: SbtDatabase, slots: Record<string, Pick<DeviceSlot<Device>, 'use' | 'getSnapshot' | 'subscribe'>>): Promise<void> {
+/**
+ * Restores each slot's source (simulator / Bluetooth) from the last visit and saves changes.
+ * A stored simulator is ignored outside debug mode, where only Bluetooth is offered.
+ */
+async function rememberDeviceSources(
+  db: SbtDatabase,
+  slots: Record<string, Pick<DeviceSlot<Device>, 'use' | 'getSnapshot' | 'subscribe'>>,
+  allowSim: boolean,
+): Promise<void> {
   const stored = (await db.settings.get(SOURCES_KEY))?.value as Partial<Record<string, DeviceSource>> | undefined;
   for (const [role, slot] of Object.entries(slots)) {
     const source = stored?.[role];
-    if (source === 'sim' || source === 'bluetooth') slot.use(source);
+    if ((source === 'sim' && allowSim) || source === 'bluetooth') slot.use(source);
   }
   const save = () => {
     const value = Object.fromEntries(Object.entries(slots).map(([role, slot]) => [role, slot.getSnapshot().source]));
