@@ -16,8 +16,11 @@ export class DeviceSlot<T extends Device> {
   private snapshot: SlotSnapshot<T>;
   private readonly changes = new Emitter<SlotSnapshot<T>>();
 
-  constructor(private readonly factories: Record<DeviceSource, () => T>) {
-    this.snapshot = { source: 'sim', device: factories.sim() };
+  constructor(
+    private readonly factories: Record<DeviceSource, () => T>,
+    initial: DeviceSource = 'sim',
+  ) {
+    this.snapshot = { source: initial, device: factories[initial]() };
   }
 
   subscribe = (listener: () => void): Unsubscribe => this.changes.on(listener);

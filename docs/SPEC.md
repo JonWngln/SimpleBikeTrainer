@@ -38,7 +38,7 @@ All data stays local in the browser.
 
 - Ride engine, physics, protocol parsers/drivers and file formats are **plain TypeScript with no React dependency**, unit-testable in Node.
 - All hardware sits behind interfaces: `Trainer`, `HeartRateMonitor`, `Controller`.
-- A **simulated trainer** (configurable cadence; responds to ERG targets with realistic lag) exists from day one and is the default device during development.
+- A **simulated trainer** (configurable cadence; responds to ERG targets with realistic lag) exists from day one and is the default device during development. Users only see simulated devices in debug mode (§2.3).
 - The ride engine ticks at **1 Hz** (recording) with a higher-rate loop for UI/physics interpolation where needed.
 
 ### 2.1 Users (decided 2026-12-19, milestone 17)
@@ -73,6 +73,38 @@ The Strava connection has to be per user anyway: a new Strava API application on
 - Switching is disabled during a ride. A switch stores the new active user and **reloads the page**, so no state of the previous user survives; devices reconnect from the new user's remembered devices.
 - On startup with more than one user, a **Who's riding?** picker comes first (the same tiles), so nobody rides or auto-uploads to Strava as the wrong person. With one user the app starts directly.
 - The Strava OAuth redirect returns to the user who started it (active user and `state` are stored before leaving the page), without the picker.
+
+### 2.2 First-start tutorial (decided 2026-12-19, milestone 20)
+
+The first time SBT opens on a computer, a short tutorial runs as an overlay over the app.
+
+**When it runs**
+
+- Only on a fresh install: when the first user is created and there is no single-user database to migrate. Existing installs and users created later with **+** never see it.
+- Its progress is stored in the shared database (`meta`, key `onboarding`), so it survives reloads and the Strava OAuth redirect. Finishing or skipping it clears that for good; there is no "show again" in the UI. To try it out, the `?tutorial` flag (§2.3) restarts it.
+- A **Skip tutorial** button sits in the bottom-left corner on every step.
+
+**Steps**
+
+1. **Welcome:** a centered card that says what SBT is (smart trainer over Bluetooth, GPX routes and Explore on a map, workouts, virtual shifting, Strava; everything stays in this browser).
+2. **About you:** name, weight and height, with the note that they are used to calculate speed (weight on climbs, height for air resistance). Continuing renames the first user (until then "Rider 1") and saves the weight and height in the rider settings. Values are checked against the same limits as the Rider tab.
+3. **Strava:** a card that explains what the connection is for (upload rides, Strava routes, segments) and that every rider needs their own Strava API application. **Set up Strava** continues with the guided steps; **Later** jumps to the last step.
+4. **Guided Strava setup**, with the rest of the app dimmed, one element highlighted and an arrow with a hint next to it. The step follows what is on screen, so closing the profile or changing the tab leads back to the step that is needed:
+   - **Open profile:** "Click here to open your profile" on the avatar in the top bar.
+   - **Open Connections:** the Connections tab.
+   - **API application:** the Strava form, with instructions: open strava.com/settings/api, create an application (name and category free; website = this app's address; Authorization Callback Domain = this app's host, both with a copy button; Strava then asks for an icon), copy Client ID and Client Secret into the form and save.
+   - **Connect:** "Connect with Strava", which leaves for strava.com and comes back to this step.
+5. **Done:** once Strava is connected (or after **Later**): a card with the next steps (pair the trainer and heart-rate strap in the top bar, pick a route or Explore, start riding) and **Start riding**, which ends the tutorial.
+
+When the tutorial runs again for a user who already has a name, "About you" starts with that name; the automatic "Rider 1" is not offered.
+
+### 2.3 Developer flags (decided 2026-12-19, milestone 20)
+
+URL parameters for development and testing. They are removed from the address bar after reading, so a reload or the Strava redirect does not apply them again.
+
+- **`?debug`** (or `?debug=1`) turns debug mode on, **`?debug=0`** off. The choice is remembered in this browser (`localStorage`, key `sbt.debug`), so an installed app keeps it. Without a stored choice, debug is on on the dev server and off in the deployed app.
+  - Debug mode shows the **simulated devices**: the Simulator / Bluetooth switch in the device popovers and the sim controls. Without debug, every device is Bluetooth, the switch is hidden and a simulator remembered from an earlier visit is ignored.
+- **`?tutorial`** restarts the first-start tutorial (§2.2) on this page load, for the active user.
 
 ## 3. Ride model
 
@@ -127,7 +159,7 @@ A `.zwo` workout runs **while riding a route or Explore**. It is chosen in the s
 
 Layout decided 2026-12-16: no sidebar. The map fills the screen below a slim top bar; everything else floats over the map or opens on demand.
 
-- **Top bar**, left to right: app name and ride status · three **device circles** (Trainer, Heart rate, Controller) whose ring shows the connection state (green connected, dashed yellow connecting, grey disconnected, red on error); clicking one opens a popover with source (Simulator / Bluetooth), device name, error, Connect/Disconnect and, for simulators, the sim controls · **ride buttons** (idle: Start ride; riding: Pause/Resume and Stop; finished: FIT download, Strava upload, New ride) · **profile** button.
+- **Top bar**, left to right: app name and ride status · three **device circles** (Trainer, Heart rate, Controller) whose ring shows the connection state (green connected, dashed yellow connecting, grey disconnected, red on error); clicking one opens a popover with source (Simulator / Bluetooth; only in debug mode, §2.3), device name, error, Connect/Disconnect and, for simulators, the sim controls · **ride buttons** (idle: Start ride; riding: Pause/Resume and Stop; finished: FIT download, Strava upload, New ride) · **profile** button.
 - **Start ride** opens a route dialog (route list, GPX import); the ride starts from there.
 - **Profile overlay** slides in from the right with tabs: Rider (weight, height, bike weight, FTP, drivetrain), Workouts (§8), Rides (history), Connections (Strava), Developer (BLE log), and at the end of the tab bar **Switch user** (§2.1).
 - **Ride data** in two translucent panels (light backdrop blur) over the map:
@@ -397,6 +429,7 @@ Agents cannot pedal or drive Web Bluetooth in automation. Therefore:
 17. **Multiple users** (§2.1): shared and per-user databases, migration of the single-user database, the shared route library with Strava route owners, Switch user and Who's riding? overlays, initials in the top bar.
 18. **Gear estimate** (optional, after testing 16 on real hardware): read the trainer's speed from FTMS Indoor Bike Data, derive the ratio (speed ÷ (cadence × wheel circumference)), snap it to the rider's drivetrain and show it read-only in the gear display. Whether device-side virtual shifting (KICKR BIKE SHIFT, Elite Square) shows up in that speed is unknown until tested.
 19. **Workouts during the ride** (§3, §3.2, §8): start a workout mid-ride and end it from the new Workouts tab in the profile overlay; on any workout end the ride continues in manual shifting; lap marks at workout start and end.
+20. **First-start tutorial** (§2.2): the onboarding state in the shared database, set only on a fresh install; welcome, about-you and Strava cards; the guided Strava setup with highlighted elements; Skip tutorial. Developer flags (§2.3): `?debug` for the simulated devices, `?tutorial` to run the tutorial again.
 
 ## 12. Licensing
 

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import type { PacketLog } from '../../core/ble/packetLog';
 import type { RideStatus } from '../../core/engine/rideEngine';
 import type { Drivetrain } from '../../core/physics/drivetrain';
@@ -24,10 +24,12 @@ const TABS = [
   { id: 'developer', label: 'Developer' },
 ] as const;
 
-type Tab = (typeof TABS)[number]['id'];
+export type ProfileTab = (typeof TABS)[number]['id'];
 
 /** Profile overlay opened from the avatar in the top bar: settings, workouts, ride history, Strava, dev tools. */
 export function ProfileOverlay({
+  tab,
+  onTabChange,
   onClose,
   settings,
   drivetrains,
@@ -42,6 +44,8 @@ export function ProfileOverlay({
   canLeavePage,
   onSwitchUser,
 }: {
+  tab: ProfileTab;
+  onTabChange: (tab: ProfileTab) => void;
   onClose: () => void;
   settings: RiderSettingsStore;
   drivetrains: Drivetrain[];
@@ -56,8 +60,6 @@ export function ProfileOverlay({
   canLeavePage: boolean;
   onSwitchUser: () => void;
 }) {
-  const [tab, setTab] = useState<Tab>('rider');
-
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     document.addEventListener('keydown', onKey);
@@ -70,7 +72,7 @@ export function ProfileOverlay({
       <aside className="profile-overlay__panel" role="dialog" aria-label="Profile">
         <nav className="profile-overlay__tabs" aria-label="Profile sections">
           {TABS.map((t) => (
-            <button key={t.id} type="button" aria-pressed={tab === t.id} onClick={() => setTab(t.id)}>
+            <button key={t.id} type="button" data-tour={`tab-${t.id}`} aria-pressed={tab === t.id} onClick={() => onTabChange(t.id)}>
               {t.label}
             </button>
           ))}

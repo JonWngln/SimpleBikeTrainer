@@ -7,7 +7,8 @@ import { Hud } from './components/Hud';
 import { Icon } from './components/Icon';
 import { LapToast } from './components/LapToast';
 import { MapView } from './components/MapView';
-import { ProfileOverlay } from './components/ProfileOverlay';
+import { ProfileOverlay, type ProfileTab } from './components/ProfileOverlay';
+import { OnboardingTour } from './components/OnboardingTour';
 import { RecoveryBanner } from './components/RecoveryBanner';
 import { RideControls } from './components/RideControls';
 import { SegmentOverlay } from './components/SegmentOverlay';
@@ -34,6 +35,7 @@ export function App({ session }: { session: Session }) {
   // The bottom shift / watt-lock bar is hidden while the workout sets the target (ERG on).
   const workoutTarget = workoutState.status === 'running' && workoutState.ergEnabled && workoutState.targetW !== null;
   const [profileOpen, setProfileOpen] = useState(false);
+  const [profileTab, setProfileTab] = useState<ProfileTab>('rider');
   const closeProfile = useCallback(() => setProfileOpen(false), []);
   const [switchOpen, setSwitchOpen] = useState(false);
   const closeSwitch = useCallback(() => setSwitchOpen(false), []);
@@ -58,7 +60,7 @@ export function App({ session }: { session: Session }) {
           {ride.autoPaused && ' (auto-paused)'}
         </span>
         <div className="topbar__spacer" />
-        <DeviceButtons trainerSlot={trainerSlot} heartRateSlot={heartRateSlot} controllerSlot={controllerSlot} locked={inRide} />
+        <DeviceButtons trainerSlot={trainerSlot} heartRateSlot={heartRateSlot} controllerSlot={controllerSlot} locked={inRide} simulators={session.flags.debug} />
         <div className="topbar__divider" />
         <RideControls engine={engine} ride={ride} routes={routes} recorder={recorder} history={history} strava={strava} uploader={stravaUploader} stravaRoutes={stravaRoutes} workouts={workouts} player={workout} explore={explore} />
         <div className="topbar__divider" />
@@ -68,7 +70,12 @@ export function App({ session }: { session: Session }) {
           aria-label={`Profile: ${userName}`}
           title={userName}
           aria-expanded={profileOpen}
-          onClick={() => setProfileOpen((open) => !open)}
+          data-tour="profile-button"
+          onClick={() => {
+            // Each opening starts on the Rider tab, as before the tab was lifted here.
+            if (!profileOpen) setProfileTab('rider');
+            setProfileOpen(!profileOpen);
+          }}
         >
           <span className="user-avatar">{initialsOf(userName)}</span>
         </button>
@@ -112,6 +119,8 @@ export function App({ session }: { session: Session }) {
         </div>
         {profileOpen && (
           <ProfileOverlay
+            tab={profileTab}
+            onTabChange={setProfileTab}
             onClose={closeProfile}
             settings={settings}
             drivetrains={drivetrains}
@@ -132,6 +141,14 @@ export function App({ session }: { session: Session }) {
         )}
         {switchOpen && <SwitchUserDialog users={session.users} canSwitch={ride.status === 'idle' || ride.status === 'finished'} onClose={closeSwitch} />}
       </main>
+      <OnboardingTour
+        onboarding={session.onboarding}
+        users={session.users}
+        userId={session.user.id}
+        settings={settings}
+        strava={strava}
+        facts={{ profileOpen, profileTab }}
+      />
     </div>
   );
 }

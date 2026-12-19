@@ -47,6 +47,7 @@ function DeviceButton<T extends Device>({
   icon,
   slot,
   locked,
+  simulators,
   open,
   onToggle,
   children,
@@ -55,6 +56,8 @@ function DeviceButton<T extends Device>({
   icon: IconName;
   slot: DeviceSlot<T>;
   locked: boolean;
+  /** Debug mode: offer the simulator next to Bluetooth (SPEC §2.3). */
+  simulators: boolean;
   open: boolean;
   onToggle: () => void;
   children?: (device: T) => ReactNode;
@@ -80,7 +83,7 @@ function DeviceButton<T extends Device>({
             <h3>{label}</h3>
             <span className={`device-pop__state device-pop__state--${state}`}>{STATE_LABEL[state]}</span>
           </header>
-          <SourcePicker slot={slot} locked={locked} />
+          {simulators && <SourcePicker slot={slot} locked={locked} />}
           <p className="device-pop__detail">{device.name}</p>
           {error && <p className="tile__error">{error}</p>}
           {children?.(device)}
@@ -101,12 +104,14 @@ export function DeviceButtons<TT extends Device, TH extends Device>({
   heartRateSlot,
   controllerSlot,
   locked,
+  simulators,
 }: {
   trainerSlot: DeviceSlot<TT>;
   heartRateSlot: DeviceSlot<TH>;
   controllerSlot: DeviceSlot<Controller>;
   /** While riding, the trainer can't be swapped (a brief reconnect is handled automatically). */
   locked: boolean;
+  simulators: boolean;
 }) {
   const [open, setOpen] = useState<Role | null>(null);
   const ref = useRef<HTMLDivElement>(null);
@@ -129,15 +134,16 @@ export function DeviceButtons<TT extends Device, TH extends Device>({
 
   return (
     <div className="devices" ref={ref}>
-      <DeviceButton label="Trainer" icon="bike" slot={trainerSlot} locked={locked} open={open === 'trainer'} onToggle={toggle('trainer')}>
+      <DeviceButton label="Trainer" icon="bike" slot={trainerSlot} locked={locked} simulators={simulators} open={open === 'trainer'} onToggle={toggle('trainer')}>
         {(trainer) => trainer instanceof SimTrainer && <SimRider key={simInstanceKey(trainer)} trainer={trainer} />}
       </DeviceButton>
-      <DeviceButton label="Heart rate" icon="heart" slot={heartRateSlot} locked={false} open={open === 'heartRate'} onToggle={toggle('heartRate')} />
+      <DeviceButton label="Heart rate" icon="heart" slot={heartRateSlot} locked={false} simulators={simulators} open={open === 'heartRate'} onToggle={toggle('heartRate')} />
       <DeviceButton
         label="Controller"
         icon="controller"
         slot={controllerSlot}
         locked={false}
+        simulators={simulators}
         open={open === 'controller'}
         onToggle={toggle('controller')}
       >

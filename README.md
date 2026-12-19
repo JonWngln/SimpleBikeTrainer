@@ -20,11 +20,18 @@ A lean, free, open-source indoor cycling app that runs in the browser.
 
 ```bash
 npm install
-npm run dev        # http://localhost:5173, simulated devices
+npm run dev        # http://localhost:5173, simulated devices (debug mode)
 npm test           # unit tests (Vitest)
 npm run typecheck
 npm run build
 ```
+
+### Flags
+
+URL parameters, removed from the address bar after reading:
+
+- `?debug` / `?debug=0`: show or hide the simulated devices. Remembered in this browser; on by default on the dev server, off in the deployed app.
+- `?tutorial`: run the first-start tutorial again.
 
 ### Real hardware
 

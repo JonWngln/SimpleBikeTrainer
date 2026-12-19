@@ -4,6 +4,14 @@ import { ManualClock } from '../core/time/clock';
 import { DeviceSlot } from './deviceSlot';
 
 describe('DeviceSlot', () => {
+  it('can start with Bluetooth, as outside debug mode', () => {
+    const clock = new ManualClock();
+    const sim = new SimController(clock);
+    const ble = new SimController(clock);
+    const slot = new DeviceSlot({ sim: () => sim, bluetooth: () => ble }, 'bluetooth');
+    expect(slot.getSnapshot()).toEqual({ source: 'bluetooth', device: ble });
+  });
+
   it('starts with the simulator and swaps sources, disconnecting the old device', async () => {
     const clock = new ManualClock();
     const created: SimController[] = [];

@@ -3,6 +3,7 @@ import type { StoredRoute, StoredTerrainTile } from '../storage/db';
 import type { SharedDatabase, StoredUser } from '../storage/sharedDb';
 import type { CachedCell } from '../explore/roadNetwork';
 import { Emitter, type Unsubscribe } from '../util/emitter';
+import { FIRST_PHASE, ONBOARDING_KEY } from '../onboarding/onboarding';
 
 export type User = StoredUser;
 
@@ -133,6 +134,7 @@ export class UserRegistry {
    * move to the shared database (route ids kept, so ride history still points at them; Strava
    * routes become this user's). All shared writes happen in one transaction, so an interrupted
    * migration runs again on the next start. The per-user schema drops the old tables afterwards.
+   * A fresh install (no single-user database) starts the first-start tutorial (SPEC §2.2).
    */
   private async createFirstUser(): Promise<void> {
     const legacy = await readLegacyTables(this.legacyDbName);
@@ -144,11 +146,13 @@ export class UserRegistry {
       await shared.exploreCells.bulkPut(legacy.exploreCells);
       await shared.terrainTiles.bulkPut(legacy.terrainTiles);
       await shared.meta.put({ key: ACTIVE_KEY, value: id });
+      if (!legacy.exists) await shared.meta.put({ key: ONBOARDING_KEY, value: FIRST_PHASE });
     });
   }
 }
 
 interface LegacyTables {
+  exists: boolean;
   routes: StoredRoute[];
   exploreCells: CachedCell[];
   terrainTiles: StoredTerrainTile[];
@@ -156,7 +160,7 @@ interface LegacyTables {
 
 /** Reads the tables that moved to the shared database, from a single-user database as it is on disk. */
 async function readLegacyTables(name: string): Promise<LegacyTables> {
-  const empty: LegacyTables = { routes: [], exploreCells: [], terrainTiles: [] };
+  const empty: LegacyTables = { exists: false, routes: [], exploreCells: [], terrainTiles: [] };
   if (!(await Dexie.exists(name))) return empty;
   // Opened without a schema, so the version on disk stays as it is (no upgrade runs here).
   const db = new Dexie(name);
@@ -165,6 +169,7 @@ async function readLegacyTables(name: string): Promise<LegacyTables> {
     const names = new Set(db.tables.map((t) => t.name));
     const read = async <T>(table: string): Promise<T[]> => (names.has(table) ? ((await db.table(table).toArray()) as T[]) : []);
     return {
+      exists: true,
       routes: await read<StoredRoute>('routes'),
       exploreCells: await read<CachedCell>('exploreCells'),
       terrainTiles: await read<StoredTerrainTile>('terrainTiles'),
