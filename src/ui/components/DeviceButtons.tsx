@@ -3,7 +3,7 @@ import type { DeviceSlot } from '../../app/deviceSlot';
 import { isWebBluetoothAvailable } from '../../core/ble/webBluetooth';
 import { SimController } from '../../core/devices/sim/simController';
 import { SimTrainer } from '../../core/devices/sim/simTrainer';
-import type { ButtonEvent, Controller, Device } from '../../core/devices/types';
+import type { ButtonEvent, ConnectionState, Controller, Device } from '../../core/devices/types';
 import { useConnectionState, useDeviceError, useSlot } from '../hooks';
 import { Icon, type IconName } from './Icon';
 import { SimButtons, SimRider, simInstanceKey } from './SimControls';
@@ -28,6 +28,23 @@ function SourcePicker<T extends Device>({ slot, locked }: { slot: DeviceSlot<T>;
       >
         Bluetooth
       </button>
+    </div>
+  );
+}
+
+/**
+ * Both Click pods show up as "Zwift Click" in the chooser, but only the left one works as the
+ * connection (SPEC §5.3). Waking only the left pod makes it the only entry.
+ */
+function ClickPairingSteps() {
+  return (
+    <div className="pairing-steps">
+      <p className="device-pop__detail">How to connect:</p>
+      <ol>
+        <li>Wake up only the left pod (press one of its buttons).</li>
+        <li>Click Connect and choose “Zwift Click”.</li>
+        <li>Once connected, wake up the right pod and use its buttons.</li>
+      </ol>
     </div>
   );
 }
@@ -60,7 +77,7 @@ function DeviceButton<T extends Device>({
   simulators: boolean;
   open: boolean;
   onToggle: () => void;
-  children?: (device: T) => ReactNode;
+  children?: (device: T, state: ConnectionState) => ReactNode;
 }) {
   const { device } = useSlot(slot);
   const state = useConnectionState(device);
@@ -86,7 +103,7 @@ function DeviceButton<T extends Device>({
           {simulators && <SourcePicker slot={slot} locked={locked} />}
           <p className="device-pop__detail">{device.name}</p>
           {error && <p className="tile__error">{error}</p>}
-          {children?.(device)}
+          {children?.(device, state)}
           <button type="button" onClick={() => void (state === 'disconnected' ? device.connect() : device.disconnect())}>
             {state === 'disconnected' ? 'Connect' : state === 'connecting' ? 'Cancel' : 'Disconnect'}
           </button>
@@ -147,9 +164,10 @@ export function DeviceButtons<TT extends Device, TH extends Device>({
         open={open === 'controller'}
         onToggle={toggle('controller')}
       >
-        {(controller) => (
+        {(controller, state) => (
           <>
             {controller instanceof SimController && <SimButtons controller={controller} />}
+            {!(controller instanceof SimController) && state !== 'connected' && <ClickPairingSteps />}
             <LastButton controller={controller} />
             <p className="device-pop__detail">Keys: ↑/↓ = + / B · W = watt lock · Space = pause</p>
           </>

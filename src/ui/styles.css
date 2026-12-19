@@ -213,6 +213,13 @@ button.primary {
   margin: 0;
 }
 
+.pairing-steps ol {
+  margin: 0.2rem 0 0;
+  padding-left: 1.2rem;
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
 .device-pop__state--connected {
   color: var(--ok);
 }

@@ -14,8 +14,12 @@ export interface BleConnection {
   connect(): Promise<void>;
   /** User-initiated disconnect. Does not fire onDisconnected listeners. */
   disconnect(): void;
+  /** Stops remembering this device for its role, so the next connect opens the chooser. */
+  forget?(): void;
   /** Fires when the link drops without disconnect() being called. */
   onDisconnected(listener: () => void): Unsubscribe;
+  /** Whether the connected device offers this service (one of the requested ones). */
+  hasService(service: BleUuid): Promise<boolean>;
   read(service: BleUuid, characteristic: BleUuid): Promise<DataView>;
   write(service: BleUuid, characteristic: BleUuid, data: Uint8Array): Promise<void>;
   /** Starts notifications or indications. */

@@ -1,4 +1,4 @@
-import type { BleConnection, BleConnector } from '../../ble/transport';
+import { uuidLabel, type BleConnection, type BleConnector, type BleUuid } from '../../ble/transport';
 import {
   CHALLENGE_ACK,
   decodeClickFrame,
@@ -24,6 +24,7 @@ export class ZwiftClick extends BleDevice implements Controller {
   private readonly buttonEmitter = new Emitter<ButtonEvent>();
   private pressed = new Set<ControllerButton>();
   private link: BleConnection | null = null;
+  private service: BleUuid = ZWIFT_CLICK.services[0];
   private cancelIdleReset: Unsubscribe | undefined;
 
   constructor(
@@ -37,7 +38,7 @@ export class ZwiftClick extends BleDevice implements Controller {
       {
         manufacturerIds: [ZWIFT_CLICK.manufacturerId],
         namePrefixes: [ZWIFT_CLICK.namePrefix],
-        optionalServices: [ZWIFT_CLICK.service],
+        optionalServices: [...ZWIFT_CLICK.services, ...ZWIFT_CLICK.diagnosticServices],
         rememberAs: 'controller',
       },
       clock,
@@ -51,12 +52,13 @@ export class ZwiftClick extends BleDevice implements Controller {
 
   protected override async setup(connection: BleConnection): Promise<void> {
     this.link = connection;
+    this.service = await zwiftService(connection);
     // The handshake reply ("RideOn" echo) is informational; the right pod streams either way.
-    await connection.subscribe(ZWIFT_CLICK.service, ZWIFT_CLICK.syncTx, () => {});
-    await connection.subscribe(ZWIFT_CLICK.service, ZWIFT_CLICK.async, (value) => this.handleFrame(value));
+    await connection.subscribe(this.service, ZWIFT_CLICK.syncTx, () => {});
+    await connection.subscribe(this.service, ZWIFT_CLICK.async, (value) => this.handleFrame(value));
     for (const [i, frame] of HANDSHAKE.entries()) {
       if (i > 0) await this.delay(this.config.handshakeGapMs);
-      await connection.write(ZWIFT_CLICK.service, ZWIFT_CLICK.syncRx, frame);
+      await connection.write(this.service, ZWIFT_CLICK.syncRx, frame);
     }
     this.armIdleReset();
   }
@@ -94,11 +96,21 @@ export class ZwiftClick extends BleDevice implements Controller {
 
   private send(frame: Uint8Array): void {
     this.link
-      ?.write(ZWIFT_CLICK.service, ZWIFT_CLICK.syncRx, frame)
+      ?.write(this.service, ZWIFT_CLICK.syncRx, frame)
       .catch((error: unknown) => console.warn('Zwift Click write failed', error));
   }
 
   private delay(ms: number): Promise<void> {
     return new Promise((resolve) => this.clock.after(ms, resolve));
   }
+}
+
+/** The first Zwift service the device offers (SPEC §5.3). */
+async function zwiftService(connection: BleConnection): Promise<BleUuid> {
+  for (const service of ZWIFT_CLICK.services) {
+    if (await connection.hasService(service)) return service;
+  }
+  throw new Error(
+    `${connection.deviceName} offers none of the Zwift services (${ZWIFT_CLICK.services.map(uuidLabel).join(', ')}). Is it a Zwift Click?`,
+  );
 }

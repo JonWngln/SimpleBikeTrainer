@@ -33,7 +33,7 @@ SimpleBikeTrainer (SBT): a browser-based indoor cycling app (Web Bluetooth, map 
 - **Elite Direto XR:** FTMS (`0x1826`) control: ERG + simulation; max 24 % grade; single BLE connection; ERG step response ~3–4 s.
 - **Tacx Neo 2T:** out of scope for now (dropped 2026-12-16, see SPEC §1). Don't implement FE-C.
 - **Heart rate:** standard HRS `0x180D`.
-- **Zwift Click v2:** use the **right pod only** (+, A, B, Y, Z). Left pod is server-locked by Zwift; do **not** implement the unlock (needs Zwift's private server API). Connect via the left pod (BLE endpoint). Service `00000001-19ca-4651-86e5-fa29dcdd09d1`; Async `…0002` notify, SyncRX `…0003` write, SyncTX `…0004` indicate. Plaintext "RideOn" handshake; v2 button frame type `0x23`, protobuf field 1 bitmap, 0 = pressed. Manufacturer ID `0x094A`. Button bitmasks (zwiftboard): A 0x10, B 0x20, Y 0x40, Z 0x80, + 0x1000.
+- **Zwift Click v2:** use the **right pod only** (+, A, B, Y, Z). Left pod is server-locked by Zwift; do **not** implement the unlock (needs Zwift's private server API). Connect via the left pod (BLE endpoint). Service `0xFC82` (verified 2026-12-19 on the left pod; `00000001-19ca-4651-86e5-fa29dcdd09d1` per zwiftboard is the fallback); Async `…0002` notify, SyncRX `…0003` write, SyncTX `…0004` indicate. Plaintext "RideOn" handshake; v2 button frame type `0x23`, protobuf field 1 bitmap, 0 = pressed. Manufacturer ID `0x094A`. Button bitmasks (zwiftboard): A 0x10, B 0x20, Y 0x40, Z 0x80, + 0x1000.
 - Web Bluetooth: `startNotifications()` works despite `0x2902` being write-blocked. Add the Zwift service UUID to `optionalServices`.
 
 ## Licensing (MIT project)
