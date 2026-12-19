@@ -97,6 +97,7 @@ export function createSession(shared: SharedDatabase, users: UserRegistry, flags
       drivetrainId: defaultDrivetrainId,
       shiftingMode: 'virtual',
       manualDifficultyPct: manualShiftingConfig.defaultDifficultyPct,
+      autoPause: engineConfig.autoPause.defaultEnabled,
     },
     riderSettingsLimits,
     [...drivetrains.keys()],
@@ -113,6 +114,7 @@ export function createSession(shared: SharedDatabase, users: UserRegistry, flags
     clock,
     config: engineConfig,
     speedModel: new RoadSpeedModel(physicsConfig, massKg, cdaM2),
+    autoPause: () => settings.getSnapshot().autoPause,
   });
   const wattLock = new WattLock(wattLockConfig, () => engine.getSnapshot().powerAvgW);
   const shifting = new VirtualShifting(virtualShiftingConfig, physicsConfig, drivetrainFor(settings.getSnapshot().drivetrainId));

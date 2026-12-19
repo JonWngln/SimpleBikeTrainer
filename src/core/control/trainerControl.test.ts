@@ -160,6 +160,51 @@ describe('TrainerControl', () => {
     expect(control.getSnapshot()).toEqual({ mode: 'off', targetW: null, gradePct: null });
   });
 
+  it('releases the trainer while auto-paused and drives it again on resume (SPEC §9.1)', () => {
+    const { control, tick, settings } = setup();
+    tick({ status: 'riding' });
+    expect(control.getSnapshot().mode).toBe('shifting');
+    tick({ autoPaused: true });
+    expect(control.getSnapshot()).toEqual({ mode: 'off', targetW: null, gradePct: null });
+    tick({ autoPaused: false });
+    expect(control.getSnapshot().mode).toBe('shifting');
+
+    settings.set({ shiftingMode: 'manual' });
+    tick({ route: route(3) });
+    expect(control.getSnapshot().mode).toBe('manual');
+    tick({ autoPaused: true });
+    expect(control.getSnapshot().mode).toBe('off');
+    tick({ autoPaused: false });
+    expect(control.getSnapshot()).toMatchObject({ mode: 'manual', gradePct: 3 });
+  });
+
+  it('drops the workout ERG target while auto-paused but keeps the watt lock', () => {
+    const clock = new ManualClock(1_000);
+    const ride = new FakeRide();
+    const wattLock = new WattLock({ stepW: 5, largeStepW: 50, minW: 50, maxW: 1000, roundToW: 5, fallbackTargetW: 150 }, () => 200);
+    const drivetrain = buildDrivetrain({ id: 'v', name: 'Virtual', kind: 'virtual', count: 9, minRatio: 1, maxRatio: 3 });
+    const workout = { subscribe: () => () => {}, getSnapshot: () => ({ status: 'running', targetW: 250, ergEnabled: true }) };
+    const control = new TrainerControl({
+      clock,
+      config: { minChangeW: 3 },
+      ride,
+      wattLock,
+      shifting: new VirtualShifting(shiftingConfig, testPhysics, drivetrain),
+      massKg: () => 83,
+      workout,
+    });
+    ride.set({ status: 'riding' });
+    expect(control.getSnapshot()).toMatchObject({ mode: 'workout', targetW: 250 });
+    ride.set({ autoPaused: true });
+    expect(control.getSnapshot().mode).toBe('off');
+    ride.set({ autoPaused: false });
+    expect(control.getSnapshot()).toMatchObject({ mode: 'workout', targetW: 250 });
+
+    wattLock.enable(180);
+    ride.set({ autoPaused: true });
+    expect(control.getSnapshot()).toMatchObject({ mode: 'wattLock', targetW: 180 });
+  });
+
   it('sends the current target to a newly attached trainer', () => {
     const { control, wattLock } = setup();
     wattLock.enable(220);

@@ -11,6 +11,7 @@ const defaults: RiderSettings = {
   drivetrainId: 'a',
   shiftingMode: 'virtual',
   manualDifficultyPct: 100,
+  autoPause: true,
 };
 const limits: RiderSettingsLimits = {
   riderMassKg: [30, 200],
@@ -45,12 +46,13 @@ describe('sanitizeRiderSettings', () => {
           drivetrainId: 'zzz',
           shiftingMode: 'bogus' as never,
           manualDifficultyPct: 400,
+          autoPause: 'yes' as never,
         },
         defaults,
         limits,
         ids,
       ),
-    ).toEqual({ riderMassKg: 200, bikeMassKg: 8, heightCm: 220, ftpW: 300, drivetrainId: 'a', shiftingMode: 'virtual', manualDifficultyPct: 150 });
+    ).toEqual({ riderMassKg: 200, bikeMassKg: 8, heightCm: 220, ftpW: 300, drivetrainId: 'a', shiftingMode: 'virtual', manualDifficultyPct: 150, autoPause: true });
   });
 
   it('keeps a valid shifting mode and fills in manual-shifting fields missing from older settings', () => {
@@ -60,6 +62,12 @@ describe('sanitizeRiderSettings', () => {
       shiftingMode: 'manual',
       manualDifficultyPct: 50,
     });
+  });
+
+  it('keeps auto-pause off and turns it on for settings saved before it existed', () => {
+    const old = { riderMassKg: 80, bikeMassKg: 8, heightCm: 175, ftpW: 250, drivetrainId: 'a' };
+    expect(sanitizeRiderSettings(old, defaults, limits, ids).autoPause).toBe(true);
+    expect(sanitizeRiderSettings({ ...old, autoPause: false }, defaults, limits, ids).autoPause).toBe(false);
   });
 
   it('fills in a missing height from settings saved before it existed', () => {

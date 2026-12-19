@@ -17,6 +17,7 @@ const DIFFICULTY_FIELD = { key: 'manualDifficultyPct', label: 'Manual difficulty
 /**
  * Rider settings (SPEC §6). Saved on blur / Enter; everything else is tuned in JSON. Height scales
  * the CdA. Manual difficulty scales the grade the trainer simulates in manual shifting (§3.1).
+ * Auto-pause (§9.1) is a toggle, saved right away.
  */
 export function RiderSettingsPanel({ store, drivetrains }: { store: RiderSettingsStore; drivetrains: Drivetrain[] }) {
   const settings = useStore(store);
@@ -45,6 +46,13 @@ export function RiderSettingsPanel({ store, drivetrains }: { store: RiderSetting
           </select>
         </label>
         <NumberInput field={DIFFICULTY_FIELD} settings={settings} store={store} />
+        <label className="settings__wide settings__toggle">
+          <input type="checkbox" checked={settings.autoPause} onChange={(e) => void store.update({ autoPause: e.target.checked })} />
+          <span>
+            Auto-pause
+            <small>Pauses the ride when you stop pedaling and the bike comes to a stop; descents can be coasted.</small>
+          </span>
+        </label>
       </div>
     </section>
   );

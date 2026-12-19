@@ -44,6 +44,7 @@ export function App({ session }: { session: Session }) {
   const userName = userList.find((u) => u.id === session.user.id)?.name ?? session.user.name;
 
   const inRide = ride.status === 'riding' || ride.status === 'paused';
+  const autoPaused = ride.status === 'riding' && ride.autoPaused;
   // The engine holds the loaded route; `ride.route` changes whenever it does.
   const route = engine.getRoute();
   const routeSegments = onRoute.route === route ? onRoute.matches : [];
@@ -55,10 +56,7 @@ export function App({ session }: { session: Session }) {
     <div className="app">
       <header className="topbar">
         <h1 className="topbar__name">SimpleBikeTrainer</h1>
-        <span className={`status status--${ride.status}`}>
-          {ride.status}
-          {ride.autoPaused && ' (auto-paused)'}
-        </span>
+        <span className={`status status--${autoPaused ? 'paused' : ride.status}`}>{autoPaused ? 'auto-paused' : ride.status}</span>
         <div className="topbar__spacer" />
         <DeviceButtons trainerSlot={trainerSlot} heartRateSlot={heartRateSlot} controllerSlot={controllerSlot} locked={inRide} simulators={session.flags.debug} />
         <div className="topbar__divider" />
@@ -111,6 +109,12 @@ export function App({ session }: { session: Session }) {
         <SegmentOverlay tracker={segmentTracker} />
         <JunctionOverlay rides={explore.rides} speedMps={ride.speedMps} riding={inRide && exploring} />
         <LapToast lap={ride.manualLap} />
+        {autoPaused && (
+          <div className="auto-pause-notice" role="status">
+            <strong>Auto-paused</strong>
+            <span>Start pedaling to resume</span>
+          </div>
+        )}
         <div className="stage__bottom">
           {!workoutTarget && (
             <FreeRideControls freeRide={freeRide} wattLock={wattLock} shifting={shifting} trainerControl={trainerControl} settings={settings} />

@@ -29,6 +29,8 @@ export interface SpeedInput {
   dtS: number;
   /** Grade at the rider's position. */
   gradePct: number;
+  /** Extra deceleration from the virtual brake (auto-pause, SPEC §9.1); 0 when omitted. */
+  brakeMps2?: number;
 }
 
 /** Turns rider power into road speed. */
@@ -114,7 +116,7 @@ export class RoadSpeedModel implements SpeedModel {
     return this.speedMps;
   }
 
-  update({ powerW, dtS, gradePct }: SpeedInput): number {
+  update({ powerW, dtS, gradePct, brakeMps2 = 0 }: SpeedInput): number {
     if (dtS <= 0) return this.speedMps;
     const mass = this.massKg();
     const cda = this.cdaM2();
@@ -125,7 +127,7 @@ export class RoadSpeedModel implements SpeedModel {
     let v = this.speedMps;
     for (let i = 0; i < steps; i++) {
       const drive = drivePower / Math.max(v, this.config.minDriveSpeedMps);
-      const acceleration = (drive - resistanceForce(v, gradePct, mass, this.config, cda)) / inertialMass;
+      const acceleration = (drive - resistanceForce(v, gradePct, mass, this.config, cda)) / inertialMass - brakeMps2;
       // No rolling backwards: a stalled bike just stops.
       v = Math.max(0, v + acceleration * h);
     }
