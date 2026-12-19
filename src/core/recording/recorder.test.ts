@@ -10,6 +10,7 @@ import { SbtDatabase } from '../storage/db';
 import { ManualClock } from '../time/clock';
 import { RideRecorder, rideName } from './recorder';
 import { RideHistory } from './rideHistory';
+import { testEngineConfig } from '../../../test/testEngine';
 
 const route = buildRoute(
   syntheticLoop({ center: { lat: 47, lon: 8 }, radiusM: 500, pointCount: 80, hills: 1, hillHeightM: 20, baseElevationM: 400 }, 'Test loop'),
@@ -36,7 +37,7 @@ async function session(db: SbtDatabase, start = 1_800_000_000_000) {
   await trainer.connect();
   const engine = new RideEngine({
     clock,
-    config: { tickMs: 1000, powerAverageWindowS: 3, dataTimeoutS: 3, autoPause: { enabled: true, zeroForS: 3 } },
+    config: testEngineConfig,
     speedModel: new SteadyStateFlatSpeedModel(testPhysics),
     trainer,
   });

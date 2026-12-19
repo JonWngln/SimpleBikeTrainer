@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { testPhysics } from '../../../test/testPhysics';
 import { SimHeartRate } from '../devices/sim/simHeartRate';
 import { SimTrainer } from '../devices/sim/simTrainer';
-import { steadyStateFlatSpeed, SteadyStateFlatSpeedModel, type PhysicsConfig, type SpeedInput } from '../physics/speedModel';
+import { testAutoPause } from '../../../test/testEngine';
+import { RoadSpeedModel, steadyStateFlatSpeed, SteadyStateFlatSpeedModel, type PhysicsConfig, type SpeedInput } from '../physics/speedModel';
 import { buildRoute, type RouteConfig } from '../route/route';
 import { syntheticLoop } from '../route/synthetic';
 import { ManualClock } from '../time/clock';
@@ -14,8 +15,9 @@ const engineConfig: EngineConfig = {
   tickMs: 1000,
   powerAverageWindowS: 3,
   dataTimeoutS: 3,
-  autoPause: { enabled: true, zeroForS: 3 },
+  autoPause: testAutoPause,
 };
+const autoPauseOff: Partial<EngineConfig> = { autoPause: { ...testAutoPause, defaultEnabled: false } };
 
 async function setup(overrides: Partial<EngineConfig> = {}) {
   const clock = new ManualClock(1_700_000_000_000);
@@ -87,7 +89,7 @@ describe('RideEngine', () => {
   });
 
   it('averages power and speed over the moving time; coasting counts, pauses do not', async () => {
-    const { clock, trainer, engine, snap } = await setup({ autoPause: { enabled: false, zeroForS: 3 } });
+    const { clock, trainer, engine, snap } = await setup(autoPauseOff);
     engine.start();
     clock.advance(10_000);
     expect(snap().averagePowerW).toBeCloseTo(200);
@@ -121,16 +123,15 @@ describe('RideEngine', () => {
     expect(snap().sampleCount).toBe(20);
   });
 
-  it('auto-pauses after the configured time without pedaling and resumes when pedaling again', async () => {
+  it('auto-pauses once the bike stops without pedaling and resumes when pedaling again', async () => {
     const { clock, trainer, engine, snap } = await setup();
     engine.start();
     clock.advance(10_000);
 
+    // The flat steady-state model stops at once without power.
     trainer.setCadence(0);
-    clock.advance(2_000);
-    expect(snap().autoPaused).toBe(false);
     clock.advance(1_000);
-    expect(snap().autoPaused).toBe(true);
+    expect(snap()).toMatchObject({ status: 'riding', autoPaused: true, speedMps: 0 });
 
     const pausedAt = snap();
     clock.advance(20_000);
@@ -143,8 +144,29 @@ describe('RideEngine', () => {
     expect(snap().distanceM).toBeGreaterThan(pausedAt.distanceM);
   });
 
+  it('auto-pauses at the start until the rider pedals', async () => {
+    const { clock, trainer, engine, snap } = await setup();
+    trainer.setCadence(0);
+    engine.start();
+    clock.advance(5_000);
+    expect(snap()).toMatchObject({ autoPaused: true, movingTimeS: 0, sampleCount: 0 });
+  });
+
+  it('reads the auto-pause setting on every tick', async () => {
+    const { clock, trainer } = await setup();
+    let enabled = false;
+    const engine = new RideEngine({ clock, config: engineConfig, speedModel: new SteadyStateFlatSpeedModel(physics), trainer, autoPause: () => enabled });
+    engine.start();
+    trainer.setCadence(0);
+    clock.advance(3_000);
+    expect(engine.getSnapshot()).toMatchObject({ autoPaused: false, sampleCount: 3 });
+    enabled = true;
+    clock.advance(1_000);
+    expect(engine.getSnapshot()).toMatchObject({ autoPaused: true, sampleCount: 3 });
+  });
+
   it('does not auto-pause when disabled', async () => {
-    const { clock, trainer, engine, snap } = await setup({ autoPause: { enabled: false, zeroForS: 3 } });
+    const { clock, trainer, engine, snap } = await setup(autoPauseOff);
     engine.start();
     trainer.setCadence(0);
     clock.advance(10_000);
@@ -152,7 +174,7 @@ describe('RideEngine', () => {
   });
 
   it('treats stale device data as missing', async () => {
-    const { clock, trainer, engine, snap } = await setup({ autoPause: { enabled: false, zeroForS: 3 } });
+    const { clock, trainer, engine, snap } = await setup(autoPauseOff);
     engine.start();
     clock.advance(5_000);
     await trainer.disconnect();
@@ -409,5 +431,96 @@ describe('RideEngine with a world (Explore)', () => {
     expect(engine.setWorld(null)).toBe(true);
     expect(engine.getRoute()).toBe(route);
     expect(engine.getSnapshot().route!.distanceM).toBe(0);
+  });
+});
+
+describe('RideEngine auto-pause with the road model (SPEC §9.1)', () => {
+  /** A straight road with a constant grade, long enough to coast on. */
+  function slope(gradePct: number) {
+    let distance = 0;
+    const at = (d: number) => ({ lat: 48 + d / 111_195, lon: 11, distanceM: d, elevationM: 500 + (d * gradePct) / 100, gradePct, headingDeg: 0, direction: 'forward' as const, lap: 1 });
+    return {
+      start: () => at((distance = 0)),
+      advance: (meters: number) => at((distance += meters)),
+    };
+  }
+
+  async function ride(gradePct: number, autoPause = true) {
+    const clock = new ManualClock(1_700_000_000_000);
+    const trainer = new SimTrainer(clock, {
+      updateIntervalMs: 250,
+      powerTimeConstantS: 0.001,
+      powerNoiseW: 0,
+      cadenceNoiseRpm: 0,
+      initialRiderPowerW: 250,
+      initialCadenceRpm: 90,
+    });
+    await trainer.connect();
+    const engine = new RideEngine({
+      clock,
+      config: engineConfig,
+      speedModel: new RoadSpeedModel(physics, () => physics.riderMassKg + physics.bikeMassKg),
+      trainer,
+      autoPause: () => autoPause,
+    });
+    engine.setWorld(slope(gradePct));
+    engine.start();
+    clock.advance(60_000);
+    return { clock, trainer, engine, snap: () => engine.getSnapshot() };
+  }
+
+  it('coasts for the coast time, then brakes to a stop and pauses on the flat', async () => {
+    const { clock, trainer, snap } = await ride(0);
+    const cruising = snap().speedMps;
+    expect(cruising).toBeGreaterThan(8);
+
+    trainer.setCadence(0);
+    clock.advance(4_000);
+    // Rolling out: still moving and recording, only aero and rolling slow the bike.
+    expect(snap()).toMatchObject({ autoPaused: false, sampleCount: 64 });
+    expect(snap().speedMps).toBeGreaterThan(cruising - 2);
+
+    const braking = snap().speedMps;
+    clock.advance(1_000);
+    expect(snap().speedMps).toBeLessThan(braking - 1.5);
+
+    clock.advance(10_000);
+    const stopped = snap();
+    expect(stopped).toMatchObject({ autoPaused: true, speedMps: 0 });
+    clock.advance(30_000);
+    expect(snap()).toMatchObject({ distanceM: stopped.distanceM, movingTimeS: stopped.movingTimeS, sampleCount: stopped.sampleCount });
+
+    trainer.setCadence(90);
+    clock.advance(1_000);
+    expect(snap().autoPaused).toBe(false);
+    expect(snap().distanceM).toBeGreaterThan(stopped.distanceM);
+  });
+
+  it('coasts freely on a descent until the coast limit, then brakes and pauses', async () => {
+    const { clock, trainer, snap } = await ride(-5);
+    trainer.setCadence(0);
+    clock.advance(119_000);
+    expect(snap().autoPaused).toBe(false);
+    expect(snap().speedMps).toBeGreaterThan(10);
+
+    clock.advance(15_000);
+    expect(snap()).toMatchObject({ autoPaused: true, speedMps: 0 });
+  });
+
+  it('pauses right away when the trainer data goes missing', async () => {
+    const { clock, trainer, snap } = await ride(-5);
+    await trainer.disconnect();
+    clock.advance(3_000);
+    expect(snap().autoPaused).toBe(false);
+    clock.advance(1_000);
+    expect(snap()).toMatchObject({ autoPaused: true, speedMps: 0 });
+  });
+
+  it('just rolls out without the brake when auto-pause is off', async () => {
+    const { clock, trainer, snap } = await ride(0, false);
+    trainer.setCadence(0);
+    clock.advance(10_000);
+    expect(snap().autoPaused).toBe(false);
+    expect(snap().speedMps).toBeGreaterThan(5);
   });
 });

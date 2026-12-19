@@ -10,10 +10,20 @@ export interface EngineConfig {
   powerAverageWindowS: number;
   /** Device data older than this is treated as missing (power/cadence 0, heart rate unknown). */
   dataTimeoutS: number;
+  /** Auto-pause (SPEC §9.1). "Not pedaling" means power or cadence is 0. */
   autoPause: {
-    enabled: boolean;
-    /** Auto-pause once power or cadence has been 0 for this long (SPEC §9). */
-    zeroForS: number;
+    /** Whether auto-pause is on for a new user; the rider setting overrides it. */
+    defaultEnabled: boolean;
+    /** Not pedaling for this long (off descents) starts the virtual brake. */
+    coastS: number;
+    /** Grades at or below this count as a descent: the bike coasts freely. */
+    descentGradePct: number;
+    /** Not pedaling for this long brakes on descents too. */
+    maxCoastS: number;
+    /** Deceleration of the virtual brake. */
+    brakeMps2: number;
+    /** Not pedaling below this speed auto-pauses the ride. */
+    stopSpeedKmh: number;
   };
 }
 
@@ -114,6 +124,8 @@ export interface RideEngineDeps {
   speedModel: SpeedModel;
   trainer?: Trainer | null;
   heartRate?: HeartRateMonitor | null;
+  /** Whether auto-pause is on (the rider setting), read every tick; `config.autoPause.defaultEnabled` when omitted. */
+  autoPause?: () => boolean;
 }
 
 /**
@@ -135,7 +147,9 @@ export class RideEngine {
   private lapMarks: LapMark[] = [];
   private stopTicking: Unsubscribe | undefined;
   private lastTickAt = 0;
-  private zeroPowerForS = 0;
+  /** Seconds since the rider last pedaled. */
+  private idleForS = 0;
+  private readonly autoPauseEnabled: () => boolean;
   /** Running totals for the ride averages. */
   private workJ = 0;
   private lastAltitudeM: number | null = null;
@@ -149,6 +163,7 @@ export class RideEngine {
     this.clock = deps.clock;
     this.config = deps.config;
     this.speedModel = deps.speedModel;
+    this.autoPauseEnabled = deps.autoPause ?? (() => deps.config.autoPause.defaultEnabled);
     this.powerAverage = new RollingAverage(
       Math.max(1, Math.round((deps.config.powerAverageWindowS * 1000) / deps.config.tickMs)),
     );
@@ -278,7 +293,7 @@ export class RideEngine {
     this.lapMarks = [];
     this.powerAverage.reset();
     this.speedModel.reset();
-    this.zeroPowerForS = 0;
+    this.idleForS = 0;
     this.lastTickAt = now;
     const route = this.routeStart();
     this.workJ = 0;
@@ -299,7 +314,7 @@ export class RideEngine {
     this.lapMarks = [...saved.laps];
     this.powerAverage.reset();
     this.speedModel.reset();
-    this.zeroPowerForS = 0;
+    this.idleForS = 0;
     this.lastTickAt = now;
     const progress = saved.snapshot.route;
     // An Explore ride can't continue where it was (the roads may not be loaded): it starts over.
@@ -330,7 +345,7 @@ export class RideEngine {
 
   resume(): void {
     if (this.snapshot.status !== 'paused') return;
-    this.zeroPowerForS = 0;
+    this.idleForS = 0;
     this.update({ ...this.snapshot, status: 'riding' });
   }
 
@@ -383,17 +398,23 @@ export class RideEngine {
     this.powerAverage.push(powerW);
     const powerAvgW = this.powerAverage.value;
 
-    const idle = powerW <= 0 || cadenceRpm <= 0;
-    this.zeroPowerForS = idle ? this.zeroPowerForS + dtS : 0;
-    const autoPaused = this.config.autoPause.enabled && this.zeroPowerForS >= this.config.autoPause.zeroForS;
+    // Auto-pause (SPEC §9.1): coast on descents, brake elsewhere, pause once (nearly) stopped.
+    const pedaling = powerW > 0 && cadenceRpm > 0;
+    this.idleForS = pedaling ? 0 : this.idleForS + dtS;
+    const autoPause = this.autoPauseEnabled() && !pedaling;
+    const gradePct = current.route?.gradePct ?? 0;
+    const { coastS, descentGradePct, maxCoastS, brakeMps2, stopSpeedKmh } = this.config.autoPause;
+    const braking =
+      autoPause && this.idleForS >= coastS && (gradePct > descentGradePct || this.idleForS >= maxCoastS);
 
-    if (autoPaused) {
+    const speedMps = this.speedModel.update({ powerW, dtS, gradePct, brakeMps2: braking ? brakeMps2 : 0 });
+
+    if (autoPause && (trainerData === undefined || speedMps < stopSpeedKmh / 3.6)) {
       this.speedModel.reset();
       this.update({ ...current, ...live, powerAvgW, autoPaused: true, speedMps: 0 });
       return;
     }
 
-    const speedMps = this.speedModel.update({ powerW, dtS, gradePct: current.route?.gradePct ?? 0 });
     const distanceM = current.distanceM + speedMps * dtS;
     const movingTimeS = current.movingTimeS + dtS;
     const route = this.advanceRoute(current.route, speedMps * dtS);

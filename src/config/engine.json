@@ -3,7 +3,11 @@
   "powerAverageWindowS": 3,
   "dataTimeoutS": 3,
   "autoPause": {
-    "enabled": true,
-    "zeroForS": 3
+    "defaultEnabled": true,
+    "coastS": 5,
+    "descentGradePct": -2,
+    "maxCoastS": 120,
+    "brakeMps2": 1.5,
+    "stopSpeedKmh": 2
   }
 }

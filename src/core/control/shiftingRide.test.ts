@@ -9,6 +9,7 @@ import { ManualClock } from '../time/clock';
 import { TrainerControl } from './trainerControl';
 import { VirtualShifting, type VirtualShiftingConfig } from './virtualShifting';
 import { WattLock } from './wattLock';
+import { testEngineConfig } from '../../../test/testEngine';
 
 const shiftingConfig: VirtualShiftingConfig = {
   wheelCircumferenceM: 2.1,
@@ -37,7 +38,7 @@ async function ride(cadenceRpm: number) {
   const massKg = () => 83;
   const engine = new RideEngine({
     clock,
-    config: { tickMs: 1000, powerAverageWindowS: 3, dataTimeoutS: 3, autoPause: { enabled: true, zeroForS: 3 } },
+    config: testEngineConfig,
     speedModel: new RoadSpeedModel(testPhysics, massKg),
     trainer,
   });

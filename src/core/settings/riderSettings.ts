@@ -14,6 +14,8 @@ export interface RiderSettings {
   shiftingMode: ShiftingMode;
   /** Manual shifting: the route grade is scaled by this before it goes to the trainer. */
   manualDifficultyPct: number;
+  /** Auto-pause on/off (SPEC §9.1). */
+  autoPause: boolean;
 }
 
 /** Virtual: SBT's gears drive ERG targets. Manual: the trainer simulates the road, the rider shifts on the bike. */
@@ -29,7 +31,7 @@ export interface RiderSettingsLimits {
 
 const KEY = 'rider';
 
-/** Clamps numbers to the limits and drops unknown drivetrains and shifting modes; invalid values fall back to the defaults. */
+/** Clamps numbers to the limits and drops unknown drivetrains, shifting modes and non-boolean flags; invalid values fall back to the defaults. */
 export function sanitizeRiderSettings(
   value: Partial<RiderSettings>,
   defaults: RiderSettings,
@@ -55,6 +57,7 @@ export function sanitizeRiderSettings(
     drivetrainId,
     shiftingMode,
     manualDifficultyPct: number('manualDifficultyPct'),
+    autoPause: typeof value.autoPause === 'boolean' ? value.autoPause : defaults.autoPause,
   };
 }
 

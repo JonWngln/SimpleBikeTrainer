@@ -845,6 +845,55 @@ button.primary {
   font-weight: 700;
 }
 
+/* --- Auto-pause (milestone 21) --- */
+
+.auto-pause-notice {
+  position: absolute;
+  top: 28%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  padding: 0.6rem 1.4rem;
+  border-radius: 10px;
+  border: 1px solid var(--warn);
+  background: rgba(17, 20, 24, 0.72);
+  backdrop-filter: blur(6px);
+  color: var(--text);
+  pointer-events: none;
+}
+
+.auto-pause-notice strong {
+  color: var(--warn);
+  font-size: 1.3rem;
+  letter-spacing: 0.02em;
+}
+
+.auto-pause-notice span {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.settings label.settings__toggle {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 0.5rem;
+  color: var(--text);
+}
+
+.settings label.settings__toggle input {
+  width: auto;
+  margin-top: 0.15rem;
+}
+
+.settings__toggle small {
+  display: block;
+  color: var(--muted);
+}
+
 /* --- Recording (milestone 6) --- */
 
 .recovery {

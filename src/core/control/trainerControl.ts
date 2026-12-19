@@ -63,7 +63,8 @@ const OFF: TrainerControlState = { mode: 'off', targetW: null, gradePct: null };
  * Decides how the trainer resists (SPEC §3, §8): a running workout's ERG target while riding
  * (ERG on), else the watt lock when it is on, otherwise the chosen shifting mode while riding
  * (also in a workout's free-ride steps): virtual shifting sends ERG targets, manual shifting
- * sends the road as a simulation. Outside a ride the trainer is released.
+ * sends the road as a simulation. Outside a ride, while paused and while auto-paused (SPEC §9.1)
+ * the trainer is released; the watt lock stays on in all of these.
  */
 export class TrainerControl {
   private trainer: Trainer | null = null;
@@ -99,8 +100,9 @@ export class TrainerControl {
     const lock = this.deps.wattLock.getSnapshot();
     const ride = this.deps.ride.getSnapshot();
     const workout = this.deps.workout?.getSnapshot();
+    const moving = ride.status === 'riding' && !ride.autoPaused;
 
-    if (ride.status === 'riding' && workout?.status === 'running' && workout.ergEnabled && workout.targetW !== null) {
+    if (moving && workout?.status === 'running' && workout.ergEnabled && workout.targetW !== null) {
       // Ramps change every second; send each change, the trainer handles 1 Hz.
       this.applyErg('workout', workout.targetW, true);
       return;
@@ -110,7 +112,7 @@ export class TrainerControl {
       this.applyErg('wattLock', lock.targetW, true);
       return;
     }
-    if (ride.status !== 'riding') {
+    if (!moving) {
       this.set(OFF, { kind: 'released' });
       return;
     }

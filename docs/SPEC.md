@@ -49,7 +49,7 @@ Several people in one household share the same laptop. Each has a **local user**
 
 | Per user | Shared |
 | --- | --- |
-| Rider settings (weight, height, bike, FTP, drivetrain, shifting mode) | Route library: built-in and GPX-imported routes |
+| Rider settings (weight, height, bike, FTP, drivetrain, shifting mode, auto-pause) | Route library: built-in and GPX-imported routes |
 | Ride history and the in-progress checkpoint | Explore road cells and terrain tiles (pure map caches) |
 | Workouts (built-in samples seeded per user) | The user list and the active user |
 | Strava connection: API application, tokens, auto-upload, scopes | |
@@ -161,13 +161,14 @@ Layout decided 2026-12-16: no sidebar. The map fills the screen below a slim top
 
 - **Top bar**, left to right: app name and ride status · three **device circles** (Trainer, Heart rate, Controller) whose ring shows the connection state (green connected, dashed yellow connecting, grey disconnected, red on error); clicking one opens a popover with source (Simulator / Bluetooth; only in debug mode, §2.3), device name, error, Connect/Disconnect and, for simulators, the sim controls · **ride buttons** (idle: Start ride; riding: Pause/Resume and Stop; finished: FIT download, Strava upload, New ride) · **profile** button.
 - **Start ride** opens a route dialog (route list, GPX import); the ride starts from there.
-- **Profile overlay** slides in from the right with tabs: Rider (weight, height, bike weight, FTP, drivetrain), Workouts (§8), Rides (history), Connections (Strava), Developer (BLE log), and at the end of the tab bar **Switch user** (§2.1).
+- **Profile overlay** slides in from the right with tabs: Rider (weight, height, bike weight, FTP, drivetrain, auto-pause), Workouts (§8), Rides (history), Connections (Strava), Developer (BLE log), and at the end of the tab bar **Switch user** (§2.1).
 - **Ride data** in two translucent panels (light backdrop blur) over the map:
   - Left, effort: power (3 s average, large), average power, heart rate, cadence, gear (or watt-lock target; "Manual" in manual shifting), ERG target (the simulated grade in manual shifting).
   - Right, progress: speed (large), average speed, distance, elevation gain, grade, moving time.
   - Averages use moving time only (pauses and auto-pause excluded); average power counts coasting as 0 W. Elevation gain sums the climbs from the first recorded sample, like the saved ride summary.
 - Bottom: the shifting / watt-lock controls and the elevation profile with position marker, both floating. The controls start with a three-way switch **Watt lock | Virtual | Manual** (decided 2026-12-18); below it the ±5/±50 W buttons, the gear selector, or the simulated grade (e.g. "Sim 4.2 %"), depending on the mode.
 - **Workout overlay** (decided 2026-12-16): while a workout runs, a third translucent panel sits on the left **below the effort panel**: workout name and time, interval chart with progress cursor, the current step (target watts, time left, % FTP, cadence target, text event, intensity −/+, Skip) and the list of all steps (title, target, duration; done dimmed, current highlighted with progress, scrolled into view). The effort panel shows intensity instead of the gear, and the bottom shift / watt-lock bar is hidden while the workout sets the target.
+- **Auto-pause notice** (§9.1): while auto-paused, a translucent banner in the upper middle of the map says "Auto-paused · start pedaling to resume". It disappears as soon as the ride moves again. The top-bar status shows "Auto-paused".
 - Map: **heading-up** and zoomed in close (street level) by default; a small button toggles north-up.
 
 ## 5. Hardware
@@ -222,7 +223,7 @@ The mapping lives in `src/config/buttons.json` and is validated at startup. Butt
 
 ## 6. Physics
 
-- Rider settings (UI): rider weight, height, bike weight, FTP, drivetrain preset (e.g. 2×12 50/34 + 11–34, or a virtual 1×24), shifting mode (virtual / manual, remembered from the last ride) and manual-shifting difficulty (§3.1).
+- Rider settings (UI): rider weight, height, bike weight, FTP, drivetrain preset (e.g. 2×12 50/34 + 11–34, or a virtual 1×24), shifting mode (virtual / manual, remembered from the last ride) and manual-shifting difficulty (§3.1), and auto-pause on/off (§9.1).
 - Everything else lives in a **JSON physics config** for tuning by feel: CdA (hoods/drops defaults), Crr, air density, drivetrain inertia/smoothing, ERG target smoothing, power cap, low-cadence threshold and reduction, downhill floor, grade scaling.
   - `src/config/physics.json`: road model (CdA, Crr, air density, rotating mass, default masses).
   - Height scales CdA (decided 2026-12-16): `CdA = cdaM2 · (height / cdaReferenceHeightCm) ^ cdaHeightExponent`. The exponent is deliberately small (0.4: 15 cm taller ≈ +3 % CdA), because tall riders often sit low; set it to 0 to ignore height.
@@ -328,7 +329,7 @@ Implementation notes (milestone 8):
 ## 9. Recording & export
 
 - Record at 1 Hz: position, altitude, power, heart rate, cadence, speed, distance, laps.
-- Auto-pause when power or cadence is 0 for more than 3 s.
+- Auto-pause: see §9.1.
 - **Crash safety:** the in-progress ride is checkpointed to IndexedDB every 5–10 s; on next start the app offers to resume or save an interrupted ride.
 - Ride history in the app: list, download FIT, (re-)upload to Strava, and "export all rides as FIT".
 - FIT export as a **Virtual Ride with GPS track**. The track is continuous (no teleports, see §3).
@@ -339,6 +340,25 @@ Implementation notes (milestone 6):
 - On startup an interrupted ride is offered: **Resume** (selects its route and continues paused; the time in between counts as elapsed, not moving), **Save** or **Discard**. Starting a new ride instead saves the interrupted one, so nothing is overwritten.
 - Manual laps (Z button) become FIT laps. Gaps between samples longer than 2 s (pauses) stop the FIT timer.
 - FIT files are written with Garmin's FIT JavaScript SDK (`@garmin/fitsdk`), loaded only when exporting. "Export all" produces a zip of FIT files.
+
+### 9.1 Auto-pause (decided 2026-12-19, milestone 21)
+
+The rider is **not pedaling** when power or cadence is 0. Auto-pause stops the moving time and the recording, but descents can be coasted and the bike comes to a visible stop instead of jumping to 0 km/h.
+
+| Situation | Behaviour |
+| --- | --- |
+| Pedaling | normal riding |
+| Not pedaling on a descent (grade ≤ `descentGradePct`, −2 %) | coast freely: the road model runs with 0 W, moving time and samples continue |
+| Not pedaling for more than `coastS` (5 s) elsewhere | a virtual brake (`brakeMps2`, 1.5 m/s²) slows the bike |
+| Not pedaling for more than `maxCoastS` (120 s), also on a descent | the brake applies too, so a rider who leaves the bike doesn't roll down a whole pass |
+| Not pedaling and slower than `stopSpeedKmh` (2 km/h) | **auto-paused**: speed 0, no samples, moving time and workout time stop |
+| Trainer data missing (older than `dataTimeoutS`, e.g. connection lost) | auto-paused right away, without coasting |
+| Pedaling again (power and cadence > 0) | the ride continues from standstill |
+
+- Tunables live in `src/config/engine.json` (`autoPause`). A manual pause is never ended by pedaling.
+- While auto-paused the trainer is released like in a manual pause (§5.1): no workout ERG target, virtual or manual shifting. On resume the current target is sent again. The watt lock behaves as in a manual pause (it stays on).
+- **Setting:** auto-pause is a per-user rider setting (Rider tab, default on). Switched off, not pedaling just coasts with the road model (no brake) and the ride never pauses by itself.
+- The screen shows a notice while auto-paused (§4).
 
 ### Strava upload
 
@@ -430,6 +450,7 @@ Agents cannot pedal or drive Web Bluetooth in automation. Therefore:
 18. **Gear estimate** (optional, after testing 16 on real hardware): read the trainer's speed from FTMS Indoor Bike Data, derive the ratio (speed ÷ (cadence × wheel circumference)), snap it to the rider's drivetrain and show it read-only in the gear display. Whether device-side virtual shifting (KICKR BIKE SHIFT, Elite Square) shows up in that speed is unknown until tested.
 19. **Workouts during the ride** (§3, §3.2, §8): start a workout mid-ride and end it from the new Workouts tab in the profile overlay; on any workout end the ride continues in manual shifting; lap marks at workout start and end.
 20. **First-start tutorial** (§2.2): the onboarding state in the shared database, set only on a fresh install; welcome, about-you and Strava cards; the guided Strava setup with highlighted elements; Skip tutorial. Developer flags (§2.3): `?debug` for the simulated devices, `?tutorial` to run the tutorial again.
+21. **Auto-pause** (§9.1): coasting on descents, virtual brake and stop speed in the ride engine, immediate auto-pause on missing trainer data, trainer released while auto-paused, the per-user on/off setting, the on-screen notice.
 
 ## 12. Licensing
 
