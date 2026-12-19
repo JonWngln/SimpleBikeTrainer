@@ -1708,3 +1708,226 @@ button.primary {
   text-transform: uppercase;
   letter-spacing: 0.04em;
 }
+
+/* --- Users (milestone 17) --- */
+
+.user-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.user-avatar--large {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--panel-2);
+  border: 1px solid #343d49;
+  font-size: 1.3rem;
+}
+
+.user-tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: 0.75rem;
+}
+
+.user-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+}
+
+.user-tile__pick {
+  width: 100%;
+  height: 100%;
+  min-height: 9rem;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.9rem 0.5rem;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 10px;
+}
+
+.user-tile__pick:not(:disabled):hover {
+  background: var(--panel-2);
+}
+
+.user-tile__pick:not(:disabled):hover .user-avatar--large,
+.user-tile__pick--active .user-avatar--large {
+  border-color: var(--accent);
+}
+
+.user-tile__pick--active .user-avatar--large {
+  color: var(--accent);
+}
+
+.user-tile__add .user-avatar--large {
+  border-style: dashed;
+  color: var(--muted);
+}
+
+.user-tile__name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-tile__note {
+  font-size: 0.75rem;
+  color: var(--accent);
+}
+
+.user-tile__edit {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  padding: 0.1rem 0.45rem;
+  font-size: 0.75rem;
+  background: transparent;
+  border-color: transparent;
+  color: var(--muted);
+}
+
+.user-tile:hover .user-tile__edit {
+  border-color: #343d49;
+}
+
+.user-tile__form {
+  gap: 0.5rem;
+  padding: 0.9rem 0.5rem;
+  border: 1px solid #343d49;
+  border-radius: 10px;
+  background: var(--panel-2);
+}
+
+.user-tile__form input {
+  width: 100%;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid #343d49;
+  border-radius: 6px;
+  padding: 0.3rem 0.5rem;
+  text-align: center;
+}
+
+.user-tile__actions {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.user-tile__actions button {
+  padding: 0.25rem 0.6rem;
+}
+
+.user-tile__delete {
+  padding: 0.15rem 0.5rem;
+  font-size: 0.75rem;
+  background: transparent;
+  border-color: transparent;
+  color: var(--error);
+}
+
+.user-tile__error {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--error);
+  text-align: center;
+}
+
+.profile-overlay__tabs .profile-overlay__switch {
+  margin-top: auto;
+  border-top: 1px solid #262d36;
+  padding-top: 0.75rem;
+}
+
+.users-dialog {
+  position: absolute;
+  inset: 0;
+  z-index: 11;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.users-dialog__scrim {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.users-dialog__panel {
+  position: relative;
+  width: min(40rem, 94vw);
+  max-height: 80vh;
+  overflow-y: auto;
+  padding: 0.75rem 1rem 1rem;
+  background: var(--panel);
+  border: 1px solid #343d49;
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+
+.users-dialog__panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.75rem;
+}
+
+.users-dialog__panel h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.users-dialog__close {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  background: transparent;
+  border: none;
+}
+
+.users-screen {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  padding: 2rem;
+}
+
+.users-screen__app {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.users-screen h2 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.users-screen .user-tiles {
+  width: min(44rem, 100%);
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 10rem));
+  justify-content: center;
+}
+
+.startup-error {
+  padding: 2rem;
+  color: var(--error);
+}

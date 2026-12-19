@@ -32,6 +32,7 @@ export function ProfileOverlay({
   segmentSync,
   packetLog,
   canLeavePage,
+  onSwitchUser,
 }: {
   onClose: () => void;
   settings: RiderSettingsStore;
@@ -42,6 +43,7 @@ export function ProfileOverlay({
   segmentSync: SegmentSync;
   packetLog: PacketLog;
   canLeavePage: boolean;
+  onSwitchUser: () => void;
 }) {
   const [tab, setTab] = useState<Tab>('rider');
 
@@ -61,6 +63,9 @@ export function ProfileOverlay({
               {t.label}
             </button>
           ))}
+          <button type="button" className="profile-overlay__switch" onClick={onSwitchUser}>
+            Switch user
+          </button>
         </nav>
         <div className="profile-overlay__body">
           <button type="button" className="profile-overlay__close" aria-label="Close profile" onClick={onClose}>

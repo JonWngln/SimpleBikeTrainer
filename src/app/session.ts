@@ -58,6 +58,8 @@ import { riderCdaM2, RoadSpeedModel } from '../core/physics/speedModel';
 import { RouteLibrary } from '../core/route/routeLibrary';
 import { RiderSettingsStore } from '../core/settings/riderSettings';
 import { SbtDatabase } from '../core/storage/db';
+import type { SharedDatabase } from '../core/storage/sharedDb';
+import type { UserRegistry } from '../core/users/userRegistry';
 import { RealClock } from '../core/time/clock';
 import { builtInRoutes } from './builtInRoutes';
 import { DeviceSlot, type DeviceSource } from './deviceSlot';
@@ -68,11 +70,15 @@ import { builtInWorkouts } from './builtInWorkouts';
 import { ViewState } from './viewState';
 import { createExplore } from './explore';
 
-/** Composition root: wires devices, storage and engine together. Framework-free. */
-export function createSession() {
+/**
+ * Composition root: wires devices, storage and engine together for the active user (SPEC §2.1).
+ * Framework-free. Switching users reloads the page, so a session never changes its user.
+ */
+export function createSession(shared: SharedDatabase, users: UserRegistry) {
   const clock = new RealClock();
-  const db = new SbtDatabase();
-  const routes = new RouteLibrary(db, routeConfig);
+  const user = users.active;
+  const db = new SbtDatabase(user.dbName);
+  const routes = new RouteLibrary(shared, { id: user.id, db }, routeConfig);
   const packetLog = new PacketLog();
   const connector = webBluetoothConnector({ log: packetLog, memory: deviceMemory(db), connectTimeoutMs: bleConnectTimeoutMs });
 
@@ -156,7 +162,7 @@ export function createSession() {
   });
   const view = new ViewState({ headingUp: mapConfig.headingUpByDefault });
   const fetchFn = (input: string, init?: RequestInit) => fetch(input, init);
-  const explore = createExplore(db, fetchFn, clock, exploreConfig, routeConfig);
+  const explore = createExplore(shared, db, fetchFn, clock, exploreConfig, routeConfig);
   const input = new ControllerInput(
     clock,
     buttonMapping,
@@ -223,6 +229,8 @@ export function createSession() {
   return {
     clock,
     db,
+    user,
+    users,
     routes,
     builtInRoutes,
     packetLog,

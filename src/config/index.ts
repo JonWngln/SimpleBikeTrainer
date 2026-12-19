@@ -34,6 +34,8 @@ import physicsJson from './physics.json';
 import routeJson from './route.json';
 import simJson from './sim.json';
 import exploreJson from './explore.json';
+import usersJson from './users.json';
+import type { UsersConfig } from '../core/users/userRegistry';
 import type { RoadFilterConfig } from '../core/explore/osm';
 import type { OverpassConfig } from '../core/explore/overpass';
 import type { CellConfig } from '../core/explore/cells';
@@ -78,6 +80,7 @@ export const riderSettingsLimits: RiderSettingsLimits = {
   manualDifficultyPct: manualShiftingConfig.difficultyLimitsPct,
 };
 export const buttonMapping = parseButtonMapping(buttonsJson);
+export const usersConfig: UsersConfig = usersJson;
 export const recorderConfig: RecorderConfig = recordingJson;
 export const stravaConfig: StravaConfig = stravaJson;
 export const stravaReadBudgetConfig: ReadBudgetConfig = stravaJson.readBudget;

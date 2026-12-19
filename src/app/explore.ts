@@ -6,19 +6,23 @@ import { RoadNetwork, type RoadCellCache } from '../core/explore/roadNetwork';
 import { StartPicker, type ExploreStart, type StartStore } from '../core/explore/startPicker';
 import { TerrainSampler, tileUrl, type TerrainTile, type TerrainTileLoader } from '../core/explore/terrain';
 import type { SbtDatabase } from '../core/storage/db';
+import type { SharedDatabase } from '../core/storage/sharedDb';
 import type { Clock } from '../core/time/clock';
 import { Emitter, type Unsubscribe } from '../core/util/emitter';
 
 const START_KEY = 'exploreStart';
 
-/** Wires the Explore road network and start picker to IndexedDB and the network (SPEC §7.1). */
-export function createExplore(db: SbtDatabase, fetchFn: FetchFn, clock: Clock, config: ExploreConfig, routeConfig: RouteConfig) {
+/**
+ * Wires the Explore road network and start picker to IndexedDB and the network (SPEC §7.1).
+ * Road and elevation caches are shared by all users; the start point is the user's own.
+ */
+export function createExplore(shared: SharedDatabase, db: SbtDatabase, fetchFn: FetchFn, clock: Clock, config: ExploreConfig, routeConfig: RouteConfig) {
   const cache: RoadCellCache = {
-    get: (key) => db.exploreCells.get(key),
-    put: async (cell) => void (await db.exploreCells.put(cell)),
+    get: (key) => shared.exploreCells.get(key),
+    put: async (cell) => void (await shared.exploreCells.put(cell)),
   };
   const overpass = new OverpassClient(fetchFn, clock, config.overpass, config.roads);
-  const terrain = new TerrainSampler(browserTerrainLoader(db, fetchFn, config.terrain.tileUrl), config.terrain.zoom);
+  const terrain = new TerrainSampler(browserTerrainLoader(shared, fetchFn, config.terrain.tileUrl), config.terrain.zoom);
   const network = new RoadNetwork(cache, overpass, terrain, clock, {
     cells: config.cells,
     graph: config.graph,
@@ -83,7 +87,7 @@ function isStart(value: unknown): value is ExploreStart {
 }
 
 /** Loads Terrarium PNG tiles (cached as bytes in IndexedDB) and decodes their pixels. Browser only. */
-function browserTerrainLoader(db: SbtDatabase, fetchFn: FetchFn, template: string): TerrainTileLoader {
+function browserTerrainLoader(db: SharedDatabase, fetchFn: FetchFn, template: string): TerrainTileLoader {
   return async (z, x, y) => {
     const key = `${z}/${x}/${y}`;
     let png = (await db.terrainTiles.get(key))?.png;

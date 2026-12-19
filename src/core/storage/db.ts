@@ -1,6 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie';
 import type { RideCheckpoint, RideData, RideRecord } from '../recording/types';
-import type { CachedCell } from '../explore/roadNetwork';
 import type { LatLon } from '../route/geo';
 
 export interface StoredRoute {
@@ -20,6 +19,8 @@ export interface StoredRoute {
   stravaRouteId?: string;
   /** Strava's `updated_at` of the imported version, to re-import edited routes. */
   stravaUpdatedAt?: string;
+  /** The user who imported a Strava route; only they see it. Unset for built-in and GPX routes, which are shared. */
+  ownerUserId?: number;
 }
 
 export interface StoredWorkout {
@@ -73,8 +74,11 @@ export interface Setting {
   value: unknown;
 }
 
+/**
+ * One user's data (SPEC §2.1). Routes and the Explore caches moved to the shared database in
+ * version 7; the user registry copies them over before this schema drops them.
+ */
 export class SbtDatabase extends Dexie {
-  routes!: EntityTable<StoredRoute, 'id'>;
   settings!: EntityTable<Setting, 'key'>;
   /** Finished rides: metadata and summary only, so listing stays cheap. */
   rides!: EntityTable<RideRecord, 'id'>;
@@ -86,10 +90,6 @@ export class SbtDatabase extends Dexie {
   workouts!: EntityTable<StoredWorkout, 'id'>;
   /** The athlete's starred Strava segments (SPEC §9). */
   stravaSegments!: EntityTable<StoredSegment, 'id'>;
-  /** Explore roads per map cell, as fetched from Overpass (SPEC §7.1). */
-  exploreCells!: EntityTable<CachedCell, 'key'>;
-  /** Explore elevation tiles. */
-  terrainTiles!: EntityTable<StoredTerrainTile, 'key'>;
 
   constructor(name = 'sbt') {
     super(name);
@@ -114,6 +114,11 @@ export class SbtDatabase extends Dexie {
     this.version(6).stores({
       exploreCells: 'key',
       terrainTiles: 'key',
+    });
+    this.version(7).stores({
+      routes: null,
+      exploreCells: null,
+      terrainTiles: null,
     });
   }
 }

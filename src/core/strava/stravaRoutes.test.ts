@@ -5,7 +5,9 @@ import { toGpx } from '../route/gpxWriter';
 import type { RouteConfig } from '../route/route';
 import { RouteLibrary } from '../route/routeLibrary';
 import { syntheticLoop } from '../route/synthetic';
+import type Dexie from 'dexie';
 import { SbtDatabase } from '../storage/db';
+import { SharedDatabase } from '../storage/sharedDb';
 import { ManualClock } from '../time/clock';
 import { decodePolyline } from './polyline';
 import { StravaAccount, type StravaConfig } from './stravaAccount';
@@ -21,7 +23,7 @@ const loop = syntheticLoop({ center: { lat: 48, lon: 11 }, radiusM: 800, pointCo
 const loopGpx = toGpx(loop);
 
 let counter = 0;
-const dbs: SbtDatabase[] = [];
+const dbs: Dexie[] = [];
 afterEach(async () => {
   for (const db of dbs.splice(0)) await db.delete();
 });
@@ -40,7 +42,9 @@ async function setup(scope = 'read,read_all,activity:read_all,activity:write') {
   await account.setApp('12345', 'a'.repeat(40));
   await account.beginConnect('http://localhost:5173/');
   await account.completeConnect(new URLSearchParams({ state: 'state-1', code: 'the-code', scope }));
-  const library = new RouteLibrary(db, routeConfig);
+  const shared = new SharedDatabase(`strava-routes-shared-${counter++}`);
+  dbs.push(shared);
+  const library = new RouteLibrary(shared, { id: 1, db }, routeConfig);
   const routes = new StravaRoutes(account, library, strava.fetch, clock, config);
   return { db, strava, clock, account, library, routes };
 }

@@ -1,10 +1,13 @@
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
+import type Dexie from 'dexie';
 import { SbtDatabase } from '../storage/db';
+import { SharedDatabase } from '../storage/sharedDb';
 import { GpxParseError } from './gpx';
 import type { RouteConfig } from './route';
 import { RouteLibrary } from './routeLibrary';
 import { syntheticLoop } from './synthetic';
+import { toGpx } from './gpxWriter';
 
 const config: RouteConfig = {
   resampleSpacingM: 10,
@@ -18,11 +21,17 @@ const config: RouteConfig = {
 const loop = syntheticLoop({ center: { lat: 48, lon: 11 }, radiusM: 800, pointCount: 120, hills: 2, hillHeightM: 30, baseElevationM: 400 }, 'Test loop');
 
 let counter = 0;
-const dbs: SbtDatabase[] = [];
-function library() {
-  const db = new SbtDatabase(`test-${counter++}`);
+const dbs: Dexie[] = [];
+function track<T extends Dexie>(db: T): T {
   dbs.push(db);
-  return new RouteLibrary(db, config);
+  return db;
+}
+
+/** A library for user 1 on a fresh shared database; `forUser` gives another user's view of it. */
+function library() {
+  const shared = track(new SharedDatabase(`shared-test-${counter++}`));
+  const forUser = (id: number) => new RouteLibrary(shared, { id, db: track(new SbtDatabase(`user-test-${counter++}`)) }, config);
+  return Object.assign(forUser(1), { forUser });
 }
 
 afterEach(async () => {
@@ -79,5 +88,28 @@ describe('RouteLibrary', () => {
     const list = await lib.list();
     expect(list).toHaveLength(1);
     expect(list[0]?.builtIn).toBe(true);
+  });
+
+  it('shares GPX routes but keeps Strava routes and the selection per user', async () => {
+    const lib = library();
+    const other = lib.forUser(2);
+    const gpx = await lib.importTrack(loop);
+    const xml = toGpx(loop);
+    const mine = await lib.importStrava({ id: '42', name: 'Mine', updatedAt: 'a' }, xml);
+    const theirs = await other.importStrava({ id: '42', name: 'Theirs', updatedAt: 'a' }, xml);
+
+    expect(theirs.id).not.toBe(mine.id);
+    expect((await lib.list()).map((r) => r.name).sort()).toEqual(['Mine', 'Test loop']);
+    expect((await other.list()).map((r) => r.name).sort()).toEqual(['Test loop', 'Theirs']);
+    expect((await lib.findStrava('42'))?.id).toBe(mine.id);
+    expect((await other.findStrava('42'))?.id).toBe(theirs.id);
+
+    // Re-importing replaces only the user's own copy.
+    const updated = await other.importStrava({ id: '42', name: 'Theirs v2', updatedAt: 'b' }, xml);
+    expect(updated.id).toBe(theirs.id);
+    expect((await lib.findStrava('42'))?.name).toBe('Mine');
+
+    await lib.setSelectedId(gpx.id);
+    expect(await other.getSelectedId()).toBeNull();
   });
 });

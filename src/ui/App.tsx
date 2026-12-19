@@ -17,6 +17,8 @@ import { useRide, useStore } from './hooks';
 import { useRoutes } from './useRoutes';
 import { useWorkouts } from './useWorkouts';
 import { WorkoutPanel } from './components/WorkoutPanel';
+import { SwitchUserDialog } from './components/SwitchUserDialog';
+import { initialsOf } from '../core/users/userRegistry';
 
 export function App({ session }: { session: Session }) {
   const { engine, wattLock, shifting, freeRide, trainerControl, settings, drivetrains, trainerSlot, heartRateSlot, controllerSlot, packetLog } = session;
@@ -33,6 +35,11 @@ export function App({ session }: { session: Session }) {
   const workoutTarget = workoutState.status === 'running' && workoutState.ergEnabled && workoutState.targetW !== null;
   const [profileOpen, setProfileOpen] = useState(false);
   const closeProfile = useCallback(() => setProfileOpen(false), []);
+  const [switchOpen, setSwitchOpen] = useState(false);
+  const closeSwitch = useCallback(() => setSwitchOpen(false), []);
+  const { users: userList } = useStore(session.users);
+  // Follows renames; the session's user itself never changes (switching reloads the page).
+  const userName = userList.find((u) => u.id === session.user.id)?.name ?? session.user.name;
 
   const inRide = ride.status === 'riding' || ride.status === 'paused';
   // The engine holds the loaded route; `ride.route` changes whenever it does.
@@ -58,11 +65,12 @@ export function App({ session }: { session: Session }) {
         <button
           type="button"
           className={`topbar__profile${profileOpen ? ' topbar__profile--open' : ''}`}
-          aria-label="Profile"
+          aria-label={`Profile: ${userName}`}
+          title={userName}
           aria-expanded={profileOpen}
           onClick={() => setProfileOpen((open) => !open)}
         >
-          <Icon name="user" />
+          <span className="user-avatar">{initialsOf(userName)}</span>
         </button>
       </header>
       <RecoveryBanner recorder={recorder} routes={routes} canResume={ride.status === 'idle'} />
@@ -113,8 +121,13 @@ export function App({ session }: { session: Session }) {
             segmentSync={segmentSync}
             packetLog={packetLog}
             canLeavePage={ride.status === 'idle' || ride.status === 'finished'}
+            onSwitchUser={() => {
+              setProfileOpen(false);
+              setSwitchOpen(true);
+            }}
           />
         )}
+        {switchOpen && <SwitchUserDialog users={session.users} canSwitch={ride.status === 'idle' || ride.status === 'finished'} onClose={closeSwitch} />}
       </main>
     </div>
   );

@@ -1,4 +1,5 @@
 import type { SbtDatabase, StoredRoute } from '../storage/db';
+import type { SharedDatabase } from '../storage/sharedDb';
 import type { LatLon } from './geo';
 import { parseGpx, type GpxTrack } from './gpx';
 import { toGpx } from './gpxWriter';
@@ -9,16 +10,25 @@ export type RouteSummary = Omit<StoredRoute, 'gpx'>;
 const SELECTED_KEY = 'selectedRouteId';
 const PREVIEW_POINTS = 80;
 
-/** Persists imported GPX routes in IndexedDB and turns them back into rideable routes. */
+/**
+ * Persists routes in IndexedDB and turns them back into rideable routes (SPEC §2.1): built-in
+ * and GPX routes are shared by all users, Strava routes belong to the user who imported them.
+ * The selected route is the user's own.
+ */
 export class RouteLibrary {
   constructor(
-    private readonly db: SbtDatabase,
+    private readonly db: SharedDatabase,
+    private readonly user: { id: number; db: SbtDatabase },
     private readonly config: RouteConfig,
   ) {}
 
-  /** All routes, newest first, without the (large) GPX text. */
+  /** The routes this user sees, newest first, without the (large) GPX text. */
   async list(): Promise<RouteSummary[]> {
-    const routes = await this.db.routes.orderBy('createdAt').reverse().toArray();
+    const routes = await this.db.routes
+      .orderBy('createdAt')
+      .reverse()
+      .filter((r) => r.ownerUserId === undefined || r.ownerUserId === this.user.id)
+      .toArray();
     return routes.map(({ gpx: _gpx, ...summary }) => summary);
   }
 
@@ -35,8 +45,13 @@ export class RouteLibrary {
    * replaced in place (same id), so a selection or ride history keeps pointing at it.
    */
   async importStrava(strava: { id: string; name: string; updatedAt: string }, xml: string): Promise<RouteSummary> {
-    const fields = { ...this.recordFrom(xml, strava.name, strava.name), stravaRouteId: strava.id, stravaUpdatedAt: strava.updatedAt };
-    const existing = await this.db.routes.where('stravaRouteId').equals(strava.id).first();
+    const fields = {
+      ...this.recordFrom(xml, strava.name, strava.name),
+      stravaRouteId: strava.id,
+      stravaUpdatedAt: strava.updatedAt,
+      ownerUserId: this.user.id,
+    };
+    const existing = await this.ownStrava(strava.id);
     if (existing) {
       const updated = { ...existing, ...fields };
       await this.db.routes.put(updated);
@@ -47,10 +62,14 @@ export class RouteLibrary {
     return summaryOf({ ...record, id });
   }
 
-  /** The library's copy of a Strava route, if imported. */
+  /** This user's copy of a Strava route, if imported. */
   async findStrava(stravaRouteId: string): Promise<RouteSummary | null> {
-    const stored = await this.db.routes.where('stravaRouteId').equals(stravaRouteId).first();
+    const stored = await this.ownStrava(stravaRouteId);
     return stored ? summaryOf(stored) : null;
+  }
+
+  private ownStrava(stravaRouteId: string): Promise<StoredRoute | undefined> {
+    return this.db.routes.where('[ownerUserId+stravaRouteId]').equals([this.user.id, stravaRouteId]).first();
   }
 
   /** Validates GPX text (throws GpxParseError / RouteError) and derives the stored fields. */
@@ -79,17 +98,17 @@ export class RouteLibrary {
 
   async remove(id: number): Promise<void> {
     await this.db.routes.delete(id);
-    if ((await this.getSelectedId()) === id) await this.db.settings.delete(SELECTED_KEY);
+    if ((await this.getSelectedId()) === id) await this.user.db.settings.delete(SELECTED_KEY);
   }
 
   async getSelectedId(): Promise<number | null> {
-    const setting = await this.db.settings.get(SELECTED_KEY);
+    const setting = await this.user.db.settings.get(SELECTED_KEY);
     return typeof setting?.value === 'number' ? setting.value : null;
   }
 
   async setSelectedId(id: number | null): Promise<void> {
-    if (id === null) await this.db.settings.delete(SELECTED_KEY);
-    else await this.db.settings.put({ key: SELECTED_KEY, value: id });
+    if (id === null) await this.user.db.settings.delete(SELECTED_KEY);
+    else await this.user.db.settings.put({ key: SELECTED_KEY, value: id });
   }
 
   /** Adds the built-in routes if the library is empty (first start). */

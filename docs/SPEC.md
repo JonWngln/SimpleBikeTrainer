@@ -10,7 +10,7 @@ Core idea: instead of a 3D world, the rider sees a **map view** of a real GPX ro
 
 ### Non-goals (v1)
 
-- Multiplayer, accounts, any backend server
+- Multiplayer, online accounts, any backend server (local household users are in scope, see §2.1)
 - ANT+ (USB stick)
 - Separate power meter / power match
 - FTP test wizard, training plans
@@ -40,6 +40,39 @@ All data stays local in the browser.
 - All hardware sits behind interfaces: `Trainer`, `HeartRateMonitor`, `Controller`.
 - A **simulated trainer** (configurable cadence; responds to ERG targets with realistic lag) exists from day one and is the default device during development.
 - The ride engine ticks at **1 Hz** (recording) with a higher-rate loop for UI/physics interpolation where needed.
+
+### 2.1 Users (decided 2026-12-19, milestone 17)
+
+Several people in one household share the same laptop. Each has a **local user** with a name; there is no login, password or sync.
+
+**What belongs to whom**
+
+| Per user | Shared |
+| --- | --- |
+| Rider settings (weight, height, bike, FTP, drivetrain, shifting mode) | Route library: built-in and GPX-imported routes |
+| Ride history and the in-progress checkpoint | Explore road cells and terrain tiles (pure map caches) |
+| Workouts (built-in samples seeded per user) | The user list and the active user |
+| Strava connection: API application, tokens, auto-upload, scopes | |
+| Strava routes (imported routes owned by that user), starred segments, sync state, read budget | |
+| Device selection (source and remembered device per role, e.g. each rider's own HR strap) | |
+| Selected route, Explore start point | |
+
+The Strava connection has to be per user anyway: a new Strava API application only admits its owner as athlete (capacity 1), and the rate limit counts per application. The Connections tab says that each rider needs their own API application.
+
+**Storage**
+
+- One IndexedDB database **per user** (`sbt-user-<id>`); every store keeps taking a database, so the per-user code does not change. A shared database `sbt-shared` holds `users` (`id`, `name`, `dbName`, `createdAt`), the active user, the route library and the Explore caches.
+- Routes in the shared library carry an optional owner: a Strava route belongs to the user who imported it and is listed and re-imported only for that user. GPX and built-in routes have no owner. Ride records keep pointing to routes by id.
+- **Migration** from the single-user database: the existing `sbt` database becomes the first user's database as it is (name "Rider 1", renameable). Its routes are moved to `sbt-shared` with their ids kept (Strava routes owned by that user). The Explore caches start empty in `sbt-shared`; the old tables are dropped.
+- Deleting a user deletes their database and their Strava routes.
+
+**UI**
+
+- The profile button in the top bar shows the active user's initials.
+- The profile overlay's tab bar ends with **Switch user**. It opens an overlay with one tile per user (initials and name) and a **+** tile that asks for a name and creates a user. Users can be renamed and deleted there (deleting asks for confirmation and says that the rides are lost). Only other users can be deleted, never the active one, so the last user always stays.
+- Switching is disabled during a ride. A switch stores the new active user and **reloads the page**, so no state of the previous user survives; devices reconnect from the new user's remembered devices.
+- On startup with more than one user, a **Who's riding?** picker comes first (the same tiles), so nobody rides or auto-uploads to Strava as the wrong person. With one user the app starts directly.
+- The Strava OAuth redirect returns to the user who started it (active user and `state` are stored before leaving the page), without the picker.
 
 ## 3. Ride model
 
@@ -86,7 +119,7 @@ Layout decided 2026-12-16: no sidebar. The map fills the screen below a slim top
 
 - **Top bar**, left to right: app name and ride status · three **device circles** (Trainer, Heart rate, Controller) whose ring shows the connection state (green connected, dashed yellow connecting, grey disconnected, red on error); clicking one opens a popover with source (Simulator / Bluetooth), device name, error, Connect/Disconnect and, for simulators, the sim controls · **ride buttons** (idle: Start ride; riding: Pause/Resume and Stop; finished: FIT download, Strava upload, New ride) · **profile** button.
 - **Start ride** opens a route dialog (route list, GPX import); the ride starts from there.
-- **Profile overlay** slides in from the right with tabs: Rider (weight, height, bike weight, FTP, drivetrain), Rides (history), Connections (Strava), Developer (BLE log).
+- **Profile overlay** slides in from the right with tabs: Rider (weight, height, bike weight, FTP, drivetrain), Rides (history), Connections (Strava), Developer (BLE log), and at the end of the tab bar **Switch user** (§2.1).
 - **Ride data** in two translucent panels (light backdrop blur) over the map:
   - Left, effort: power (3 s average, large), average power, heart rate, cadence, gear (or watt-lock target; "Manual" in manual shifting), ERG target (the simulated grade in manual shifting).
   - Right, progress: speed (large), average speed, distance, elevation gain, grade, moving time.
@@ -344,7 +377,8 @@ Agents cannot pedal or drive Web Bluetooth in automation. Therefore:
 14. **Explore riding:** junctions, default direction, dead ends, junction overlay.
 15. **Explore polish:** roundabouts, elevation profile preview, loading ahead.
 16. **Manual shifting** (§3.1): trainer resistance commands (ERG / simulation / released) with byte fixtures, the manual mode in trainer control, the three-way free-ride switch, the button column and the rider setting.
-17. **Gear estimate** (optional, after testing 16 on real hardware): read the trainer's speed from FTMS Indoor Bike Data, derive the ratio (speed ÷ (cadence × wheel circumference)), snap it to the rider's drivetrain and show it read-only in the gear display. Whether device-side virtual shifting (KICKR BIKE SHIFT, Elite Square) shows up in that speed is unknown until tested.
+17. **Multiple users** (§2.1): shared and per-user databases, migration of the single-user database, the shared route library with Strava route owners, Switch user and Who's riding? overlays, initials in the top bar.
+18. **Gear estimate** (optional, after testing 16 on real hardware): read the trainer's speed from FTMS Indoor Bike Data, derive the ratio (speed ÷ (cadence × wheel circumference)), snap it to the rider's drivetrain and show it read-only in the gear display. Whether device-side virtual shifting (KICKR BIKE SHIFT, Elite Square) shows up in that speed is unknown until tested.
 
 ## 12. Licensing
 

@@ -55,6 +55,12 @@ Under profile → **Connections**, **Update** copies your starred Strava segment
 
 Synced segments that lie on the selected route are drawn on the map and the elevation profile. While riding, a popup announces the next segment and shows your time against your PR and the KOM; the results are kept with the ride. The times are virtual and only for comparison: Strava doesn't match virtual rides to real segments.
 
+## Several riders
+
+Several people can share one computer. Each rider has their own settings, rides, workouts, devices and Strava connection; built-in and imported GPX routes are shared. Open the profile (your initials, top right) → **Switch user** to add, rename, delete or switch riders. With more than one rider, the app asks **Who's riding?** when it opens in a new tab.
+
+Every rider needs their own Strava API application (see above): Strava lets only an application's owner connect to it.
+
 ## License
 
 MIT, see [LICENSE](LICENSE).

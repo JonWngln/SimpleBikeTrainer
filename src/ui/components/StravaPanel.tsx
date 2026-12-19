@@ -117,7 +117,7 @@ function AppForm({
           strava.com/settings/api
         </a>{' '}
         with Authorization Callback Domain <code>{window.location.hostname}</code>, then copy its client ID and secret here. They are stored
-        only in this browser.
+        only in this browser. Every rider needs their own application: Strava lets only its owner connect.
       </p>
       <label>
         Client ID
