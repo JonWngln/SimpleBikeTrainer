@@ -271,7 +271,8 @@ button.primary {
 .glass,
 .hud-panel,
 .map-toggle,
-.profile {
+.profile,
+.power-chart {
   background: var(--glass);
   backdrop-filter: blur(var(--glass-blur));
   border: 1px solid var(--glass-border);
@@ -294,8 +295,8 @@ button.primary {
   top: 0.75rem;
   left: 0.75rem;
   z-index: 2;
-  /* Leave room for the shift bar and the elevation profile at the bottom. */
-  max-height: calc(100% - 12.5rem);
+  /* Leave room for the shift bar and the profile / power chart row at the bottom. */
+  max-height: calc(100% - 13.25rem);
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -517,10 +518,125 @@ button.primary {
   box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.4);
 }
 
+/* Elevation profile and power chart side by side (SPEC §4.1). */
+.stage__charts {
+  display: flex;
+  gap: 0.5rem;
+  align-items: stretch;
+}
+
 .profile {
   position: relative;
-  height: 84px;
+  flex: 3;
+  min-width: 0;
+  height: 96px;
   pointer-events: auto;
+  cursor: pointer;
+}
+
+.profile:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The ahead view has a km scale under the curve (doubled class: wins over the base rules below). */
+.profile.profile--ahead svg,
+.profile.profile--ahead .profile__segment,
+.profile.profile--ahead .profile__marker {
+  bottom: 14px;
+}
+
+.profile.profile--ahead svg {
+  height: calc(100% - 32px);
+}
+
+.profile__ridden {
+  fill: rgba(255, 138, 61, 0.32);
+}
+
+.profile__ticks {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 1px;
+  height: 12px;
+  font-size: 0.65rem;
+  line-height: 12px;
+  color: var(--muted);
+}
+
+.profile__ticks span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.profile__ticks span:first-child {
+  transform: translateX(0.4rem);
+}
+
+.profile__ticks span:last-child {
+  transform: translateX(calc(-100% - 0.4rem));
+}
+
+.power-chart {
+  position: relative;
+  flex: 2;
+  min-width: 0;
+  height: 96px;
+  margin-left: auto;
+  pointer-events: auto;
+}
+
+.power-chart svg {
+  position: absolute;
+  inset: 20px 0.5rem 0.4rem;
+  width: calc(100% - 1rem);
+  height: calc(100% - 24px - 0.4rem);
+}
+
+.power-chart__labels {
+  position: absolute;
+  inset: 0 0.75rem auto;
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: var(--muted);
+  padding-top: 0.2rem;
+}
+
+.power-chart__power {
+  color: var(--accent);
+}
+
+.power-chart__hr {
+  color: var(--error);
+}
+
+.power-chart__bars {
+  fill: var(--zone);
+  opacity: 0.85;
+}
+
+.power-chart__ftp {
+  stroke: #fff;
+  stroke-opacity: 0.35;
+  stroke-dasharray: 4 4;
+}
+
+.power-chart__hr-line {
+  fill: none;
+  stroke: var(--error);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.power-chart__empty {
+  position: absolute;
+  inset: 20px 0 0;
+  display: grid;
+  place-items: center;
+  font-size: 0.8rem;
+  color: var(--muted);
 }
 
 .profile svg {

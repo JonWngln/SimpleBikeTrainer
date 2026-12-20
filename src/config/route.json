@@ -4,5 +4,7 @@
   "maxGradePct": 20,
   "loopThresholdM": 50,
   "headingLookaheadM": 40,
-  "minPointSpacingM": 0.5
+  "minPointSpacingM": 0.5,
+  "profileBehindM": 200,
+  "profileAheadM": 2000
 }

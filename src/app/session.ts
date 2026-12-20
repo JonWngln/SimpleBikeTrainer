@@ -98,6 +98,7 @@ export function createSession(shared: SharedDatabase, users: UserRegistry, flags
       shiftingMode: 'virtual',
       manualDifficultyPct: manualShiftingConfig.defaultDifficultyPct,
       autoPause: engineConfig.autoPause.defaultEnabled,
+      profileView: 'ahead',
     },
     riderSettingsLimits,
     [...drivetrains.keys()],

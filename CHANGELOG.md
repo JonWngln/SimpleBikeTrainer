@@ -6,6 +6,13 @@ Versions are `0.MINOR.PATCH`: a milestone or a new feature raises MINOR, a fix o
 
 Format: one `## <version> – <YYYY-MM-DD>` heading per version, newest first, with `### Added`, `### Changed` or `### Fixed` groups of `- ` bullets. The version at the top must match `package.json`; a test checks this.
 
+## 0.22.0 – 2026-12-20
+
+### Added
+
+- Power and heart-rate chart of the last 5 minutes next to the elevation profile: power bars in your training-zone colours with a line at your FTP, heart rate as a red line.
+- The elevation profile shows the next 2 km ahead of you (and the last 200 m behind) by default. Click it to switch to the whole route and back; your choice is remembered. On an out-and-back route the view follows you through the turnaround.
+
 ## 0.21.2 – 2026-12-20
 
 ### Added

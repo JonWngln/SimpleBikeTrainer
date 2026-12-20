@@ -173,10 +173,34 @@ Layout decided 2026-12-16: no sidebar. The map fills the screen below a slim top
   - Left, effort: power (3 s average, large), average power, heart rate, cadence, gear (or watt-lock target; "Manual" in manual shifting), ERG target (the simulated grade in manual shifting).
   - Right, progress: speed (large), average speed, distance, elevation gain, grade, moving time.
   - Averages use moving time only (pauses and auto-pause excluded); average power counts coasting as 0 W. Elevation gain sums the climbs from the first recorded sample, like the saved ride summary.
-- Bottom: the shifting / watt-lock controls and the elevation profile with position marker, both floating. The controls start with a three-way switch **Watt lock | Virtual | Manual** (decided 2026-12-18); below it the ±5/±50 W buttons, the gear selector, or the simulated grade (e.g. "Sim 4.2 %"), depending on the mode.
+- Bottom: the shifting / watt-lock controls and, below them in one row, the elevation profile with position marker and the power / heart-rate chart side by side (§4.1), all floating. The controls start with a three-way switch **Watt lock | Virtual | Manual** (decided 2026-12-18); below it the ±5/±50 W buttons, the gear selector, or the simulated grade (e.g. "Sim 4.2 %"), depending on the mode.
 - **Workout overlay** (decided 2026-12-16): while a workout runs, a third translucent panel sits on the left **below the effort panel**: workout name and time, interval chart with progress cursor, the current step (target watts, time left, % FTP, cadence target, text event, intensity −/+, Skip) and the list of all steps (title, target, duration; done dimmed, current highlighted with progress, scrolled into view). The effort panel shows intensity instead of the gear, and the bottom shift / watt-lock bar is hidden while the workout sets the target.
 - **Auto-pause notice** (§9.1): while auto-paused, a translucent banner in the upper middle of the map says "Auto-paused · start pedaling to resume". It disappears as soon as the ride moves again. The top-bar status shows "Auto-paused".
 - Map: **heading-up** and zoomed in close (street level) by default; a small button toggles north-up.
+
+### 4.1 Elevation profile and power chart (decided 2026-12-20, milestone 22)
+
+The bottom row holds two translucent panels side by side: the elevation profile on the left (about 3/5 of the width) and the power / heart-rate chart on the right (about 2/5).
+
+**Elevation profile**
+
+- Two views; a click anywhere in the profile switches between them:
+  - **Ahead** (default): the last `profileBehindM` (200 m) and the next `profileAheadM` (2 km) **in the direction of travel**, so the rider's marker sits a little in from the left edge instead of at it. The x axis is labelled relative to the rider (−0.2 · 0 · +1 · +2 km); the stretch already ridden is tinted.
+  - **Whole route**: the whole route with the position marker, as before.
+- In the ahead view the window follows the route as ridden: on a loop it continues past the finish into the start; on an out-and-back route it turns at the end and runs back along the route, so on the way back the road ahead is still drawn to the right and the profile does not jump at the turnaround.
+- Both views keep the vertical rule of the whole-route profile (at least 20 m of range, so flat stretches don't look mountainous), the min–max elevation label and the Strava segment ranges (§ Strava routes and segments). In the ahead view a segment is shown only where the window rides it in its own direction (a segment matched on the way back is not drawn on the way out), so no hatching is needed there.
+- The chosen view is remembered as a rider setting (per user), like the shifting mode.
+- Explore (§7.1) has no whole route: its profile is always the ahead view (milestone 15) and the click does nothing.
+- The window lengths are config (`src/config/route.json`).
+
+**Power and heart-rate chart**
+
+- Shows the **last 5 minutes** of moving time (`windowS`, 300 s), newest on the right, built from the ride engine's 1 Hz samples. Pauses and auto-pause are left out, as for the averages (§4).
+- Power: one bar per second, smoothed like the power figure (3 s), coloured by FTP zone (the same zone colours as the interval chart of the workout overlay), with a dashed line at the rider's FTP. The power scale runs from 0 to the larger of 1.5 × FTP and the highest value shown.
+- Heart rate: a red line over the bars on its own fixed scale (60–200 bpm). Without a heart-rate monitor there is no line.
+- No axis numbers: the current values are in the effort panel. The header says "Power · Heart rate · last 5 min" and the FTP.
+- Before the first sample the panel shows a short hint ("Starts when you ride").
+- Window, smoothing and scales are config (`src/config/charts.json`).
 
 ## 5. Hardware
 
@@ -459,6 +483,7 @@ Agents cannot pedal or drive Web Bluetooth in automation. Therefore:
 19. **Workouts during the ride** (§3, §3.2, §8): start a workout mid-ride and end it from the new Workouts tab in the profile overlay; on any workout end the ride continues in manual shifting; lap marks at workout start and end.
 20. **First-start tutorial** (§2.2): the onboarding state in the shared database, set only on a fresh install; welcome, about-you and Strava cards; the guided Strava setup with highlighted elements; Skip tutorial. Developer flags (§2.3): `?debug` for the simulated devices, `?tutorial` to run the tutorial again.
 21. **Auto-pause** (§9.1): coasting on descents, virtual brake and stop speed in the ride engine, immediate auto-pause on missing trainer data, trainer released while auto-paused, the per-user on/off setting, the on-screen notice.
+22. **Elevation profile and power chart** (§4.1): the ahead window along the direction of travel as a pure, tested function (loop wrap, out-and-back turnaround, segments clipped to the window), the click toggle with the view remembered per user, the power / heart-rate chart of the last 5 minutes, the bottom row with both panels side by side.
 
 ## 12. Licensing
 

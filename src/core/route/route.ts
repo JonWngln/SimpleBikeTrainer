@@ -133,6 +133,11 @@ export function positionOnRoute(route: Route, distanceM: number, direction: Rout
   return { ...here, gradePct, distanceM: d, headingDeg, direction };
 }
 
+/** Smoothed elevation at `distanceM` from the route's first point (clamped to the route). */
+export function elevationAt(route: Route, distanceM: number): number {
+  return interpolate(route, clamp(distanceM, 0, route.totalDistanceM)).elevationM;
+}
+
 // --- helpers ---------------------------------------------------------------------
 
 function interpolate(route: Route, d: number): Omit<RoutePosition, 'headingDeg' | 'distanceM' | 'direction'> {

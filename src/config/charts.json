@@ -1,0 +1,9 @@
+{
+  "windowS": 300,
+  "smoothingS": 3,
+  "powerScaleFtpFactor": 1.5,
+  "heartRateScaleBpm": [
+    60,
+    200
+  ]
+}
