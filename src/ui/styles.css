@@ -786,6 +786,91 @@ button.primary {
   flex: 1;
 }
 
+/* --- Version and changelog (Developer tab) --- */
+
+.developer-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.version-panel {
+  background: var(--panel);
+  border-radius: 8px;
+  padding: 0.75rem;
+  margin-right: 2.5rem;
+}
+
+.version-panel h2 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.version-panel__version {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.version-panel__build {
+  margin: 0.2rem 0 0.75rem;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.version-panel h3 {
+  margin: 0 0 0.4rem;
+  font-size: 0.85rem;
+}
+
+.version-panel__release {
+  border-top: 1px solid var(--panel-2);
+  padding: 0.35rem 0;
+  font-size: 0.85rem;
+}
+
+.version-panel__release summary {
+  cursor: pointer;
+  display: flex;
+  gap: 0.6rem;
+  align-items: baseline;
+}
+
+.version-panel__release-version {
+  width: 4rem;
+  flex: none;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.version-panel__release-date {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.version-panel__group h4 {
+  margin: 0.4rem 0 0.1rem;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.version-panel__group ul {
+  margin: 0.1rem 0 0;
+  padding-left: 1.1rem;
+}
+
+.version-panel__group li {
+  margin: 0.15rem 0;
+}
+
+.version-panel code {
+  background: var(--panel-2);
+  border-radius: 3px;
+  padding: 0 0.25rem;
+  font-size: 0.8rem;
+}
+
 /* --- Rider settings (milestone 4) --- */
 
 .settings {

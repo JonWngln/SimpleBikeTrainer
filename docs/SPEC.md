@@ -106,6 +106,13 @@ URL parameters for development and testing. They are removed from the address ba
   - Debug mode shows the **simulated devices**: the Simulator / Bluetooth switch in the device popovers and the sim controls. Without debug, every device is Bluetooth, the switch is hidden and a simulator remembered from an earlier visit is ignored.
 - **`?tutorial`** restarts the first-start tutorial (§2.2) on this page load, for the active user.
 
+### 2.4 Version and changelog (decided 2026-12-20)
+
+- Versions are `0.MINOR.PATCH`: a milestone or new feature raises MINOR, a fix or small change raises PATCH. Up to 0.21 the minor number matched the milestone number. 1.0.0 is the author's decision.
+- `package.json` holds the version; `CHANGELOG.md` in the repo root lists every version, newest first, with its date and grouped changes (Added / Changed / Fixed). A test keeps the two in step, so a deploy without a changelog entry fails.
+- Every change merged into `main` gets a new version and a changelog entry in the same pull request.
+- The Developer tab of the profile overlay shows the version, the build (short commit hash and build time, so you can see whether an installed app has picked up a deploy) and the changelog with the newest version open.
+
 ## 3. Ride model
 
 **A route is always running.** Map and elevation profile are always visible. The map is the equivalent of Zwift's 3D rendering.
@@ -161,7 +168,7 @@ Layout decided 2026-12-16: no sidebar. The map fills the screen below a slim top
 
 - **Top bar**, left to right: app name and ride status · three **device circles** (Trainer, Heart rate, Controller) whose ring shows the connection state (green connected, dashed yellow connecting, grey disconnected, red on error); clicking one opens a popover with source (Simulator / Bluetooth; only in debug mode, §2.3), device name, error, Connect/Disconnect and, for simulators, the sim controls · **ride buttons** (idle: Start ride; riding: Pause/Resume and Stop; finished: FIT download, Strava upload, New ride) · **profile** button.
 - **Start ride** opens a route dialog (route list, GPX import); the ride starts from there.
-- **Profile overlay** slides in from the right with tabs: Rider (weight, height, bike weight, FTP, drivetrain, auto-pause), Workouts (§8), Rides (history), Connections (Strava), Developer (BLE log), and at the end of the tab bar **Switch user** (§2.1).
+- **Profile overlay** slides in from the right with tabs: Rider (weight, height, bike weight, FTP, drivetrain, auto-pause), Workouts (§8), Rides (history), Connections (Strava), Developer (version, build and changelog, §2.4; BLE log), and at the end of the tab bar **Switch user** (§2.1).
 - **Ride data** in two translucent panels (light backdrop blur) over the map:
   - Left, effort: power (3 s average, large), average power, heart rate, cadence, gear (or watt-lock target; "Manual" in manual shifting), ERG target (the simulated grade in manual shifting).
   - Right, progress: speed (large), average speed, distance, elevation gain, grade, moving time.

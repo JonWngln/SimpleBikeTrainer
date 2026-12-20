@@ -1,4 +1,5 @@
 /// <reference types="vitest/config" />
+import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { defineConfig, type Plugin } from 'vite';
@@ -28,7 +29,25 @@ function serviceWorker(): Plugin {
   };
 }
 
+/** Short commit hash of the build: GITHUB_SHA on CI, else the local checkout, else "dev". */
+function commitHash(): string {
+  if (process.env.GITHUB_SHA) return process.env.GITHUB_SHA.slice(0, 7);
+  try {
+    return execSync('git rev-parse --short HEAD', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+  } catch {
+    return 'dev';
+  }
+}
+
+const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { version: string };
+
 export default defineConfig({
+  // Build info shown in Profile → Developer (src/app/buildInfo.ts).
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+    __APP_COMMIT__: JSON.stringify(commitHash()),
+    __APP_BUILD_DATE__: JSON.stringify(new Date().toISOString()),
+  },
   // Relative base so the build works on GitHub Pages under /<repo>/.
   base: './',
   plugins: [react(), serviceWorker()],

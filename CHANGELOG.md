@@ -1,0 +1,163 @@
+# Changelog
+
+What changed in each version of SimpleBikeTrainer. The app shows this file in Profile → Developer.
+
+Versions are `0.MINOR.PATCH`: a milestone or a new feature raises MINOR, a fix or small change raises PATCH. Up to 0.21 the minor number is the milestone number from `docs/SPEC.md` §11 (milestones 15 and 18 are not built yet, so there is no 0.15 or 0.18).
+
+Format: one `## <version> – <YYYY-MM-DD>` heading per version, newest first, with `### Added`, `### Changed` or `### Fixed` groups of `- ` bullets. The version at the top must match `package.json`; a test checks this.
+
+## 0.21.2 – 2026-12-20
+
+### Added
+
+- Version number, build and this changelog in Profile → Developer.
+
+## 0.21.1 – 2026-12-19
+
+### Fixed
+
+- Zwift Click v2 connects again: SBT now uses the service `0xFC82` that the Click offers, with the older 128-bit service as fallback.
+- Bluetooth errors after the device chooser are shown instead of hidden, and a device that failed its first connect is forgotten.
+
+### Added
+
+- The controller popover explains how to pair the Click (left pod first).
+- The BLE log records connection steps and lists the services a device offers when one is missing.
+
+## 0.21.0 – 2026-12-19
+
+### Added
+
+- Auto-pause: the ride pauses when you stop pedalling, coasting on descents and a virtual brake are taken into account, and it pauses at once when trainer data is missing.
+- The trainer is released while auto-paused, and an on-screen notice shows the pause.
+- Auto-pause can be turned on or off per rider.
+
+## 0.20.0 – 2026-12-19
+
+### Added
+
+- First-start tutorial: welcome, about you and a guided Strava setup with highlighted elements; it can be skipped.
+- Developer flags: `?debug` shows the simulated devices, `?tutorial` runs the tutorial again.
+
+## 0.19.1 – 2026-12-19
+
+### Added
+
+- SBT is hosted on GitHub Pages and can be installed as an app (PWA) that opens offline.
+
+## 0.19.0 – 2026-12-19
+
+### Added
+
+- Start and end a workout during a ride from the new Workouts tab.
+- After a workout ends, the ride continues in manual shifting; lap marks at workout start and end.
+
+## 0.17.0 – 2026-12-19
+
+### Added
+
+- Several riders per household: Switch user, "Who's riding?" and the rider's initials in the top bar.
+- Each rider has their own data; the route library is shared.
+
+## 0.16.0 – 2026-12-18
+
+### Added
+
+- Manual shifting: set the trainer's resistance yourself, with a three-way switch for free rides (Watt lock, Virtual, Manual).
+
+## 0.14.0 – 2026-12-16
+
+### Added
+
+- Explore riding: choose your way at junctions, with a default direction and dead-end handling.
+
+## 0.13.0 – 2026-12-16
+
+### Added
+
+- Explore mode: ride open roads from OpenStreetMap with elevation, starting at a point you pick on the map.
+
+## 0.12.0 – 2026-12-16
+
+### Added
+
+- Live Strava segment overlay during the ride and segment results afterwards.
+
+## 0.11.0 – 2026-12-16
+
+### Added
+
+- Starred Strava segments shown on the route map and elevation profile.
+
+## 0.10.0 – 2026-12-16
+
+### Added
+
+- Strava segment sync that stays within the API read limits and resumes where it stopped.
+
+## 0.9.0 – 2026-12-16
+
+### Added
+
+- Strava routes in the start dialog.
+
+## 0.8.0 – 2026-12-16
+
+### Added
+
+- `.zwo` workouts with ERG control and a workout overlay, combinable with routes.
+
+## 0.7.1 – 2026-12-16
+
+### Changed
+
+- New layout: a slim top bar with device circles, floating ride panels over the map and a profile overlay.
+- Rider height now scales air resistance.
+
+## 0.7.0 – 2026-12-16
+
+### Added
+
+- Upload rides to Strava.
+
+## 0.6.0 – 2026-12-16
+
+### Added
+
+- Ride recording with crash-safe checkpoints, ride history and FIT export.
+
+## 0.5.0 – 2026-12-16
+
+### Added
+
+- Zwift Click v2 (right pod) and keyboard controls.
+
+## 0.4.0 – 2026-12-14
+
+### Added
+
+- Road physics and virtual shifting, tunable in JSON config.
+
+## 0.3.0 – 2026-12-14
+
+### Added
+
+- Elite Direto XR over Bluetooth (FTMS), heart-rate strap and watt lock for free rides.
+
+## 0.2.1 – 2026-12-14
+
+### Changed
+
+- A→B routes are ridden out and back instead of jumping back to the start.
+
+## 0.2.0 – 2026-12-14
+
+### Added
+
+- GPX routes on a map with an elevation profile.
+
+## 0.1.0 – 2026-12-14
+
+### Added
+
+- First version: simulated trainer and ride engine.
