@@ -14,6 +14,7 @@ import { Icon } from './Icon';
 import { RideHistoryPanel } from './RideHistoryPanel';
 import { RiderSettingsPanel } from './RiderSettingsPanel';
 import { StravaPanel } from './StravaPanel';
+import { VersionPanel } from './VersionPanel';
 import { WorkoutsTab } from './WorkoutsTab';
 
 const TABS = [
@@ -88,7 +89,12 @@ export function ProfileOverlay({
           {tab === 'workouts' && <WorkoutsTab workouts={workouts} player={player} rideStatus={rideStatus} onStarted={onClose} />}
           {tab === 'rides' && <RideHistoryPanel history={history} strava={strava} uploader={uploader} />}
           {tab === 'connections' && <StravaPanel account={strava} segmentSync={segmentSync} canLeavePage={canLeavePage} />}
-          {tab === 'developer' && <BleLogPanel log={packetLog} />}
+          {tab === 'developer' && (
+            <div className="developer-tab">
+              <VersionPanel />
+              <BleLogPanel log={packetLog} />
+            </div>
+          )}
         </div>
       </aside>
     </div>

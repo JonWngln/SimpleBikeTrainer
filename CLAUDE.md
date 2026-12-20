@@ -27,6 +27,7 @@ SimpleBikeTrainer (SBT): a browser-based indoor cycling app (Web Bluetooth, map 
 
 - One milestone (see SPEC §11) per branch. Keep scope to that milestone.
 - Commit only when the author asks.
+- **Version and changelog in every PR to `main`:** bump `version` in `package.json` (`npm version <x.y.z> --no-git-tag-version`) and add a matching entry at the top of `CHANGELOG.md` in the same branch, before it is merged. A milestone or new feature raises MINOR, a fix or small change raises PATCH; 1.0.0 is the author's call. Write entries for riders, not as commit messages. A test fails if the two versions differ. Format: see the top of `CHANGELOG.md`.
 
 ## Hardware facts (verified 2026-12)
 
