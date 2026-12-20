@@ -16,7 +16,12 @@ export interface RiderSettings {
   manualDifficultyPct: number;
   /** Auto-pause on/off (SPEC §9.1). */
   autoPause: boolean;
+  /** Elevation profile view, switched by clicking the profile (SPEC §4.1). */
+  profileView: ProfileView;
 }
+
+/** Ahead: the stretch around the rider along the direction of travel. Route: the whole route. */
+export type ProfileView = 'ahead' | 'route';
 
 /** Virtual: SBT's gears drive ERG targets. Manual: the trainer simulates the road, the rider shifts on the bike. */
 export type ShiftingMode = 'virtual' | 'manual';
@@ -31,7 +36,7 @@ export interface RiderSettingsLimits {
 
 const KEY = 'rider';
 
-/** Clamps numbers to the limits and drops unknown drivetrains, shifting modes and non-boolean flags; invalid values fall back to the defaults. */
+/** Clamps numbers to the limits and drops unknown drivetrains, shifting modes, profile views and non-boolean flags; invalid values fall back to the defaults. */
 export function sanitizeRiderSettings(
   value: Partial<RiderSettings>,
   defaults: RiderSettings,
@@ -58,6 +63,7 @@ export function sanitizeRiderSettings(
     shiftingMode,
     manualDifficultyPct: number('manualDifficultyPct'),
     autoPause: typeof value.autoPause === 'boolean' ? value.autoPause : defaults.autoPause,
+    profileView: value.profileView === 'ahead' || value.profileView === 'route' ? value.profileView : defaults.profileView,
   };
 }
 

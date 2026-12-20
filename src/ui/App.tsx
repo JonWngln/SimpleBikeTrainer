@@ -1,8 +1,9 @@
 import { useCallback, useState } from 'react';
 import type { Session } from '../app/session';
-import { mapConfig } from '../config';
+import { mapConfig, powerChartConfig, profileWindowConfig } from '../config';
 import { DeviceButtons } from './components/DeviceButtons';
 import { ElevationProfile } from './components/ElevationProfile';
+import { PowerChart } from './components/PowerChart';
 import { Hud } from './components/Hud';
 import { Icon } from './components/Icon';
 import { LapToast } from './components/LapToast';
@@ -32,6 +33,11 @@ export function App({ session }: { session: Session }) {
   const workouts = useWorkouts(workoutLibrary);
   const workoutState = useStore(workout);
   const onRoute = useStore(segmentsOnRoute);
+  const rider = useStore(settings);
+  const toggleProfileView = useCallback(
+    () => void settings.update({ profileView: settings.getSnapshot().profileView === 'ahead' ? 'route' : 'ahead' }),
+    [settings],
+  );
   // The bottom shift / watt-lock bar is hidden while the workout sets the target (ERG on).
   const workoutTarget = workoutState.status === 'running' && workoutState.ergEnabled && workoutState.targetW !== null;
   const [profileOpen, setProfileOpen] = useState(false);
@@ -119,7 +125,19 @@ export function App({ session }: { session: Session }) {
           {!workoutTarget && (
             <FreeRideControls freeRide={freeRide} wattLock={wattLock} shifting={shifting} trainerControl={trainerControl} settings={settings} />
           )}
-          {route && <ElevationProfile route={route} progress={ride.route} segments={routeSegments} />}
+          <div className="stage__charts">
+            {route && (
+              <ElevationProfile
+                route={route}
+                progress={ride.route}
+                segments={routeSegments}
+                view={rider.profileView}
+                config={profileWindowConfig}
+                onToggle={toggleProfileView}
+              />
+            )}
+            <PowerChart samples={engine.getSamples()} sampleCount={ride.sampleCount} ftpW={rider.ftpW} config={powerChartConfig} />
+          </div>
         </div>
         {profileOpen && (
           <ProfileOverlay
