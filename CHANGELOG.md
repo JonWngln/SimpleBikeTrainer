@@ -6,6 +6,12 @@ Versions are `0.MINOR.PATCH`: a milestone or a new feature raises MINOR, a fix o
 
 Format: one `## <version> – <YYYY-MM-DD>` heading per version, newest first, with `### Added`, `### Changed` or `### Fixed` groups of `- ` bullets. The version at the top must match `package.json`; a test checks this.
 
+## 0.24.0 – 2026-12-21
+
+### Added
+
+- Lap overview: after your first lap (Z on the Zwift Click), the left side shows the lap you're riding with its time, average power and heart rate, and below it all earlier laps, newest first. During a workout the workout panel stays there; the laps come back when it ends.
+
 ## 0.23.0 – 2026-12-21
 
 ### Changed

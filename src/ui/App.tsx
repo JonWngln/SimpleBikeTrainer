@@ -6,6 +6,7 @@ import { ElevationProfile } from './components/ElevationProfile';
 import { PowerChart } from './components/PowerChart';
 import { Hud } from './components/Hud';
 import { Icon } from './components/Icon';
+import { LapPanel } from './components/LapPanel';
 import { LapToast } from './components/LapToast';
 import { MapView } from './components/MapView';
 import { ProfileOverlay, type ProfileTab } from './components/ProfileOverlay';
@@ -24,7 +25,7 @@ import { initialsOf } from '../core/users/userRegistry';
 
 export function App({ session }: { session: Session }) {
   const { engine, wattLock, shifting, freeRide, trainerControl, settings, drivetrains, trainerSlot, heartRateSlot, controllerSlot, packetLog } = session;
-  const { routes: library, builtInRoutes, view, history, recorder, strava, stravaUploader, stravaRoutes, segmentSync, segmentsOnRoute, segmentTracker, workouts: workoutLibrary, workout, explore } = session;
+  const { routes: library, builtInRoutes, view, history, recorder, strava, stravaUploader, stravaRoutes, segmentSync, segmentsOnRoute, segmentTracker, laps, workouts: workoutLibrary, workout, explore } = session;
   const ride = useRide(engine);
   const control = useStore(trainerControl);
   const gear = useStore(shifting);
@@ -32,6 +33,7 @@ export function App({ session }: { session: Session }) {
   const routes = useRoutes(library, engine, builtInRoutes);
   const workouts = useWorkouts(workoutLibrary);
   const workoutState = useStore(workout);
+  const hasLaps = useStore(laps).completed.length > 0;
   const onRoute = useStore(segmentsOnRoute);
   const rider = useStore(settings);
   const toggleProfileView = useCallback(
@@ -103,7 +105,10 @@ export function App({ session }: { session: Session }) {
             control={control}
             gear={gear}
             intensityPct={workoutState.status === 'running' ? workoutState.intensityPct : null}
-            belowEffort={<WorkoutPanel player={workout} />}
+            belowEffort={
+              // A running workout owns the slot; otherwise the laps show there from the first lap mark (SPEC §4).
+              workoutState.status !== 'running' && hasLaps ? <LapPanel laps={laps} /> : <WorkoutPanel player={workout} />
+            }
             belowProgress={
               <button
                 type="button"
