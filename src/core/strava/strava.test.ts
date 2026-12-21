@@ -160,7 +160,8 @@ describe('StravaUploader', () => {
     expect(form.get('data_type')).toBe('fit');
     expect(form.get('name')).toBe('Evening loop');
     expect(form.get('description')).toBe('Felt good');
-    expect(form.get('trainer')).toBe('1');
+    // Strava hides the map of trainer activities; the FIT file alone makes it a Virtual Ride.
+    expect(form.has('trainer')).toBe(false);
     expect(form.get('external_id')).toBe(`sbt-${NOW}`);
     expect((form.get('file') as File).name).toBe('ride.fit');
     const stored = (await history.get(ride.id))!.ride;
