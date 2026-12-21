@@ -170,7 +170,7 @@ Layout decided 2026-12-16: no sidebar. The map fills the screen below a slim top
 - **Start ride** opens a route dialog (route list, GPX import); the ride starts from there.
 - **Profile overlay** slides in from the right with tabs: Rider (weight, height, bike weight, FTP, drivetrain, auto-pause), Workouts (§8), Rides (history), Connections (Strava), Developer (version, build and changelog, §2.4; BLE log), and at the end of the tab bar **Switch user** (§2.1).
 - **Ride data** in two translucent panels (light backdrop blur) over the map:
-  - Left, effort: power (3 s average, large), average power, heart rate, cadence, gear (or watt-lock target; "Manual" in manual shifting), ERG target (the simulated grade in manual shifting).
+  - Left, effort: power (3 s average, large) with the ERG target small beside it (the simulated grade in manual shifting; changed 2026-12-21), average power, heart rate, cadence, gear (or watt-lock target; "Manual" in manual shifting), energy (kcal) and carbs · fat in grams with carbs per hour small above them (§4.2).
   - Right, progress: speed (large), average speed, distance, elevation gain, grade, moving time.
   - Averages use moving time only (pauses and auto-pause excluded); average power counts coasting as 0 W. Elevation gain sums the climbs from the first recorded sample, like the saved ride summary.
 - Top centre: the elevation profile with position marker (§4.1), between the two panels with some space to either side. Overlays that used to sit at the top centre (Strava segment, junction choice, lap toast) now sit just below it.
@@ -205,6 +205,17 @@ The elevation profile is a translucent panel at the top centre, between the effo
 - No labels or axis numbers: the current values are in the effort panel. Screen readers get "Power and heart rate, last 10 minutes" and the FTP.
 - Before the first sample the strip shows a short hint ("Starts when you ride").
 - Window, smoothing and scales are config (`src/config/charts.json`).
+
+### 4.2 Energy estimate (decided 2026-12-21, milestone 24)
+
+The effort panel shows an estimate of the energy burned and how much of it came from carbohydrates and from fat. It is shown in the HUD only: not in the ride summary, the history, the FIT file or on Strava. The figures are not marked as estimates.
+
+- **Energy** from power, not heart rate (power is always there; a heart-rate formula would need age and sex): `kcal = work [J] / gross efficiency / 4184`. Gross efficiency is config (0.24, so 1 kJ at the pedals is about 1 kcal). Only active energy: no resting metabolism, so coasting and pauses add nothing.
+- **Carbs / fat split** by intensity, the power relative to the rider's FTP (crossover concept). Intensity is the average power over the last `intensityAverageS` (30 s) of moving time, because metabolism follows effort slowly; the energy itself uses each second's power. A table in config maps intensity to the carbohydrate share of the energy, linear in between and held flat outside: ≤ 0.5 → 35 %, 0.65 → 50 %, 0.75 → 60 %, 0.85 → 75 %, 0.95 → 85 %, ≥ 1.05 → 95 %. The rest is fat. Grams: 4 kcal/g carbohydrate, 9 kcal/g fat.
+- **Carbs per hour**: carbs burned over moving time, shown after `ratesAfterS` (5 min) of moving time ("–" before), as a hint for fuelling.
+- HUD rows: **Energy** `512 kcal`; **Carbs · Fat** `98 · 12 g` with `62 g/h` small above the value. To make room, the ERG target (or the simulated grade in manual shifting) moved small into the power headline.
+- Built incrementally from the engine's samples and rebuilt for a restored ride, like the lap tracker. FTP changes apply from then on; a restored ride uses the current FTP.
+- All numbers are in `src/config/energy.json`.
 
 ## 5. Hardware
 
@@ -489,6 +500,7 @@ Agents cannot pedal or drive Web Bluetooth in automation. Therefore:
 21. **Auto-pause** (§9.1): coasting on descents, virtual brake and stop speed in the ride engine, immediate auto-pause on missing trainer data, trainer released while auto-paused, the per-user on/off setting, the on-screen notice.
 22. **Elevation profile and power chart** (§4.1): the ahead window along the direction of travel as a pure, tested function (loop wrap, out-and-back turnaround, segments clipped to the window), the click toggle with the view remembered per user, the power / heart-rate chart of the last 5 minutes, the bottom row with both panels side by side.
 23. **Lap overlay** (§4): a lap tracker in the recording core (per-lap moving time, average power and heart rate, built incrementally and rebuilt for a restored ride), the lap panel below the effort panel when no workout runs.
+24. **Energy estimate** (§4.2): an energy tracker in the core (kcal from work and gross efficiency, carbs / fat split by intensity over FTP, carbs per hour, built incrementally and rebuilt for a restored ride), two new effort-panel rows, the ERG target moved into the power headline.
 
 ## 12. Licensing
 

@@ -6,6 +6,7 @@ import {
   defaultFtpW,
   defaultHeightCm,
   drivetrainPresets,
+  energyConfig,
   engineConfig,
   exploreConfig,
   mapConfig,
@@ -44,6 +45,7 @@ import type { Controller, Device, HeartRateMonitor, Trainer } from '../core/devi
 import { RideEngine } from '../core/engine/rideEngine';
 import { buildDrivetrain, type Drivetrain } from '../core/physics/drivetrain';
 import { LapTracker } from '../core/recording/lapTracker';
+import { EnergyTracker } from '../core/physiology/energy';
 import { RideRecorder } from '../core/recording/recorder';
 import { RideHistory } from '../core/recording/rideHistory';
 import { StravaAccount } from '../core/strava/stravaAccount';
@@ -221,6 +223,8 @@ export function createSession(shared: SharedDatabase, users: UserRegistry, flags
   segmentTracker.start();
   const laps = new LapTracker(engine);
   laps.start();
+  const energy = new EnergyTracker(engine, energyConfig, () => settings.getSnapshot().ftpW);
+  energy.start();
   const stravaUploader = new StravaUploader(strava, history, (id) => exportRideFit(history, id), fetchFn, clock, stravaConfig);
   void strava
     .load()
@@ -271,6 +275,7 @@ export function createSession(shared: SharedDatabase, users: UserRegistry, flags
     segmentsOnRoute,
     segmentTracker,
     laps,
+    energy,
     workouts,
     workout,
     explore,
