@@ -172,7 +172,7 @@ export function createSession(shared: SharedDatabase, users: UserRegistry, flags
     },
     initialSource,
   );
-  const view = new ViewState({ headingUp: mapConfig.headingUpByDefault });
+  const view = new ViewState({ headingUp: mapConfig.headingUpByDefault, threeD: mapConfig.threeDByDefault });
   const fetchFn = (input: string, init?: RequestInit) => fetch(input, init);
   const explore = createExplore(shared, db, fetchFn, clock, exploreConfig, routeConfig);
   const input = new ControllerInput(

@@ -29,7 +29,7 @@ export function App({ session }: { session: Session }) {
   const ride = useRide(engine);
   const control = useStore(trainerControl);
   const gear = useStore(shifting);
-  const { headingUp } = useStore(view);
+  const { headingUp, threeD } = useStore(view);
   const routes = useRoutes(library, engine, builtInRoutes);
   const workouts = useWorkouts(workoutLibrary);
   const workoutState = useStore(workout);
@@ -94,6 +94,7 @@ export function App({ session }: { session: Session }) {
           progress={ride.route}
           follow={inRide}
           headingUp={headingUp}
+          threeD={threeD}
           segments={routeSegments}
           trail={exploring ? exploreState.trail : []}
           ahead={exploring && inRide ? exploreState.ahead : []}
@@ -110,15 +111,27 @@ export function App({ session }: { session: Session }) {
               workoutState.status !== 'running' && hasLaps ? <LapPanel laps={laps} /> : <WorkoutPanel player={workout} />
             }
             belowProgress={
-              <button
-                type="button"
-                className="map-toggle"
-                aria-label={headingUp ? 'Heading up (switch to north up)' : 'North up (switch to heading up)'}
-                title={headingUp ? 'Heading up' : 'North up'}
-                onClick={() => view.toggleHeadingUp()}
-              >
-                <Icon name={headingUp ? 'compass' : 'north'} />
-              </button>
+              <div className="map-toggles">
+                <button
+                  type="button"
+                  className={`map-toggle map-toggle--text${threeD ? ' map-toggle--on' : ''}`}
+                  aria-label={threeD ? '3D view (switch to map view)' : 'Map view (switch to 3D view)'}
+                  aria-pressed={threeD}
+                  title={threeD ? '3D view' : 'Map view'}
+                  onClick={() => view.toggleThreeD()}
+                >
+                  3D
+                </button>
+                <button
+                  type="button"
+                  className="map-toggle"
+                  aria-label={headingUp ? 'Heading up (switch to north up)' : 'North up (switch to heading up)'}
+                  title={headingUp ? 'Heading up' : 'North up'}
+                  onClick={() => view.toggleHeadingUp()}
+                >
+                  <Icon name={headingUp ? 'compass' : 'north'} />
+                </button>
+              </div>
             }
           />
           {route && (

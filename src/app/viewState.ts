@@ -2,6 +2,8 @@ import { Emitter, type Unsubscribe } from '../core/util/emitter';
 
 export interface ViewSnapshot {
   headingUp: boolean;
+  /** Third-person 3D view with terrain instead of the top-down map. */
+  threeD: boolean;
 }
 
 /** UI state that controller buttons can change (map orientation, SPEC §5.3 Y button). */
@@ -18,7 +20,15 @@ export class ViewState {
   getSnapshot = (): ViewSnapshot => this.snapshot;
 
   toggleHeadingUp(): void {
-    this.snapshot = { ...this.snapshot, headingUp: !this.snapshot.headingUp };
+    this.update({ headingUp: !this.snapshot.headingUp });
+  }
+
+  toggleThreeD(): void {
+    this.update({ threeD: !this.snapshot.threeD });
+  }
+
+  private update(patch: Partial<ViewSnapshot>): void {
+    this.snapshot = { ...this.snapshot, ...patch };
     this.changes.emit(this.snapshot);
   }
 }
