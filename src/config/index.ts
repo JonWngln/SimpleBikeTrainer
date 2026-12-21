@@ -33,6 +33,8 @@ import mapJson from './map.json';
 import physicsJson from './physics.json';
 import routeJson from './route.json';
 import chartsJson from './charts.json';
+import energyJson from './energy.json';
+import { validateEnergyConfig, type EnergyConfig } from '../core/physiology/energy';
 import type { ProfileWindowConfig } from '../core/route/profileWindow';
 import type { PowerChartConfig } from '../core/charts/powerHistory';
 import simJson from './sim.json';
@@ -84,6 +86,8 @@ export const simTrainerConfig: SimTrainerConfig = simJson.trainer;
 export const simHeartRateConfig: SimHeartRateConfig = simJson.heartRate;
 export const routeConfig: RouteConfig = routeJson;
 export const profileWindowConfig: ProfileWindowConfig = routeJson;
+/** Energy estimate (SPEC §4.2); a broken table fails at startup. */
+export const energyConfig: EnergyConfig = validateEnergyConfig(energyJson as unknown as EnergyConfig);
 export const powerChartConfig: PowerChartConfig = { ...chartsJson, heartRateScaleBpm: chartsJson.heartRateScaleBpm as [number, number] };
 export const bleConfig: FtmsTrainerConfig = bleJson;
 export const bleConnectTimeoutMs: number = bleJson.connectTimeoutMs;

@@ -346,6 +346,20 @@ button.primary {
   padding-bottom: 0.3rem;
 }
 
+.hud-panel__head-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.hud-panel__aside {
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .hud-panel__big {
   font-size: 2.6rem;
   line-height: 1.05;
@@ -386,6 +400,20 @@ button.primary {
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+/* A small figure above a value, e.g. carbs per hour (SPEC §4.2); the label lines up with the value. */
+.metric:has(.metric__note) {
+  align-items: last baseline;
+}
+
+.metric__note {
+  display: block;
+  text-align: right;
+  font-size: 0.72rem;
+  font-weight: 400;
+  color: var(--muted);
+  line-height: 1.1;
 }
 
 .map-toggles {

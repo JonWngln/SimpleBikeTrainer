@@ -6,6 +6,16 @@ Versions are `0.MINOR.PATCH`: a milestone or a new feature raises MINOR, a fix o
 
 Format: one `## <version> – <YYYY-MM-DD>` heading per version, newest first, with `### Added`, `### Changed` or `### Fixed` groups of `- ` bullets. The version at the top must match `package.json`; a test checks this.
 
+## 0.26.0 – 2026-12-21
+
+### Added
+
+- Energy estimate: the left panel now shows the calories you've burned in the ride and how many grams of carbs and fat they came from, with your carbs per hour above (after the first 5 minutes) to help you plan your fuelling. The estimate comes from your power and your FTP, so keep your FTP up to date in Profile → Rider.
+
+### Changed
+
+- The ERG target (or the simulated grade in manual shifting) now sits small next to the power at the top of the left panel.
+
 ## 0.25.0 – 2026-12-21
 
 ### Added

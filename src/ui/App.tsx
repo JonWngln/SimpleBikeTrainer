@@ -25,7 +25,7 @@ import { initialsOf } from '../core/users/userRegistry';
 
 export function App({ session }: { session: Session }) {
   const { engine, wattLock, shifting, freeRide, trainerControl, settings, drivetrains, trainerSlot, heartRateSlot, controllerSlot, packetLog } = session;
-  const { routes: library, builtInRoutes, view, history, recorder, strava, stravaUploader, stravaRoutes, segmentSync, segmentsOnRoute, segmentTracker, laps, workouts: workoutLibrary, workout, explore } = session;
+  const { routes: library, builtInRoutes, view, history, recorder, strava, stravaUploader, stravaRoutes, segmentSync, segmentsOnRoute, segmentTracker, laps, energy, workouts: workoutLibrary, workout, explore } = session;
   const ride = useRide(engine);
   const control = useStore(trainerControl);
   const gear = useStore(shifting);
@@ -34,6 +34,7 @@ export function App({ session }: { session: Session }) {
   const workouts = useWorkouts(workoutLibrary);
   const workoutState = useStore(workout);
   const hasLaps = useStore(laps).completed.length > 0;
+  const energyState = useStore(energy);
   const onRoute = useStore(segmentsOnRoute);
   const rider = useStore(settings);
   const toggleProfileView = useCallback(
@@ -105,6 +106,7 @@ export function App({ session }: { session: Session }) {
             ride={ride}
             control={control}
             gear={gear}
+            energy={energyState}
             intensityPct={workoutState.status === 'running' ? workoutState.intensityPct : null}
             belowEffort={
               // A running workout owns the slot; otherwise the laps show there from the first lap mark (SPEC §4).
