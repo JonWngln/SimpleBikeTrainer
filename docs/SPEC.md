@@ -416,7 +416,7 @@ Implementation notes (milestone 7):
 
 - Strava answers browser requests with CORS headers (checked 2026-12-16 for `/oauth/token` and `/api/v3/uploads`), so OAuth token exchange and uploads run directly in the browser.
 - OAuth: same-tab redirect to Strava's consent page with scope `read,activity:write` and a random `state`; the redirect back is completed on startup and the code is removed from the URL. Connecting is disabled during a ride. Tokens are refreshed when they expire within `refreshMarginS` (`src/config/strava.json`).
-- Upload (decided 2026-12-16): a **Strava** button after the ride and in the ride list opens a dialog with a suggested name ("Virtual ride: <route>") and a description; an opt-in setting uploads every saved ride automatically with the suggested name. The FIT file sets cycling / virtual activity, plus `trainer=1` and `external_id` = `sbt-<start time>`.
+- Upload (decided 2026-12-16): a **Strava** button after the ride and in the ride list opens a dialog with a suggested name ("Virtual ride: <route>") and a description; an opt-in setting uploads every saved ride automatically with the suggested name. The FIT file sets cycling / virtual activity, plus `external_id` = `sbt-<start time>`. No `trainer=1` (removed 2026-12-21): Strava tags such rides "Indoor Cycling" and hides their map; the FIT sub-sport alone makes them a Virtual Ride.
 - The app polls the upload until Strava reports an activity (link "View on Strava"), an error (shown on the ride, retry possible) or `pollTimeoutMs` passes. A duplicate counts as uploaded. Upload status is stored on the ride, and processing uploads are followed again after a reload.
 
 ### Strava routes and segments (decided 2026-12-16, milestones 9–12)

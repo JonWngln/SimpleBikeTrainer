@@ -6,6 +6,12 @@ Versions are `0.MINOR.PATCH`: a milestone or a new feature raises MINOR, a fix o
 
 Format: one `## <version> – <YYYY-MM-DD>` heading per version, newest first, with `### Added`, `### Changed` or `### Fixed` groups of `- ` bullets. The version at the top must match `package.json`; a test checks this.
 
+## 0.26.1 – 2026-12-21
+
+### Fixed
+
+- Rides uploaded to Strava now show their map on the Strava website too. Strava used to tag them "Indoor Cycling" and hide the map. Rides you uploaded before keep the tag: edit the activity on Strava and remove it there.
+
 ## 0.26.0 – 2026-12-21
 
 ### Added

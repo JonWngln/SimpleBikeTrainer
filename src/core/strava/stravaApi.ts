@@ -112,14 +112,16 @@ interface UploadResponse {
 
 const toStatus = (body: UploadResponse): UploadStatus => ({ id: body.id, status: body.status, error: body.error ?? null, activityId: body.activity_id ?? null });
 
-/** Starts an upload. The activity type comes from the FIT file (cycling / virtual activity → Virtual Ride). */
+/**
+ * Starts an upload. The activity type comes from the FIT file (cycling / virtual activity → Virtual Ride).
+ * No `trainer` flag: Strava hides the map of activities marked as trainer rides.
+ */
 export async function startUpload(fetch: Fetch, accessToken: string, request: UploadRequest): Promise<UploadStatus> {
   const form = new FormData();
   form.append('file', new Blob([request.file as Uint8Array<ArrayBuffer>], { type: 'application/octet-stream' }), request.fileName);
   form.append('data_type', 'fit');
   form.append('name', request.name);
   form.append('description', request.description);
-  form.append('trainer', '1');
   form.append('external_id', request.externalId);
   const response = await fetch(`${API_URL}/uploads`, { method: 'POST', headers: { Authorization: `Bearer ${accessToken}` }, body: form });
   if (!response.ok) throw await errorFrom(response);
