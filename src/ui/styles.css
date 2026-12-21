@@ -22,6 +22,8 @@
   --zone-5: #ff8a3d;
   --zone-6: #e5534b;
   --topbar-height: 44px;
+  /* Size of everything floating over the map (panels, profile, chart, toasts); the top bar stays as it is. */
+  --overlay-scale: 1.2;
   font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
   background: var(--bg);
   color: var(--text);
@@ -271,12 +273,34 @@ button.primary {
 .glass,
 .hud-panel,
 .map-toggle,
-.profile,
-.power-chart {
+.profile {
   background: var(--glass);
   backdrop-filter: blur(var(--glass-blur));
   border: 1px solid var(--glass-border);
   border-radius: 12px;
+}
+
+/*
+ * All map overlays live in one layer that `zoom` scales as a whole, so sizes below stay in the
+ * unscaled units they were designed in. The layer itself lets clicks through to the map.
+ */
+.stage__overlays {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  zoom: var(--overlay-scale);
+  pointer-events: none;
+  --profile-height: 96px;
+  /* Overlays at the top centre start below the elevation profile when there is one. */
+  --top-centre: 0.75rem;
+}
+
+.stage__overlays--profile {
+  --top-centre: calc(0.75rem + var(--profile-height) + 0.5rem);
+}
+
+.stage__overlays > * {
+  pointer-events: auto;
 }
 
 .hud-panel {
@@ -289,29 +313,31 @@ button.primary {
   flex-direction: column;
 }
 
-/* Left column: effort panel, workout overlay below it. */
+/* Side columns: effort panel with the workout overlay below it, progress panel with the map toggle. */
 .hud-column {
   position: absolute;
   top: 0.75rem;
-  left: 0.75rem;
   z-index: 2;
-  /* Leave room for the shift bar and the profile / power chart row at the bottom. */
+  width: 12.5rem;
+  /* Leave room for the shift bar and the power chart at the bottom. */
   max-height: calc(100% - 13.25rem);
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
 }
 
-.hud-column .hud-panel {
-  position: static;
-}
-
-.hud-panel--left {
+.hud-column--left {
   left: 0.75rem;
 }
 
-.hud-panel--right {
+.hud-column--right {
   right: 0.75rem;
+  align-items: flex-end;
+}
+
+.hud-column .hud-panel {
+  position: static;
+  align-self: stretch;
 }
 
 .hud-panel__head {
@@ -363,10 +389,7 @@ button.primary {
 }
 
 .map-toggle {
-  position: absolute;
-  top: 0.75rem;
-  right: 14.25rem;
-  z-index: 2;
+  flex: none;
   width: 36px;
   height: 36px;
   padding: 0;
@@ -374,9 +397,9 @@ button.primary {
 
 .stage__bottom {
   position: absolute;
-  left: 0.75rem;
-  right: 0.75rem;
-  bottom: 0.75rem;
+  left: 0;
+  right: 0;
+  bottom: 0;
   z-index: 2;
   display: flex;
   flex-direction: column;
@@ -518,19 +541,16 @@ button.primary {
   box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.4);
 }
 
-/* Elevation profile and power chart side by side (SPEC §4.1). */
-.stage__charts {
-  display: flex;
-  gap: 0.5rem;
-  align-items: stretch;
-}
-
+/* Elevation profile at the top centre, between the side columns with some air (SPEC §4.1). */
 .profile {
-  position: relative;
-  flex: 3;
-  min-width: 0;
-  height: 96px;
-  pointer-events: auto;
+  position: absolute;
+  top: 0.75rem;
+  left: 16rem;
+  right: 16rem;
+  max-width: 48rem;
+  margin-inline: auto;
+  z-index: 2;
+  height: var(--profile-height);
   cursor: pointer;
 }
 
@@ -578,38 +598,19 @@ button.primary {
   transform: translateX(calc(-100% - 0.4rem));
 }
 
+/* Power chart: a full-width strip along the bottom edge, no panel, a soft fade for contrast (SPEC §4.1). */
 .power-chart {
   position: relative;
-  flex: 2;
-  min-width: 0;
-  height: 96px;
-  margin-left: auto;
-  pointer-events: auto;
+  height: 120px;
+  pointer-events: none;
+  background: linear-gradient(to top, rgba(10, 12, 15, 0.7), rgba(10, 12, 15, 0.35) 60%, rgba(10, 12, 15, 0));
 }
 
 .power-chart svg {
   position: absolute;
-  inset: 20px 0.5rem 0.4rem;
-  width: calc(100% - 1rem);
-  height: calc(100% - 24px - 0.4rem);
-}
-
-.power-chart__labels {
-  position: absolute;
-  inset: 0 0.75rem auto;
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.75rem;
-  color: var(--muted);
-  padding-top: 0.2rem;
-}
-
-.power-chart__power {
-  color: var(--accent);
-}
-
-.power-chart__hr {
-  color: var(--error);
+  inset: 12px 0 0;
+  width: 100%;
+  height: calc(100% - 12px);
 }
 
 .power-chart__bars {
@@ -632,11 +633,12 @@ button.primary {
 
 .power-chart__empty {
   position: absolute;
-  inset: 20px 0 0;
+  inset: 0;
   display: grid;
   place-items: center;
   font-size: 0.8rem;
-  color: var(--muted);
+  color: #c3cbd6;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
 }
 
 .profile svg {
@@ -706,9 +708,22 @@ button.primary {
   inset: 0 0.75rem auto;
   display: flex;
   justify-content: space-between;
+  gap: 0.75rem;
   font-size: 0.75rem;
   color: var(--muted);
   padding-top: 0.2rem;
+  white-space: nowrap;
+}
+
+/* The route name gives way when the profile is narrow; the elevation figures stay whole. */
+.profile__labels span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.profile__labels span:last-child {
+  flex: none;
 }
 
 /* --- Route library --- */
@@ -1041,7 +1056,7 @@ button.primary {
 
 .lap-toast {
   position: absolute;
-  top: 0.75rem;
+  top: var(--top-centre);
   left: 50%;
   transform: translateX(-50%);
   z-index: 3;
@@ -1709,7 +1724,7 @@ button.primary {
 
 .segment-overlay {
   position: absolute;
-  top: 0.75rem;
+  top: var(--top-centre);
   left: 50%;
   transform: translateX(-50%);
   z-index: 2;
@@ -1938,7 +1953,7 @@ button.primary {
 
 .junction-overlay {
   position: absolute;
-  top: 0.75rem;
+  top: var(--top-centre);
   left: 50%;
   transform: translateX(-50%);
   z-index: 3;

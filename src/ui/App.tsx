@@ -96,45 +96,48 @@ export function App({ session }: { session: Session }) {
           trail={exploring ? exploreState.trail : []}
           ahead={exploring && inRide ? exploreState.ahead : []}
         />
-        <Hud
-          ride={ride}
-          control={control}
-          gear={gear}
-          intensityPct={workoutState.status === 'running' ? workoutState.intensityPct : null}
-          belowEffort={<WorkoutPanel player={workout} />}
-        />
-        <button
-          type="button"
-          className="map-toggle"
-          aria-label={headingUp ? 'Heading up (switch to north up)' : 'North up (switch to heading up)'}
-          title={headingUp ? 'Heading up' : 'North up'}
-          onClick={() => view.toggleHeadingUp()}
-        >
-          <Icon name={headingUp ? 'compass' : 'north'} />
-        </button>
-        <SegmentOverlay tracker={segmentTracker} />
-        <JunctionOverlay rides={explore.rides} speedMps={ride.speedMps} riding={inRide && exploring} />
-        <LapToast lap={ride.manualLap} />
-        {autoPaused && (
-          <div className="auto-pause-notice" role="status">
-            <strong>Auto-paused</strong>
-            <span>Start pedaling to resume</span>
-          </div>
-        )}
-        <div className="stage__bottom">
-          {!workoutTarget && (
-            <FreeRideControls freeRide={freeRide} wattLock={wattLock} shifting={shifting} trainerControl={trainerControl} settings={settings} />
+        {/* Everything floating over the map; scaled as one by --overlay-scale (SPEC §4). */}
+        <div className={`stage__overlays${route ? ' stage__overlays--profile' : ''}`}>
+          <Hud
+            ride={ride}
+            control={control}
+            gear={gear}
+            intensityPct={workoutState.status === 'running' ? workoutState.intensityPct : null}
+            belowEffort={<WorkoutPanel player={workout} />}
+            belowProgress={
+              <button
+                type="button"
+                className="map-toggle"
+                aria-label={headingUp ? 'Heading up (switch to north up)' : 'North up (switch to heading up)'}
+                title={headingUp ? 'Heading up' : 'North up'}
+                onClick={() => view.toggleHeadingUp()}
+              >
+                <Icon name={headingUp ? 'compass' : 'north'} />
+              </button>
+            }
+          />
+          {route && (
+            <ElevationProfile
+              route={route}
+              progress={ride.route}
+              segments={routeSegments}
+              view={rider.profileView}
+              config={profileWindowConfig}
+              onToggle={toggleProfileView}
+            />
           )}
-          <div className="stage__charts">
-            {route && (
-              <ElevationProfile
-                route={route}
-                progress={ride.route}
-                segments={routeSegments}
-                view={rider.profileView}
-                config={profileWindowConfig}
-                onToggle={toggleProfileView}
-              />
+          <SegmentOverlay tracker={segmentTracker} />
+          <JunctionOverlay rides={explore.rides} speedMps={ride.speedMps} riding={inRide && exploring} />
+          <LapToast lap={ride.manualLap} />
+          {autoPaused && (
+            <div className="auto-pause-notice" role="status">
+              <strong>Auto-paused</strong>
+              <span>Start pedaling to resume</span>
+            </div>
+          )}
+          <div className="stage__bottom">
+            {!workoutTarget && (
+              <FreeRideControls freeRide={freeRide} wattLock={wattLock} shifting={shifting} trainerControl={trainerControl} settings={settings} />
             )}
             <PowerChart samples={engine.getSamples()} sampleCount={ride.sampleCount} ftpW={rider.ftpW} config={powerChartConfig} />
           </div>
