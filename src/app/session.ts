@@ -43,6 +43,7 @@ import { SimTrainer } from '../core/devices/sim/simTrainer';
 import type { Controller, Device, HeartRateMonitor, Trainer } from '../core/devices/types';
 import { RideEngine } from '../core/engine/rideEngine';
 import { buildDrivetrain, type Drivetrain } from '../core/physics/drivetrain';
+import { LapTracker } from '../core/recording/lapTracker';
 import { RideRecorder } from '../core/recording/recorder';
 import { RideHistory } from '../core/recording/rideHistory';
 import { StravaAccount } from '../core/strava/stravaAccount';
@@ -218,6 +219,8 @@ export function createSession(shared: SharedDatabase, users: UserRegistry, flags
   segmentsOnRoute.start();
   const segmentTracker = new SegmentTracker(engine, segmentsOnRoute, clock, segmentTrackerConfig);
   segmentTracker.start();
+  const laps = new LapTracker(engine);
+  laps.start();
   const stravaUploader = new StravaUploader(strava, history, (id) => exportRideFit(history, id), fetchFn, clock, stravaConfig);
   void strava
     .load()
@@ -267,6 +270,7 @@ export function createSession(shared: SharedDatabase, users: UserRegistry, flags
     segmentSync,
     segmentsOnRoute,
     segmentTracker,
+    laps,
     workouts,
     workout,
     explore,
