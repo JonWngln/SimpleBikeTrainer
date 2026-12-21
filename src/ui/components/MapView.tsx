@@ -16,6 +16,8 @@ interface MapViewProps {
   /** Follow the rider (during a ride) or show the whole route (before a ride). */
   follow: boolean;
   headingUp: boolean;
+  /** Third-person 3D view with terrain (while following) instead of the top-down map. */
+  threeD: boolean;
   /** Starred Strava segments on the route. */
   segments: RouteSegment[];
   /** Explore (SPEC §7.1): the ridden track… */
@@ -29,6 +31,8 @@ const SEGMENT_SOURCE = 'segments';
 const SEGMENT_ENDS_SOURCE = 'segment-ends';
 const TRAIL_SOURCE = 'explore-trail';
 const AHEAD_SOURCE = 'explore-ahead';
+const DEM_SOURCE = 'terrain-dem';
+const HILLSHADE_LAYER = 'hillshade';
 
 function lineGeoJson(points: LatLon[]): Feature<LineString> {
   return { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: points.map((p) => [p.lon, p.lat]) } };
@@ -74,8 +78,15 @@ function routeBounds(route: Route): LngLatBoundsLike {
   ];
 }
 
+/** Top padding that puts the padded centre (the rider) `riderFromBottomPct` above the bottom edge. */
+function chasePaddingTop(mapHeight: number, riderFromBottomPct: number): number {
+  return Math.max(0, mapHeight * (1 - (2 * riderFromBottomPct) / 100));
+}
+
+const NO_PADDING = { top: 0, bottom: 0, left: 0, right: 0 };
+
 /** OpenStreetMap view of the route with the rider marker; the stand-in for Zwift's 3D world. */
-export function MapView({ config, route, progress, follow, headingUp, segments, trail, ahead }: MapViewProps) {
+export function MapView({ config, route, progress, follow, headingUp, threeD, segments, trail, ahead }: MapViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
   const markerRef = useRef<Marker | null>(null);
@@ -92,13 +103,31 @@ export function MapView({ config, route, progress, follow, headingUp, segments, 
       style: osmStyle(config),
       center: [0, 0],
       zoom: 2,
+      maxPitch: config.chase.maxPitchDeg,
       attributionControl: { compact: true },
     });
     const el = document.createElement('div');
     el.className = 'rider-marker';
-    const marker = new Marker({ element: el });
+    // In 3D a hill between camera and rider would fade the marker out; keep the rider in sight.
+    const marker = new Marker({ element: el, opacityWhenCovered: 1 });
 
     map.on('load', () => {
+      // Elevation for the 3D view; tiles only load while terrain or hillshade is on.
+      map.addSource(DEM_SOURCE, {
+        type: 'raster-dem',
+        tiles: [config.terrain.tileUrl],
+        tileSize: config.terrain.tileSize,
+        maxzoom: config.terrain.maxZoom,
+        encoding: 'terrarium',
+        attribution: config.terrain.attribution,
+      });
+      map.addLayer({
+        id: HILLSHADE_LAYER,
+        type: 'hillshade',
+        source: DEM_SOURCE,
+        layout: { visibility: 'none' },
+        paint: { 'hillshade-exaggeration': config.terrain.hillshadeExaggeration },
+      });
       map.addSource(ROUTE_SOURCE, { type: 'geojson', data: routeGeoJson(null) });
       map.addLayer({
         id: 'route-casing',
@@ -222,23 +251,36 @@ export function MapView({ config, route, progress, follow, headingUp, segments, 
     if (!marker.getElement().isConnected) marker.setLngLat(lngLat).addTo(map);
 
     if (follow) {
+      const chase = threeD;
       map.easeTo({
         center: lngLat,
-        zoom: config.followZoom,
-        pitch: config.followPitchDeg,
+        zoom: chase ? config.chase.zoom : config.followZoom,
+        pitch: chase ? config.chase.pitchDeg : config.followPitchDeg,
         bearing: headingUp ? progress.headingDeg : 0,
+        // The padded centre is the rider: low on the screen in 3D, so the road ahead fills the view.
+        padding: chase ? { ...NO_PADDING, top: chasePaddingTop(map.getContainer().clientHeight, config.chase.riderFromBottomPct) } : NO_PADDING,
         duration: config.cameraEaseMs,
         easing: (t: number) => t,
       });
     } else {
       marker.setLngLat(lngLat);
     }
-  }, [progress, follow, headingUp, config]);
+  }, [progress, follow, headingUp, threeD, config]);
+
+  // 3D terrain and hillshade, only while following in the 3D view.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !styleReady) return;
+    const on = threeD && follow;
+    map.setTerrain(on ? { source: DEM_SOURCE, exaggeration: config.terrain.exaggeration } : null);
+    map.setLayoutProperty(HILLSHADE_LAYER, 'visibility', on ? 'visible' : 'none');
+  }, [threeD, follow, styleReady, config]);
 
   // Overview of the whole route when not riding (route selected, or ride ended).
   useEffect(() => {
     const map = mapRef.current;
     if (!map || follow || !route) return;
+    map.setPadding(NO_PADDING);
     map.fitBounds(routeBounds(route), { padding: 60, bearing: 0, pitch: 0, duration: 600 });
   }, [follow, route]);
 

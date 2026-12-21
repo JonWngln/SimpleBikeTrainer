@@ -6,5 +6,20 @@
   "followZoom": 16,
   "followPitchDeg": 0,
   "cameraEaseMs": 1000,
-  "headingUpByDefault": true
+  "headingUpByDefault": true,
+  "threeDByDefault": false,
+  "chase": {
+    "zoom": 17,
+    "pitchDeg": 58,
+    "maxPitchDeg": 75,
+    "riderFromBottomPct": 42
+  },
+  "terrain": {
+    "tileUrl": "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png",
+    "tileSize": 256,
+    "maxZoom": 15,
+    "exaggeration": 1,
+    "hillshadeExaggeration": 0.35,
+    "attribution": "Elevation: <a href=\"https://github.com/tilezen/joerd/blob/master/docs/attribution.md\" target=\"_blank\" rel=\"noopener\">Terrain Tiles</a>"
+  }
 }

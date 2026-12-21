@@ -6,6 +6,12 @@ Versions are `0.MINOR.PATCH`: a milestone or a new feature raises MINOR, a fix o
 
 Format: one `## <version> – <YYYY-MM-DD>` heading per version, newest first, with `### Added`, `### Changed` or `### Fixed` groups of `- ` bullets. The version at the top must match `package.json`; a test checks this.
 
+## 0.25.0 – 2026-12-21
+
+### Added
+
+- 3D view: the new **3D** button next to the map orientation button tilts the map behind you, zooms in closer and shows hills and valleys in 3D, so you see the road ahead much like from a chase camera. Press it again for the flat map.
+
 ## 0.24.0 – 2026-12-21
 
 ### Added

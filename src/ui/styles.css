@@ -388,11 +388,27 @@ button.primary {
   white-space: nowrap;
 }
 
+.map-toggles {
+  display: flex;
+  gap: 0.5rem;
+}
+
 .map-toggle {
   flex: none;
   width: 36px;
   height: 36px;
   padding: 0;
+}
+
+.map-toggle--text {
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.map-toggle--on {
+  color: var(--accent);
+  border-color: var(--accent);
 }
 
 .stage__bottom {
