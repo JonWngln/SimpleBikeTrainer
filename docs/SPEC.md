@@ -173,14 +173,16 @@ Layout decided 2026-12-16: no sidebar. The map fills the screen below a slim top
   - Left, effort: power (3 s average, large), average power, heart rate, cadence, gear (or watt-lock target; "Manual" in manual shifting), ERG target (the simulated grade in manual shifting).
   - Right, progress: speed (large), average speed, distance, elevation gain, grade, moving time.
   - Averages use moving time only (pauses and auto-pause excluded); average power counts coasting as 0 W. Elevation gain sums the climbs from the first recorded sample, like the saved ride summary.
-- Bottom: the shifting / watt-lock controls and, below them in one row, the elevation profile with position marker and the power / heart-rate chart side by side (§4.1), all floating. The controls start with a three-way switch **Watt lock | Virtual | Manual** (decided 2026-12-18); below it the ±5/±50 W buttons, the gear selector, or the simulated grade (e.g. "Sim 4.2 %"), depending on the mode.
+- Top centre: the elevation profile with position marker (§4.1), between the two panels with some space to either side. Overlays that used to sit at the top centre (Strava segment, junction choice, lap toast) now sit just below it.
+- Bottom: the shifting / watt-lock controls, and below them the power / heart-rate chart across the full width (§4.1).
+- **Overlay size** (decided 2026-12-21): everything floating over the map (panels, profile, chart, controls, toasts) is scaled by one factor (`--overlay-scale`, 1.2) so figures and text read well from the saddle. The top bar keeps its size. The controls start with a three-way switch **Watt lock | Virtual | Manual** (decided 2026-12-18); below it the ±5/±50 W buttons, the gear selector, or the simulated grade (e.g. "Sim 4.2 %"), depending on the mode.
 - **Workout overlay** (decided 2026-12-16): while a workout runs, a third translucent panel sits on the left **below the effort panel**: workout name and time, interval chart with progress cursor, the current step (target watts, time left, % FTP, cadence target, text event, intensity −/+, Skip) and the list of all steps (title, target, duration; done dimmed, current highlighted with progress, scrolled into view). The effort panel shows intensity instead of the gear, and the bottom shift / watt-lock bar is hidden while the workout sets the target.
 - **Auto-pause notice** (§9.1): while auto-paused, a translucent banner in the upper middle of the map says "Auto-paused · start pedaling to resume". It disappears as soon as the ride moves again. The top-bar status shows "Auto-paused".
-- Map: **heading-up** and zoomed in close (street level) by default; a small button toggles north-up.
+- Map: **heading-up** and zoomed in close (street level) by default; a small button below the progress panel toggles north-up.
 
-### 4.1 Elevation profile and power chart (decided 2026-12-20, milestone 22)
+### 4.1 Elevation profile and power chart (decided 2026-12-20, milestone 22; layout changed 2026-12-21)
 
-The bottom row holds two translucent panels side by side: the elevation profile on the left (about 3/5 of the width) and the power / heart-rate chart on the right (about 2/5).
+The elevation profile is a translucent panel at the top centre, between the effort and progress panels. The power / heart-rate chart is a strip along the whole bottom edge of the map, without a panel: only a soft dark fade from below keeps it readable.
 
 **Elevation profile**
 
@@ -195,11 +197,11 @@ The bottom row holds two translucent panels side by side: the elevation profile 
 
 **Power and heart-rate chart**
 
-- Shows the **last 5 minutes** of moving time (`windowS`, 300 s), newest on the right, built from the ride engine's 1 Hz samples. Pauses and auto-pause are left out, as for the averages (§4).
+- Shows the **last 10 minutes** of moving time (`windowS`, 600 s), newest on the right, built from the ride engine's 1 Hz samples. Pauses and auto-pause are left out, as for the averages (§4).
 - Power: one bar per second, smoothed like the power figure (3 s), coloured by FTP zone (the same zone colours as the interval chart of the workout overlay), with a dashed line at the rider's FTP. The power scale runs from 0 to the larger of 1.5 × FTP and the highest value shown.
 - Heart rate: a red line over the bars on its own fixed scale (60–200 bpm). Without a heart-rate monitor there is no line.
-- No axis numbers: the current values are in the effort panel. The header says "Power · Heart rate · last 5 min" and the FTP.
-- Before the first sample the panel shows a short hint ("Starts when you ride").
+- No labels or axis numbers: the current values are in the effort panel. Screen readers get "Power and heart rate, last 10 minutes" and the FTP.
+- Before the first sample the strip shows a short hint ("Starts when you ride").
 - Window, smoothing and scales are config (`src/config/charts.json`).
 
 ## 5. Hardware

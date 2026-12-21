@@ -6,6 +6,15 @@ Versions are `0.MINOR.PATCH`: a milestone or a new feature raises MINOR, a fix o
 
 Format: one `## <version> – <YYYY-MM-DD>` heading per version, newest first, with `### Added`, `### Changed` or `### Fixed` groups of `- ` bullets. The version at the top must match `package.json`; a test checks this.
 
+## 0.23.0 – 2026-12-21
+
+### Changed
+
+- Bigger ride screen: the panels, elevation profile, shift bar and messages over the map are larger and easier to read from the saddle. The top bar stays the same.
+- The elevation profile moved to the top of the screen, between the two data panels. Segment, junction and lap messages now appear just below it.
+- The power and heart-rate chart now runs along the whole bottom edge of the map, shows the last 10 minutes, and has no panel or labels.
+- The north-up / heading-up button moved below the right-hand panel.
+
 ## 0.22.0 – 2026-12-20
 
 ### Added

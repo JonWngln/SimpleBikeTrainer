@@ -8,7 +8,8 @@ const ZONES = ['zone-1', 'zone-2', 'zone-3', 'zone-4', 'zone-5', 'zone-6'];
 
 /**
  * Power and heart rate of the last minutes of moving time (SPEC §4.1): power as bars coloured by
- * FTP zone, heart rate as a line on its own scale. `sampleCount` changes with every new sample.
+ * FTP zone, heart rate as a line on its own scale. A full-width strip along the bottom of the map,
+ * without a panel or labels. `sampleCount` changes with every new sample.
  */
 export function PowerChart({
   samples,
@@ -55,13 +56,7 @@ export function PowerChart({
 
   const minutes = Math.round(windowS / 60);
   return (
-    <div className="power-chart" aria-label={`Power and heart rate, last ${minutes} minutes`}>
-      <div className="power-chart__labels">
-        <span>
-          <span className="power-chart__power">Power</span> · <span className="power-chart__hr">Heart rate</span> · last {minutes} min
-        </span>
-        <span>FTP {Math.round(ftpW)} W</span>
-      </div>
+    <div className="power-chart" role="img" aria-label={`Power and heart rate, last ${minutes} minutes, FTP ${Math.round(ftpW)} W`}>
       {chart.n === 0 ? (
         <div className="power-chart__empty">Starts when you ride</div>
       ) : (
