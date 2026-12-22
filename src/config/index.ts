@@ -61,24 +61,6 @@ export interface MapConfig {
   followPitchDeg: number;
   cameraEaseMs: number;
   headingUpByDefault: boolean;
-  threeDByDefault: boolean;
-  /** 3D view: third-person camera above and behind the rider. */
-  chase: {
-    zoom: number;
-    pitchDeg: number;
-    maxPitchDeg: number;
-    /** Rider marker height above the bottom edge of the map, in % of the map height. */
-    riderFromBottomPct: number;
-  };
-  /** 3D view: terrain mesh and hillshade from Terrarium-encoded elevation tiles. */
-  terrain: {
-    tileUrl: string;
-    tileSize: number;
-    maxZoom: number;
-    exaggeration: number;
-    hillshadeExaggeration: number;
-    attribution: string;
-  };
 }
 
 // Typed views of the JSON config files. Assigning to the interfaces makes `tsc`

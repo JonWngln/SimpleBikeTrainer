@@ -2,7 +2,7 @@
 
 A lean, free, open-source indoor cycling app that runs in the browser.
 
-- Ride real GPX routes on a map with an elevation profile (no 3D world).
+- Ride real GPX routes on a map or in a stylised 3D world (experimental), with an elevation profile.
 - Free Roam with native virtual shifting, or a watt lock you can toggle anytime.
 - Structured `.zwo` workouts in ERG mode, while riding a route.
 - Bluetooth FTMS smart trainers (tested on Elite Direto XR), heart-rate straps, Zwift Click v2.
@@ -41,7 +41,7 @@ The controller is a Zwift Click v2 (right pod: + / B shift or change watts, A wa
 
 Tunables live in `src/config/*.json` (physics, virtual shifting, drivetrains, buttons, ride engine, simulator, route smoothing, map). Edit and reload to tune the ride feel.
 
-Map tiles come from the [OpenStreetMap](https://www.openstreetmap.org/copyright) tile servers; please respect their [tile usage policy](https://operations.osmfoundation.org/policies/tiles/).
+Map tiles come from the [OpenStreetMap](https://www.openstreetmap.org/copyright) tile servers; please respect their [tile usage policy](https://operations.osmfoundation.org/policies/tiles/). The 3D world uses vector tiles from [OpenFreeMap](https://openfreemap.org) (© OpenMapTiles, data from OpenStreetMap) and elevation from [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md).
 
 ## Workouts
 

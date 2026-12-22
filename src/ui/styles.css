@@ -434,11 +434,6 @@ button.primary {
   letter-spacing: 0.02em;
 }
 
-.map-toggle--wide {
-  width: auto;
-  padding: 0 0.6rem;
-}
-
 .map-toggle--on {
   color: var(--accent);
   border-color: var(--accent);

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { mapConfig, worldConfig } from '../../config';
+import { exploreConfig, worldConfig } from '../../config';
 import type { RideEngine } from '../../core/engine/rideEngine';
 import type { TerrainTileLoader } from '../../core/explore/terrain';
 import type { MapTileLoader } from '../../core/world/landscape';
@@ -63,7 +63,7 @@ export default function WorldView({ engine, route, terrainLoader, loadMapTile, s
         </p>
       )}
       {/* The markup comes from our own config. */}
-      <p className="world__attribution" dangerouslySetInnerHTML={{ __html: `${mapConfig.terrain.attribution} · ${worldConfig.mapTiles.attribution}` }} />
+      <p className="world__attribution" dangerouslySetInnerHTML={{ __html: `${exploreConfig.terrain.attribution} · ${worldConfig.mapTiles.attribution}` }} />
     </div>
   );
 }

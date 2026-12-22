@@ -2,9 +2,7 @@ import { Emitter, type Unsubscribe } from '../core/util/emitter';
 
 export interface ViewSnapshot {
   headingUp: boolean;
-  /** Third-person 3D view with terrain instead of the top-down map. */
-  threeD: boolean;
-  /** Experimental 3D world instead of the map; wins over `threeD`. */
+  /** Experimental 3D world instead of the map. */
   world: boolean;
 }
 
@@ -23,10 +21,6 @@ export class ViewState {
 
   toggleHeadingUp(): void {
     this.update({ headingUp: !this.snapshot.headingUp });
-  }
-
-  toggleThreeD(): void {
-    this.update({ threeD: !this.snapshot.threeD });
   }
 
   setWorld(world: boolean): void {

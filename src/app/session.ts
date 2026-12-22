@@ -176,7 +176,7 @@ export function createSession(shared: SharedDatabase, users: UserRegistry, flags
     },
     initialSource,
   );
-  const view = new ViewState({ headingUp: mapConfig.headingUpByDefault, threeD: mapConfig.threeDByDefault, world: false });
+  const view = new ViewState({ headingUp: mapConfig.headingUpByDefault, world: false });
   const fetchFn = (input: string, init?: RequestInit) => fetch(input, init);
   const loadMapTile = mapTileLoader(shared, fetchFn, clock, worldConfig.mapTiles);
   const explore = createExplore(shared, db, fetchFn, clock, exploreConfig, routeConfig);

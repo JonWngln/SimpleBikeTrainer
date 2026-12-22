@@ -6,7 +6,7 @@ Status: agreed design, 2026-12-14. Changes to this spec are made deliberately, n
 
 A lean, free alternative to Zwift for indoor cycling. Built primarily for the author's own use, published as open source (MIT) on GitHub.
 
-Core idea: instead of a 3D world, the rider sees a **map view** of a real GPX route with their current position and an elevation profile. On top of that: structured workouts (ERG) and native virtual shifting.
+Core idea: the rider sees a **map view** of a real GPX route with their current position and an elevation profile, or optionally a stylised 3D world of it (§4). On top of that: structured workouts (ERG) and native virtual shifting.
 
 ### Non-goals (v1)
 
@@ -115,7 +115,7 @@ URL parameters for development and testing. They are removed from the address ba
 
 ## 3. Ride model
 
-**A route is always running.** Map and elevation profile are always visible. The map is the equivalent of Zwift's 3D rendering.
+**A route is always running.** The map (or the 3D world, §4) and the elevation profile are always visible.
 
 - **Route end:** riding continues indefinitely (recording continues).
   - **Loop** (start and end within ~50 m): wraps seamlessly to the start.
@@ -180,7 +180,7 @@ Layout decided 2026-12-16: no sidebar. The map fills the screen below a slim top
 - **Lap overlay** (decided 2026-12-21, milestone 23): from the first lap mark (Z button, or a workout's start or end), the same place below the effort panel shows the laps whenever no workout is running, so it replaces the finished workout's panel too. At the top the current lap: number, moving time (large), average power and average heart rate. Below, the finished laps, newest first, each with number, moving time, average power and average heart rate; the list scrolls when it doesn't fit. Lap time is moving time and average power counts coasting as 0 W, like the ride averages; samples split at the marks as for the FIT laps, and an empty lap (two marks in a row) stays in the list so the numbers match the lap toast. The lap toast stays. The laps remain after the ride is stopped until a new ride starts.
 - **Auto-pause notice** (§9.1): while auto-paused, a translucent banner in the upper middle of the map says "Auto-paused · start pedaling to resume". It disappears as soon as the ride moves again. The top-bar status shows "Auto-paused".
 - Map: **heading-up** and zoomed in close (street level) by default; a small button below the progress panel toggles north-up.
-- **3D view** (decided 2026-12-21): a **3D** button left of the orientation button switches between the top-down map and a third-person view from above and behind the rider: the map is tilted (pitch ~60°), zoomed in further, the rider sits just below the middle, above the shift bar, so the road ahead fills the screen, and the ground is a terrain mesh with hillshade from the Terrarium elevation tiles (as Explore, §7.1). The OSM raster tiles stay; vector tiles with 3D buildings are not planned. Off by default; heading-up / north-up works in both views. Camera and terrain values are in `map.json`.
+- **3D world** (decided 2026-12-22, replaces the tilted 3D map of 2026-12-21): a **3D** button left of the orientation button switches between the top-down map and a 3D world seen from behind the rider. There are only these two views. The world is deliberately stylised (Poly-Art: large flat facets, few colours), not realistic: real terrain from the Terrarium elevation tiles (as Explore, §7.1), and buildings, churches, water and woods at their real places from OpenStreetMap vector tiles (OpenFreeMap, cached in IndexedDB); without them, invented woods stand in. Experimental: only while riding a route, not in Explore, which stays on the map. Off by default. The orientation button is hidden in the world. If the world can't be shown, the app returns to the map and the ride goes on. Tunables and colours are in `world.json`.
 
 ### 4.1 Elevation profile and power chart (decided 2026-12-20, milestone 22; layout changed 2026-12-21)
 
