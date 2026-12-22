@@ -4,6 +4,8 @@ export interface ViewSnapshot {
   headingUp: boolean;
   /** Third-person 3D view with terrain instead of the top-down map. */
   threeD: boolean;
+  /** Experimental 3D world instead of the map; wins over `threeD`. */
+  world: boolean;
 }
 
 /** UI state that controller buttons can change (map orientation, SPEC §5.3 Y button). */
@@ -25,6 +27,10 @@ export class ViewState {
 
   toggleThreeD(): void {
     this.update({ threeD: !this.snapshot.threeD });
+  }
+
+  setWorld(world: boolean): void {
+    this.update({ world });
   }
 
   private update(patch: Partial<ViewSnapshot>): void {

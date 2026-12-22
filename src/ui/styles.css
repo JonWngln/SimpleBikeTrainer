@@ -434,6 +434,11 @@ button.primary {
   letter-spacing: 0.02em;
 }
 
+.map-toggle--wide {
+  width: auto;
+  padding: 0 0.6rem;
+}
+
 .map-toggle--on {
   color: var(--accent);
   border-color: var(--accent);
@@ -583,6 +588,43 @@ button.primary {
   background: var(--accent);
   border: 3px solid #fff;
   box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.4);
+}
+
+/* Experimental 3D world, in place of the map. */
+.world__canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.world__loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+}
+
+.world__stats,
+.world__attribution {
+  position: absolute;
+  bottom: 0;
+  margin: 0;
+  padding: 0.1rem 0.4rem;
+  font-size: 0.7rem;
+  color: #111418;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.world__stats {
+  left: 0;
+}
+
+.world__attribution {
+  right: 0;
+}
+
+.world__attribution a {
+  color: inherit;
 }
 
 /* Elevation profile at the top centre, between the side columns with some air (SPEC §4.1). */

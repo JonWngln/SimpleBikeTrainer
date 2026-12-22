@@ -39,6 +39,8 @@ import type { ProfileWindowConfig } from '../core/route/profileWindow';
 import type { PowerChartConfig } from '../core/charts/powerHistory';
 import simJson from './sim.json';
 import exploreJson from './explore.json';
+import worldJson from './world.json';
+import type { WorldConfig } from '../core/world/config';
 import usersJson from './users.json';
 import type { UsersConfig } from '../core/users/userRegistry';
 import type { RoadFilterConfig } from '../core/explore/osm';
@@ -94,6 +96,8 @@ export const bleConnectTimeoutMs: number = bleJson.connectTimeoutMs;
 export const zwiftClickConfig: ZwiftClickConfig = { ...bleJson.zwiftClick, reconnect: bleJson.reconnect };
 export const wattLockConfig: WattLockConfig = wattLockJson;
 export const mapConfig: MapConfig = mapJson;
+/** Experimental 3D world. */
+export const worldConfig: WorldConfig = worldJson;
 export const virtualShiftingConfig: VirtualShiftingConfig = shiftingJson.virtualShifting;
 export const manualShiftingConfig = shiftingJson.manualShifting as ManualShiftingConfig;
 export const trainerControlConfig: TrainerControlConfig = shiftingJson.trainerControl;
