@@ -41,6 +41,7 @@ import simJson from './sim.json';
 import exploreJson from './explore.json';
 import worldJson from './world.json';
 import type { WorldConfig } from '../core/world/config';
+import type { MapTilesConfig } from '../app/mapTiles';
 import usersJson from './users.json';
 import type { UsersConfig } from '../core/users/userRegistry';
 import type { RoadFilterConfig } from '../core/explore/osm';
@@ -97,7 +98,7 @@ export const zwiftClickConfig: ZwiftClickConfig = { ...bleJson.zwiftClick, recon
 export const wattLockConfig: WattLockConfig = wattLockJson;
 export const mapConfig: MapConfig = mapJson;
 /** Experimental 3D world. */
-export const worldConfig: WorldConfig = worldJson;
+export const worldConfig: WorldConfig & { mapTiles: MapTilesConfig } = worldJson;
 export const virtualShiftingConfig: VirtualShiftingConfig = shiftingJson.virtualShifting;
 export const manualShiftingConfig = shiftingJson.manualShifting as ManualShiftingConfig;
 export const trainerControlConfig: TrainerControlConfig = shiftingJson.trainerControl;

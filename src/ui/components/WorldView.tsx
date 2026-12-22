@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { mapConfig, worldConfig } from '../../config';
 import type { RideEngine } from '../../core/engine/rideEngine';
 import type { TerrainTileLoader } from '../../core/explore/terrain';
+import type { MapTileLoader } from '../../core/world/landscape';
 import type { Route } from '../../core/route/route';
 import { WorldRenderer, type WorldStats } from '../world/worldRenderer';
 
@@ -9,13 +10,14 @@ interface WorldViewProps {
   engine: RideEngine;
   route: Route;
   terrainLoader: TerrainTileLoader;
+  loadMapTile: MapTileLoader;
   /** Shows frame rate and scene size (debug mode). */
   showStats: boolean;
   onFail: (error: unknown) => void;
 }
 
 /** Experimental 3D world around the route. Loaded on demand; three.js is not part of the main bundle. */
-export default function WorldView({ engine, route, terrainLoader, showStats, onFail }: WorldViewProps) {
+export default function WorldView({ engine, route, terrainLoader, loadMapTile, showStats, onFail }: WorldViewProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [ready, setReady] = useState(false);
   const [stats, setStats] = useState<WorldStats | null>(null);
@@ -28,7 +30,7 @@ export default function WorldView({ engine, route, terrainLoader, showStats, onF
     setReady(false);
     let world: WorldRenderer;
     try {
-      world = new WorldRenderer(container, route, terrainLoader, worldConfig, {
+      world = new WorldRenderer(container, route, terrainLoader, loadMapTile, worldConfig, {
         onReady: () => setReady(true),
         onFail: (error) => onFailRef.current(error),
       });
@@ -45,7 +47,7 @@ export default function WorldView({ engine, route, terrainLoader, showStats, onF
       clearInterval(timer);
       world.dispose();
     };
-  }, [engine, route, terrainLoader, showStats]);
+  }, [engine, route, terrainLoader, loadMapTile, showStats]);
 
   return (
     <div className="map world">
@@ -60,8 +62,8 @@ export default function WorldView({ engine, route, terrainLoader, showStats, onF
           {stats.fps.toFixed(0)} fps · worst {stats.worstFrameMs.toFixed(0)} ms · {(stats.triangles / 1e6).toFixed(2)} M triangles · {stats.drawCalls} calls
         </p>
       )}
-      {/* Same attribution as the map's terrain; the markup comes from our own config. */}
-      <p className="world__attribution" dangerouslySetInnerHTML={{ __html: mapConfig.terrain.attribution }} />
+      {/* The markup comes from our own config. */}
+      <p className="world__attribution" dangerouslySetInnerHTML={{ __html: `${mapConfig.terrain.attribution} · ${worldConfig.mapTiles.attribution}` }} />
     </div>
   );
 }

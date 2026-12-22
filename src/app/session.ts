@@ -9,6 +9,7 @@ import {
   energyConfig,
   engineConfig,
   exploreConfig,
+  worldConfig,
   mapConfig,
   recorderConfig,
   workoutConfig,
@@ -75,6 +76,7 @@ import { builtInWorkouts } from './builtInWorkouts';
 import { bindWorkoutToRide } from './workoutRide';
 import { ViewState } from './viewState';
 import { createExplore } from './explore';
+import { mapTileLoader } from './mapTiles';
 
 /**
  * Composition root: wires devices, storage and engine together for the active user (SPEC §2.1).
@@ -176,6 +178,7 @@ export function createSession(shared: SharedDatabase, users: UserRegistry, flags
   );
   const view = new ViewState({ headingUp: mapConfig.headingUpByDefault, threeD: mapConfig.threeDByDefault, world: false });
   const fetchFn = (input: string, init?: RequestInit) => fetch(input, init);
+  const loadMapTile = mapTileLoader(shared, fetchFn, clock, worldConfig.mapTiles);
   const explore = createExplore(shared, db, fetchFn, clock, exploreConfig, routeConfig);
   const input = new ControllerInput(
     clock,
@@ -279,6 +282,7 @@ export function createSession(shared: SharedDatabase, users: UserRegistry, flags
     workouts,
     workout,
     explore,
+    loadMapTile,
     onboarding,
     flags,
     releaseDevices,

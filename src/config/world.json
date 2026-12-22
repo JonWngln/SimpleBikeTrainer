@@ -31,6 +31,31 @@
     "buildBudgetMs": 4,
     "retryMs": 10000
   },
+  "mapTiles": {
+    "sourceUrl": "https://tiles.openfreemap.org/planet",
+    "maxAgeDays": 90,
+    "attribution": "<a href=\"https://openfreemap.org\" target=\"_blank\" rel=\"noopener\">OpenFreeMap</a> © <a href=\"https://www.openmaptiles.org/\" target=\"_blank\" rel=\"noopener\">OpenMapTiles</a> Data from <a href=\"https://www.openstreetmap.org/copyright\" target=\"_blank\" rel=\"noopener\">OpenStreetMap</a>"
+  },
+  "landscape": {
+    "detailZoom": 14,
+    "areaZoom": 12,
+    "farZoom": 10,
+    "rasterSize": 512,
+    "churchSnapM": 25,
+    "waterMaskPx": 2048,
+    "waitMs": 3000
+  },
+  "buildings": {
+    "minAreaM2": 25,
+    "blockAreaM2": 500,
+    "blockHeightM": 14,
+    "blockFill": 0.6,
+    "roofPitch": 0.45,
+    "towerHeightM": 20,
+    "floorM": 3,
+    "roadClearanceM": 4,
+    "maxPerTile": 600
+  },
   "trees": {
     "cellM": 17,
     "forestScaleM": 420,
@@ -113,6 +138,16 @@
       "snowMaxSlope": 1.2,
       "variation": 0.14
     },
+    "water": "#4fb3d9",
+    "buildings": {
+      "walls": ["#fff3e6", "#ffd9bd", "#f7c9c4", "#e4d6f2"],
+      "roofs": ["#e2604f", "#c44e63", "#8a4f7d"],
+      "blocks": ["#f3dccb", "#d9c3dc", "#c5c8ea"],
+      "blockRoof": "#8f8bb0",
+      "church": "#fff8ef",
+      "churchRoof": "#3b2f63",
+      "window": "#6d5c9c"
+    },
     "trees": {
       "trunk": "#8a4f5a",
       "conifer": { "bottom": "#1f7f78", "middle": "#2a9a86", "top": "#4bbf95" },
@@ -125,11 +160,20 @@
       "post": "#fff3e6"
     },
     "rider": {
-      "frame": "#3b2f63",
-      "jersey": "#ff5a5f",
+      "jersey": "#9a4fe0",
+      "trim": "#c79bf5",
+      "pocket": "#b27bee",
+      "shorts": "#3d3f48",
+      "hem": "#2d2f37",
+      "white": "#fffaf3",
+      "sole": "#c9c4d4",
       "skin": "#e3a98a",
-      "shorts": "#3b2f63",
-      "helmet": "#fff3e6"
+      "glasses": "#2a2440",
+      "vents": "#4a4760",
+      "frame": "#2f2a4d",
+      "tyre": "#262338",
+      "rim": "#4a4568",
+      "metal": "#a9a6bd"
     }
   }
 }

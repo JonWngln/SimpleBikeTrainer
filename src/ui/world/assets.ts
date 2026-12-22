@@ -94,7 +94,8 @@ export function skyDome(look: WorldLook['sky']): Mesh<SphereGeometry, ShaderMate
   return sky;
 }
 
-function paint(geometry: BufferGeometry, hex: string): BufferGeometry {
+/** Gives a geometry one colour for `vertexColors` materials. */
+export function paint(geometry: BufferGeometry, hex: string): BufferGeometry {
   const color = new Color(hex);
   const count = geometry.getAttribute('position').count;
   const colors = new Float32Array(count * 3);
@@ -103,7 +104,8 @@ function paint(geometry: BufferGeometry, hex: string): BufferGeometry {
   return geometry;
 }
 
-function merge(parts: BufferGeometry[]): BufferGeometry {
+/** Joins geometries into one and frees the parts. */
+export function merge(parts: BufferGeometry[]): BufferGeometry {
   const flat = parts.map((p) => (p.index ? p.toNonIndexed() : p));
   const merged = mergeGeometries(flat);
   for (const p of [...parts, ...flat]) p.dispose();

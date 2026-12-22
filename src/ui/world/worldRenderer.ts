@@ -3,6 +3,7 @@ import type { RideSnapshot } from '../../core/engine/rideEngine';
 import type { TerrainTileLoader } from '../../core/explore/terrain';
 import type { Route } from '../../core/route/route';
 import type { WorldConfig } from '../../core/world/config';
+import type { MapTileLoader } from '../../core/world/landscape';
 import { RideMotion } from '../../core/world/rideMotion';
 import { RoadLine } from '../../core/world/roadLine';
 import { skyDome } from './assets';
@@ -65,6 +66,7 @@ export class WorldRenderer {
     private readonly container: HTMLElement,
     route: Route,
     loader: TerrainTileLoader,
+    loadMapTile: MapTileLoader,
     private readonly config: WorldConfig,
     private readonly callbacks: WorldCallbacks,
   ) {
@@ -95,7 +97,7 @@ export class WorldRenderer {
 
     this.rider = new RiderModel(config.rider.wheelRadiusM, look.rider);
     this.scene.add(this.rider.group);
-    this.ground = new WorldGround(this.road, loader, config, this.renderer.capabilities.getMaxAnisotropy());
+    this.ground = new WorldGround(this.road, loader, loadMapTile, config, this.renderer.capabilities.getMaxAnisotropy());
     this.scene.add(this.ground.group);
 
     this.resize = new ResizeObserver(() => this.fit());

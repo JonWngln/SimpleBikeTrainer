@@ -1,3 +1,4 @@
+import type { Cover } from './mapTile';
 import type { ShapedTerrain } from './shapedTerrain';
 
 export interface TreeConfig {
@@ -49,10 +50,18 @@ export function valueNoise(x: number, z: number, salt: number): number {
   return top * (1 - v) + bottom * v;
 }
 
-/** Whether (invented) woods stand here. Real land use is not known. */
+/** Whether invented woods stand here, for places without map data. */
 export function isForest(x: number, z: number, config: Pick<TreeConfig, 'forestScaleM' | 'forestThreshold'>): boolean {
   const s = config.forestScaleM;
   return 0.65 * valueNoise(x / s, z / s, 1) + 0.35 * valueNoise((3.1 * x) / s, (3.1 * z) / s, 2) > config.forestThreshold;
+}
+
+/** Where trees may stand, if real data is available. */
+export interface TreeSites {
+  /** Null where the map is not loaded: invented woods take over. */
+  coverAt(x: number, z: number): Cover | null;
+  /** True where something else stands. */
+  isTaken(x: number, z: number): boolean;
 }
 
 /** Trees of one tile. Depends only on the place, never on when or in which order tiles load. */
@@ -61,6 +70,7 @@ export function* scatterTrees(
   terrain: Pick<ShapedTerrain, 'heightAt' | 'roadDistance'>,
   shiftM: number,
   config: TreeConfig,
+  sites?: TreeSites,
 ): Generator<void, Tree[]> {
   const { cellM } = config;
   const trees: Tree[] = [];
@@ -70,15 +80,18 @@ export function* scatterTrees(
       const x = (i + hash2(i, j, 3)) * cellM;
       const z = (j + hash2(i, j, 4)) * cellM;
       if (!inside(x, tile.x0) || !inside(z, tile.z0)) continue;
-      if (hash2(i, j, 5) >= (isForest(x, z, config) ? config.forestDensity : config.meadowDensity)) continue;
+      const cover = sites?.coverAt(x, z) ?? null;
+      if (cover === 'water') continue;
+      const wood = cover === null ? isForest(x, z, config) : cover === 'wood';
+      if (hash2(i, j, 5) >= (wood ? config.forestDensity : config.meadowDensity)) continue;
       if (terrain.roadDistance(x, z) < config.roadClearanceM) continue;
       const y = terrain.heightAt(x, z);
       const elevation = y - shiftM;
       const variation = hash2(i, j, 6);
-      // The treeline is a soft edge, not a contour.
-      if (elevation > config.treelineM - 200 * variation) continue;
+      // The treeline is a soft edge, not a contour. Real woods bring their own.
+      if (cover !== 'wood' && elevation > config.treelineM - 200 * variation) continue;
       const slope = Math.hypot(terrain.heightAt(x + 4, z) - y, terrain.heightAt(x, z + 4) - y) / 4;
-      if (slope > config.maxSlope) continue;
+      if (slope > config.maxSlope || sites?.isTaken(x, z)) continue;
       trees.push({
         x,
         y,

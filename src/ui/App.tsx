@@ -106,7 +106,7 @@ export function App({ session }: { session: Session }) {
         {world && worldAvailable ? (
           <ErrorBoundary onError={leaveWorld}>
             <Suspense fallback={null}>
-              <WorldView engine={engine} route={route} terrainLoader={explore.terrainLoader} showStats={session.flags.debug} onFail={leaveWorld} />
+              <WorldView engine={engine} route={route} terrainLoader={explore.terrainLoader} loadMapTile={session.loadMapTile} showStats={session.flags.debug} onFail={leaveWorld} />
             </Suspense>
           </ErrorBoundary>
         ) : (

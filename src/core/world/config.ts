@@ -1,3 +1,5 @@
+import type { BuildingConfig } from './buildings';
+import type { LandscapeConfig } from './landscape';
 import type { MotionConfig } from './rideMotion';
 import type { RoadLineConfig } from './roadLine';
 import type { TreeConfig } from './scatter';
@@ -45,9 +47,28 @@ export interface WorldLook {
     /** How much the brightness differs from facet to facet (0…1). */
     variation: number;
   };
+  water: string;
+  buildings: { walls: string[]; roofs: string[]; blocks: string[]; blockRoof: string; church: string; churchRoof: string; window: string };
   trees: { trunk: string; conifer: { bottom: string; middle: string; top: string }; broadleaf: { large: string; small: string } };
   road: { surface: string; edge: string; line: string; post: string };
-  rider: { frame: string; jersey: string; skin: string; shorts: string; helmet: string };
+  rider: {
+    jersey: string;
+    /** Hem, collar and cuffs of the jersey. */
+    trim: string;
+    pocket: string;
+    shorts: string;
+    hem: string;
+    /** Helmet, gloves, socks, shoes and bottle. */
+    white: string;
+    sole: string;
+    skin: string;
+    glasses: string;
+    vents: string;
+    frame: string;
+    tyre: string;
+    rim: string;
+    metal: string;
+  };
 }
 
 /** Tunables of the experimental 3D world (`src/config/world.json`). */
@@ -77,6 +98,13 @@ export interface WorldConfig {
     /** Wait before trying again when elevation tiles failed to load. */
     retryMs: number;
   };
+  landscape: LandscapeConfig & {
+    /** Resolution of the picture that draws shorelines over the middle square. */
+    waterMaskPx: number;
+    /** The ground is built without map data if it takes longer, and again once it is there. */
+    waitMs: number;
+  };
+  buildings: BuildingConfig;
   trees: TreeConfig;
   look: WorldLook;
   motion: MotionConfig;
