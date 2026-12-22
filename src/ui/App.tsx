@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { lazy, Suspense, useCallback, useState } from 'react';
 import type { Session } from '../app/session';
 import { mapConfig, powerChartConfig, profileWindowConfig } from '../config';
 import { DeviceButtons } from './components/DeviceButtons';
@@ -8,6 +8,7 @@ import { Hud } from './components/Hud';
 import { Icon } from './components/Icon';
 import { LapPanel } from './components/LapPanel';
 import { LapToast } from './components/LapToast';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { MapView } from './components/MapView';
 import { ProfileOverlay, type ProfileTab } from './components/ProfileOverlay';
 import { OnboardingTour } from './components/OnboardingTour';
@@ -23,13 +24,24 @@ import { WorkoutPanel } from './components/WorkoutPanel';
 import { SwitchUserDialog } from './components/SwitchUserDialog';
 import { initialsOf } from '../core/users/userRegistry';
 
+const WorldView = lazy(() => import('./components/WorldView'));
+
 export function App({ session }: { session: Session }) {
   const { engine, wattLock, shifting, freeRide, trainerControl, settings, drivetrains, trainerSlot, heartRateSlot, controllerSlot, packetLog } = session;
   const { routes: library, builtInRoutes, view, history, recorder, strava, stravaUploader, stravaRoutes, segmentSync, segmentsOnRoute, segmentTracker, laps, energy, workouts: workoutLibrary, workout, explore } = session;
   const ride = useRide(engine);
   const control = useStore(trainerControl);
   const gear = useStore(shifting);
-  const { headingUp, threeD } = useStore(view);
+  const { headingUp, world } = useStore(view);
+  const [worldError, setWorldError] = useState<string | null>(null);
+  const leaveWorld = useCallback(
+    (error: unknown) => {
+      console.error('3D world failed', error);
+      setWorldError(error instanceof Error ? error.message : String(error));
+      view.setWorld(false);
+    },
+    [view],
+  );
   const routes = useRoutes(library, engine, builtInRoutes);
   const workouts = useWorkouts(workoutLibrary);
   const workoutState = useStore(workout);
@@ -60,6 +72,8 @@ export function App({ session }: { session: Session }) {
   // While a world (Explore) is set, the engine has no route; the map shows the Explore track instead.
   const exploring = engine.getWorld() !== null;
   const { state: exploreState } = useExploreRide(explore.rides);
+  // The 3D world only knows routes so far, and only shows the ride itself.
+  const worldAvailable = inRide && route !== null;
 
   return (
     <div className="app">
@@ -89,17 +103,24 @@ export function App({ session }: { session: Session }) {
       </header>
       <RecoveryBanner recorder={recorder} routes={routes} canResume={ride.status === 'idle'} />
       <main className="stage">
-        <MapView
-          config={mapConfig}
-          route={route}
-          progress={ride.route}
-          follow={inRide}
-          headingUp={headingUp}
-          threeD={threeD}
-          segments={routeSegments}
-          trail={exploring ? exploreState.trail : []}
-          ahead={exploring && inRide ? exploreState.ahead : []}
-        />
+        {world && worldAvailable ? (
+          <ErrorBoundary onError={leaveWorld}>
+            <Suspense fallback={null}>
+              <WorldView engine={engine} route={route} terrainLoader={explore.terrainLoader} loadMapTile={session.loadMapTile} showStats={session.flags.debug} onFail={leaveWorld} />
+            </Suspense>
+          </ErrorBoundary>
+        ) : (
+          <MapView
+            config={mapConfig}
+            route={route}
+            progress={ride.route}
+            follow={inRide}
+            headingUp={headingUp}
+            segments={routeSegments}
+            trail={exploring ? exploreState.trail : []}
+            ahead={exploring && inRide ? exploreState.ahead : []}
+          />
+        )}
         {/* Everything floating over the map; scaled as one by --overlay-scale (SPEC §4). */}
         <div className={`stage__overlays${route ? ' stage__overlays--profile' : ''}`}>
           <Hud
@@ -114,25 +135,33 @@ export function App({ session }: { session: Session }) {
             }
             belowProgress={
               <div className="map-toggles">
-                <button
-                  type="button"
-                  className={`map-toggle map-toggle--text${threeD ? ' map-toggle--on' : ''}`}
-                  aria-label={threeD ? '3D view (switch to map view)' : 'Map view (switch to 3D view)'}
-                  aria-pressed={threeD}
-                  title={threeD ? '3D view' : 'Map view'}
-                  onClick={() => view.toggleThreeD()}
-                >
-                  3D
-                </button>
-                <button
-                  type="button"
-                  className="map-toggle"
-                  aria-label={headingUp ? 'Heading up (switch to north up)' : 'North up (switch to heading up)'}
-                  title={headingUp ? 'Heading up' : 'North up'}
-                  onClick={() => view.toggleHeadingUp()}
-                >
-                  <Icon name={headingUp ? 'compass' : 'north'} />
-                </button>
+                {worldAvailable && (
+                  <button
+                    type="button"
+                    className={`map-toggle map-toggle--text${world ? ' map-toggle--on' : ''}`}
+                    aria-label={world ? '3D world (switch to the map)' : 'Map (switch to the 3D world)'}
+                    aria-pressed={world}
+                    title={worldError ? `3D world (experimental). Last error: ${worldError}` : '3D world (experimental)'}
+                    onClick={() => {
+                      setWorldError(null);
+                      view.setWorld(!world);
+                    }}
+                  >
+                    3D
+                  </button>
+                )}
+                {/* The 3D world always looks ahead. */}
+                {!(world && worldAvailable) && (
+                  <button
+                    type="button"
+                    className="map-toggle"
+                    aria-label={headingUp ? 'Heading up (switch to north up)' : 'North up (switch to heading up)'}
+                    title={headingUp ? 'Heading up' : 'North up'}
+                    onClick={() => view.toggleHeadingUp()}
+                  >
+                    <Icon name={headingUp ? 'compass' : 'north'} />
+                  </button>
+                )}
               </div>
             }
           />

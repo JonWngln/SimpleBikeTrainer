@@ -2,17 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { ViewState } from './viewState';
 
 describe('ViewState', () => {
-  it('toggles orientation and 3D independently and notifies', () => {
-    const view = new ViewState({ headingUp: true, threeD: false });
+  it('switches orientation and 3D world independently and notifies', () => {
+    const view = new ViewState({ headingUp: true, world: false });
     let notified = 0;
     view.subscribe(() => notified++);
 
-    view.toggleThreeD();
-    expect(view.getSnapshot()).toEqual({ headingUp: true, threeD: true });
+    view.setWorld(true);
+    expect(view.getSnapshot()).toEqual({ headingUp: true, world: true });
     view.toggleHeadingUp();
-    expect(view.getSnapshot()).toEqual({ headingUp: false, threeD: true });
-    view.toggleThreeD();
-    expect(view.getSnapshot()).toEqual({ headingUp: false, threeD: false });
+    expect(view.getSnapshot()).toEqual({ headingUp: false, world: true });
+    view.setWorld(false);
+    expect(view.getSnapshot()).toEqual({ headingUp: false, world: false });
     expect(notified).toBe(3);
   });
 });

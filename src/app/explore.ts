@@ -22,7 +22,8 @@ export function createExplore(shared: SharedDatabase, db: SbtDatabase, fetchFn: 
     put: async (cell) => void (await shared.exploreCells.put(cell)),
   };
   const overpass = new OverpassClient(fetchFn, clock, config.overpass, config.roads);
-  const terrain = new TerrainSampler(browserTerrainLoader(shared, fetchFn, config.terrain.tileUrl), config.terrain.zoom);
+  const terrainLoader = browserTerrainLoader(shared, fetchFn, config.terrain.tileUrl);
+  const terrain = new TerrainSampler(terrainLoader, config.terrain.zoom);
   const network = new RoadNetwork(cache, overpass, terrain, clock, {
     cells: config.cells,
     graph: config.graph,
@@ -38,7 +39,7 @@ export function createExplore(shared: SharedDatabase, db: SbtDatabase, fetchFn: 
   const startPicker = new StartPicker(network, store, config.start);
   void startPicker.init().catch((error: unknown) => console.warn('Failed to load the Explore start', error));
   const rides = new ExploreRides(network, startPicker, { ...config.riding, junctionMergeM: config.graph.junctionMergeM, headingLookaheadM: routeConfig.headingLookaheadM });
-  return { network, startPicker, rides };
+  return { network, startPicker, rides, terrainLoader };
 }
 
 /** The current Explore ride, if any: created when a ride starts in Explore (store for the UI). */

@@ -39,6 +39,9 @@ import type { ProfileWindowConfig } from '../core/route/profileWindow';
 import type { PowerChartConfig } from '../core/charts/powerHistory';
 import simJson from './sim.json';
 import exploreJson from './explore.json';
+import worldJson from './world.json';
+import type { WorldConfig } from '../core/world/config';
+import type { MapTilesConfig } from '../app/mapTiles';
 import usersJson from './users.json';
 import type { UsersConfig } from '../core/users/userRegistry';
 import type { RoadFilterConfig } from '../core/explore/osm';
@@ -58,24 +61,6 @@ export interface MapConfig {
   followPitchDeg: number;
   cameraEaseMs: number;
   headingUpByDefault: boolean;
-  threeDByDefault: boolean;
-  /** 3D view: third-person camera above and behind the rider. */
-  chase: {
-    zoom: number;
-    pitchDeg: number;
-    maxPitchDeg: number;
-    /** Rider marker height above the bottom edge of the map, in % of the map height. */
-    riderFromBottomPct: number;
-  };
-  /** 3D view: terrain mesh and hillshade from Terrarium-encoded elevation tiles. */
-  terrain: {
-    tileUrl: string;
-    tileSize: number;
-    maxZoom: number;
-    exaggeration: number;
-    hillshadeExaggeration: number;
-    attribution: string;
-  };
 }
 
 // Typed views of the JSON config files. Assigning to the interfaces makes `tsc`
@@ -94,6 +79,8 @@ export const bleConnectTimeoutMs: number = bleJson.connectTimeoutMs;
 export const zwiftClickConfig: ZwiftClickConfig = { ...bleJson.zwiftClick, reconnect: bleJson.reconnect };
 export const wattLockConfig: WattLockConfig = wattLockJson;
 export const mapConfig: MapConfig = mapJson;
+/** Experimental 3D world. */
+export const worldConfig: WorldConfig & { mapTiles: MapTilesConfig } = worldJson;
 export const virtualShiftingConfig: VirtualShiftingConfig = shiftingJson.virtualShifting;
 export const manualShiftingConfig = shiftingJson.manualShifting as ManualShiftingConfig;
 export const trainerControlConfig: TrainerControlConfig = shiftingJson.trainerControl;
