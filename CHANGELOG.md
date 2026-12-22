@@ -6,6 +6,22 @@ Versions are `0.MINOR.PATCH`: a milestone or a new feature raises MINOR, a fix o
 
 Format: one `## <version> – <YYYY-MM-DD>` heading per version, newest first, with `### Added`, `### Changed` or `### Fixed` groups of `- ` bullets. The version at the top must match `package.json`; a test checks this.
 
+## 0.27.0 – 2026-12-22
+
+### Added
+
+- 3D world (experimental): the **3D** button now takes you into a stylised 3D world of your route, with a rider in front of you and the real hills around you. Houses, churches, lakes, rivers and woods stand where they really are, from OpenStreetMap. Press the button again for the map. It works on routes; Explore stays on the map. Bridges and tunnels are not shown yet.
+
+### Changed
+
+- The 3D world replaces the tilted 3D map, which is gone.
+
+## 0.26.2 – 2026-12-22
+
+### Changed
+
+- The Strava segment panel now sits at the top beside the elevation profile instead of below it. The profile gets narrower while a segment is coming up, in progress or just finished, so the panel no longer covers more of the map. In a narrow window it still moves below the profile.
+
 ## 0.26.1 – 2026-12-21
 
 ### Fixed
