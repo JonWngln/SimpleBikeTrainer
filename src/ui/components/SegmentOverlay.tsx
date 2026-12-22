@@ -2,7 +2,10 @@ import type { ActiveEffort, FinishedEffort, SegmentInfo, SegmentTracker, Upcomin
 import { formatDuration, formatGap, formatKm } from '../format';
 import { useStore } from '../hooks';
 
-/** Strava segment popup over the map (SPEC §9 milestone 12): before, during and after a segment. */
+/**
+ * Strava segment panel beside the elevation profile (SPEC §9 milestone 12): before, during and after
+ * a segment. It is as high as the profile, so each state has room for four short lines.
+ */
 export function SegmentOverlay({ tracker }: { tracker: SegmentTracker }) {
   const { upcoming, active, result } = useStore(tracker);
   const effort = active[0];
@@ -12,13 +15,13 @@ export function SegmentOverlay({ tracker }: { tracker: SegmentTracker }) {
   return null;
 }
 
-function Header({ segment, label }: { segment: SegmentInfo; label: string }) {
+function Header({ segment, note }: { segment: SegmentInfo; note?: string }) {
   return (
     <div className="segment-overlay__head">
-      <span className="metric__label">{label}</span>
       <strong className="segment-overlay__name" title={segment.name}>
         {segment.name}
       </strong>
+      {note && <span className="segment-overlay__facts">{note}</span>}
       <span className="segment-overlay__facts">
         {formatKm(segment.distanceM)} km · {segment.averageGradePct.toFixed(1)} %
       </span>
@@ -48,7 +51,8 @@ function Targets({ segment }: { segment: SegmentInfo }) {
 function Upcoming({ segment }: { segment: UpcomingSegment }) {
   return (
     <section className="segment-overlay glass" role="status" aria-label="Upcoming Strava segment">
-      <Header segment={segment} label={`Segment in ${Math.max(0, Math.round(segment.inM / 10) * 10)} m`} />
+      <span className="metric__label">Segment in {Math.max(0, Math.round(segment.inM / 10) * 10)} m</span>
+      <Header segment={segment} />
       <Targets segment={segment} />
     </section>
   );
@@ -63,7 +67,7 @@ function Active({ effort, more }: { effort: ActiveEffort; more: number }) {
   const progress = effort.distanceM > 0 ? (effort.doneM / effort.distanceM) * 100 : 0;
   return (
     <section className="segment-overlay segment-overlay--active glass" aria-label="Strava segment in progress">
-      <Header segment={effort} label={more > 0 ? `Segment (+${more} more)` : 'Segment'} />
+      <Header segment={effort} {...(more > 0 && { note: `+${more}` })} />
       <div className="segment-overlay__live">
         <span className="segment-overlay__time">{formatDuration(effort.elapsedS)}</span>
         {effort.prGapS !== null && <span className={`segment-overlay__gap${gapClass(effort.prGapS)}`}>{formatGap(effort.prGapS)} PR</span>}
@@ -88,7 +92,7 @@ function Active({ effort, more }: { effort: ActiveEffort; more: number }) {
 function Result({ result }: { result: FinishedEffort }) {
   return (
     <section className="segment-overlay segment-overlay--result glass" role="status" aria-label="Strava segment result">
-      <Header segment={result} label="Segment done" />
+      <Header segment={result} />
       <div className="segment-overlay__live">
         <span className="segment-overlay__time">{formatDuration(result.elapsedS)}</span>
         <span className="segment-overlay__power">{Math.round(result.avgPowerW)} W</span>
@@ -101,7 +105,7 @@ function Result({ result }: { result: FinishedEffort }) {
           <small>KOM</small> {result.komGapS === null ? '–' : formatGap(result.komGapS)}
         </span>
       </div>
-      <p className="segment-overlay__note">Virtual time, for comparison only.</p>
+      <p className="segment-overlay__note">Done · virtual time, for comparison only</p>
     </section>
   );
 }

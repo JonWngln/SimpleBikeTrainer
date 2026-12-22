@@ -6,6 +6,12 @@ Versions are `0.MINOR.PATCH`: a milestone or a new feature raises MINOR, a fix o
 
 Format: one `## <version> – <YYYY-MM-DD>` heading per version, newest first, with `### Added`, `### Changed` or `### Fixed` groups of `- ` bullets. The version at the top must match `package.json`; a test checks this.
 
+## 0.26.2 – 2026-12-22
+
+### Changed
+
+- The Strava segment panel now sits at the top beside the elevation profile instead of below it. The profile gets narrower while a segment is coming up, in progress or just finished, so the panel no longer covers more of the map. In a narrow window it still moves below the profile.
+
 ## 0.26.1 – 2026-12-21
 
 ### Fixed

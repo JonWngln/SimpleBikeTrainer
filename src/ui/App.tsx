@@ -137,16 +137,18 @@ export function App({ session }: { session: Session }) {
             }
           />
           {route && (
-            <ElevationProfile
-              route={route}
-              progress={ride.route}
-              segments={routeSegments}
-              view={rider.profileView}
-              config={profileWindowConfig}
-              onToggle={toggleProfileView}
-            />
+            <div className="stage__top">
+              <ElevationProfile
+                route={route}
+                progress={ride.route}
+                segments={routeSegments}
+                view={rider.profileView}
+                config={profileWindowConfig}
+                onToggle={toggleProfileView}
+              />
+              <SegmentOverlay tracker={segmentTracker} />
+            </div>
           )}
-          <SegmentOverlay tracker={segmentTracker} />
           <JunctionOverlay rides={explore.rides} speedMps={ride.speedMps} riding={inRide && exploring} />
           <LapToast lap={ride.manualLap} />
           {autoPaused && (

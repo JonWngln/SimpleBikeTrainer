@@ -585,8 +585,11 @@ button.primary {
   box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.4);
 }
 
-/* Elevation profile at the top centre, between the side columns with some air (SPEC §4.1). */
-.profile {
+/*
+ * Top centre, between the side columns with some air (SPEC §4.1): the elevation profile, which
+ * gives up width to the Strava segment panel beside it. Without room for both, the panel wraps below.
+ */
+.stage__top {
   position: absolute;
   top: 0.75rem;
   left: 16rem;
@@ -594,6 +597,22 @@ button.primary {
   max-width: 48rem;
   margin-inline: auto;
   z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+
+.stage__top > * {
+  pointer-events: auto;
+}
+
+.profile {
+  position: relative;
+  flex: 1 1 12rem;
+  min-width: 0;
+  container-type: inline-size;
   height: var(--profile-height);
   cursor: pointer;
 }
@@ -640,6 +659,13 @@ button.primary {
 
 .profile__ticks span:last-child {
   transform: translateX(calc(-100% - 0.4rem));
+}
+
+/* Beside the segment panel the profile can get so narrow that the first label would run into the "0". */
+@container (max-width: 24rem) {
+  .profile__ticks span:first-child {
+    display: none;
+  }
 }
 
 /* Power chart: a full-width strip along the bottom edge, no panel, a soft fade for contrast (SPEC §4.1). */
@@ -1846,28 +1872,28 @@ button.primary {
 /* --- Strava segment overlay (milestone 12) --- */
 
 .segment-overlay {
-  position: absolute;
-  top: var(--top-centre);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 2;
-  width: min(19rem, calc(100% - 28rem));
-  min-width: 15rem;
-  padding: 0.55rem 0.85rem 0.6rem;
+  flex: 0 0 17rem;
+  min-width: 0;
+  height: var(--profile-height);
+  padding: 0.25rem 0.7rem;
   border-left: 3px solid var(--segment);
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  justify-content: space-between;
+  line-height: 1.2;
 }
 
 .segment-overlay__head {
   display: flex;
-  flex-direction: column;
+  align-items: baseline;
+  gap: 0.4rem;
   min-width: 0;
 }
 
 .segment-overlay__name {
-  font-size: 1rem;
+  flex: 1;
+  min-width: 0;
+  font-size: 0.85rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1875,9 +1901,10 @@ button.primary {
 
 .segment-overlay__facts,
 .segment-overlay__note {
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   color: var(--muted);
   margin: 0;
+  white-space: nowrap;
 }
 
 .segment-overlay__live {
@@ -1888,7 +1915,8 @@ button.primary {
 }
 
 .segment-overlay__time {
-  font-size: 1.9rem;
+  font-size: 1.5rem;
+  line-height: 1;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -1928,8 +1956,9 @@ button.primary {
   display: flex;
   justify-content: space-between;
   gap: 0.5rem;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .segment-overlay__targets small {
