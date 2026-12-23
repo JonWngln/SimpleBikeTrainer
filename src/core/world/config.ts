@@ -2,6 +2,7 @@ import type { BuildingConfig } from './buildings';
 import type { LandscapeConfig } from './landscape';
 import type { MotionConfig } from './rideMotion';
 import type { RoadLineConfig } from './roadLine';
+import type { RoadLookConfig } from './roadMatch';
 import type { TreeConfig } from './scatter';
 import type { ShapedTerrainConfig } from './shapedTerrain';
 
@@ -50,7 +51,7 @@ export interface WorldLook {
   water: string;
   buildings: { walls: string[]; roofs: string[]; blocks: string[]; blockRoof: string; church: string; churchRoof: string; window: string };
   trees: { trunk: string; conifer: { bottom: string; middle: string; top: string }; broadleaf: { large: string; small: string } };
-  road: { surface: string; edge: string; line: string; post: string };
+  road: { surface: string; edge: string; line: string; post: string; gravel: { surface: string; track: string; stone: string } };
   rider: {
     jersey: string;
     /** Hem, collar and cuffs of the jersey. */
@@ -73,7 +74,7 @@ export interface WorldLook {
 
 /** Tunables of the experimental 3D world (`src/config/world.json`). */
 export interface WorldConfig {
-  road: RoadLineConfig & { widthM: number };
+  road: RoadLineConfig & RoadLookConfig;
   terrain: ShapedTerrainConfig & {
     /** Elevation tile zoom for the ground around the rider and for the horizon. */
     nearZoom: number;

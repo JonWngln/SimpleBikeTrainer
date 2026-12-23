@@ -14,19 +14,25 @@ export interface TilePoint {
 /** Outer ring first, then holes. */
 export type TilePolygon = TilePoint[][];
 
+/** How a road looks: asphalt with a centre line, asphalt without one, or gravel. */
+export type RoadKind = 'main' | 'minor' | 'gravel';
+
 export interface MapTile {
   buildings: { rings: TilePolygon; heightM: number }[];
   churches: TilePoint[];
   water: TilePolygon[];
   wood: TilePolygon[];
+  roads: { line: TilePoint[]; kind: RoadKind }[];
 }
 
 /** Height given to buildings without one. */
 const DEFAULT_HEIGHT_M = 5;
+/** Geometry type of lines in vector tiles. */
+const LINE = 2;
 
 /** Reads what the 3D world shows from a vector tile in the OpenMapTiles schema. */
 export function decodeMapTile(bytes: ArrayBuffer): MapTile {
-  const tile: MapTile = { buildings: [], churches: [], water: [], wood: [] };
+  const tile: MapTile = { buildings: [], churches: [], water: [], wood: [], roads: [] };
   if (bytes.byteLength === 0) return tile;
   const { layers } = new VectorTile(new PbfReader(new Uint8Array(bytes)));
   const each = (name: string, use: (properties: Record<string, string | number | boolean>, polygons: () => TilePolygon[]) => void) => {
@@ -54,6 +60,13 @@ export function decodeMapTile(bytes: ArrayBuffer): MapTile {
   each('landcover', (p, polygons) => {
     if (p.class === 'wood') tile.wood.push(...polygons());
   });
+  const roads = layers.transportation;
+  for (let i = 0; roads && i < roads.length; i++) {
+    const feature = roads.feature(i);
+    const kind = feature.type === LINE ? roadKind(feature.properties) : null;
+    if (!kind) continue;
+    for (const line of feature.loadGeometry()) tile.roads.push({ line: line.map((p) => ({ x: p.x / roads.extent, y: p.y / roads.extent })), kind });
+  }
   const places = layers.poi;
   for (let i = 0; places && i < places.length; i++) {
     const feature = places.feature(i);
@@ -62,6 +75,21 @@ export function decodeMapTile(bytes: ArrayBuffer): MapTile {
     if (at) tile.churches.push({ x: at.x / places.extent, y: at.y / places.extent });
   }
   return tile;
+}
+
+const MAIN_ROADS: unknown[] = ['trunk', 'primary', 'secondary', 'tertiary'];
+const MINOR_ROADS: unknown[] = ['minor', 'service', 'busway', 'raceway'];
+const NOT_RIDDEN: unknown[] = ['steps', 'platform', 'corridor'];
+
+/** Look of a road from its OpenMapTiles properties; null if nobody rides there (railways, motorways, steps, …). */
+export function roadKind({ class: type, subclass, surface }: Record<string, string | number | boolean>): RoadKind | null {
+  const isRoad = MAIN_ROADS.includes(type) || MINOR_ROADS.includes(type);
+  if (!isRoad && type !== 'track' && type !== 'path') return null;
+  if (NOT_RIDDEN.includes(subclass)) return null;
+  // Many roads have no surface in OpenStreetMap: tracks and paths are then usually unpaved.
+  const paved = surface === undefined ? isRoad || subclass === 'cycleway' : surface === 'paved';
+  if (!paved) return 'gravel';
+  return MAIN_ROADS.includes(type) ? 'main' : 'minor';
 }
 
 /** Inverse of `tileCoords`. */

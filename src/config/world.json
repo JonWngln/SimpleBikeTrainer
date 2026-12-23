@@ -4,7 +4,16 @@
     "smoothingPasses": 4,
     "smoothingLambda": 0.5,
     "smoothingMu": -0.53,
-    "widthM": 6
+    "widthM": { "main": 6, "minor": 5, "gravel": 3.5 },
+    "widthBlendM": 20,
+    "match": {
+      "sampleM": 10,
+      "corridorM": 20,
+      "sigmaM": 6,
+      "turnCost": 6,
+      "noRoadCost": 4.5,
+      "switchCost": 8
+    }
   },
   "terrain": {
     "facetM": 32,
@@ -157,7 +166,8 @@
       "surface": "#6c6a8c",
       "edge": "#8f8bb0",
       "line": "#fff3e6",
-      "post": "#fff3e6"
+      "post": "#fff3e6",
+      "gravel": { "surface": "#c79f86", "track": "#dcbb9f", "stone": "#a67f73" }
     },
     "rider": {
       "jersey": "#9a4fe0",

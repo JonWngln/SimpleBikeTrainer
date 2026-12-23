@@ -217,6 +217,46 @@ The effort panel shows an estimate of the energy burned and how much of it came 
 - Built incrementally from the engine's samples and rebuilt for a restored ride, like the lap tracker. FTP changes apply from then on; a restored ride uses the current FTP.
 - All numbers are in `src/config/energy.json`.
 
+### 4.3 Real roads in the 3D world (decided 2026-12-23, milestones 25–27)
+
+The road in the 3D world shows the real surface and road type, and bridges and tunnels stand where they really are. It uses only the vector tiles the world already loads (§4), with no extra requests. It changes the picture only: speed, grade, resistance and recording still come from the route.
+
+**Data and matching**
+
+- From the `transportation` layer of the detail tiles (zoom 14): `class` / `subclass`, `surface` (only `paved` or `unpaved`, often missing) and `brunnel` (`bridge` / `tunnel`).
+- A GPX route doesn't know which road it is on. Every stretch is matched to a road by distance and direction; switching roads has a cost, so the match doesn't jump at junctions or to a parallel cycle path. If an open road and a tunnel fit about equally well, the open road wins.
+- Matching covers the detailed ground around the rider and follows it. Ground built before the map data arrived is rebuilt once, as for buildings.
+
+**Surface and road type (milestone 25)**
+
+| Matched road | Look |
+| --- | --- |
+| Main road (primary, secondary, tertiary, trunk) | asphalt, 6 m wide, edge lines and centre line |
+| Minor or service road | asphalt, a little narrower, no centre line |
+| Unpaved | gravel, narrow, no lines or posts |
+| No surface given | estimated from the road type: tracks and paths (except cycleways) unpaved, everything else paved |
+| No road found | as before: main road |
+
+`surface` wins over the estimate. Widths change gradually, and the rider's lane offset follows the width.
+
+**Bridges (milestone 26)**
+
+- The ground under a bridge is no longer raised to the road, so the valley or water below stays visible; it always stays below the deck.
+- Deck, railings, and piers where there is enough height. Bridges shorter than a configured length (e.g. culverts) are left out.
+
+**Tunnels (milestone 27)**
+
+- The hill stays whole above the road. Portals with an opening in the ground, a tube with lamps, and dimmed light inside. Where too little ground covers the tube, the ground is raised slightly.
+- The camera stays inside the tube instead of rising above the ground.
+
+**Height of bridges and tunnels**
+
+- Many GPX files take their elevation from a terrain model, so the route climbs over the hill at a tunnel and dips into the valley at a bridge. The road is therefore **drawn** straight between the two ends (as Explore does, §7.1). Grade and resistance keep following the route, so they can differ from the picture there.
+
+**Not included:** finer surfaces such as cobbles (they would need Overpass), rolling resistance by surface, other roads around the route, and the 3D world in Explore.
+
+Matching and ground shape are plain TypeScript in `src/core/world/`, tested with the Grimsel tile fixture and synthetic roads. Tunables and colours are in `world.json`. The author provides a route with a real road tunnel for milestone 27.
+
 ## 5. Hardware
 
 ### 5.1 Trainers
@@ -504,6 +544,9 @@ Agents cannot pedal or drive Web Bluetooth in automation. Therefore:
 22. **Elevation profile and power chart** (§4.1): the ahead window along the direction of travel as a pure, tested function (loop wrap, out-and-back turnaround, segments clipped to the window), the click toggle with the view remembered per user, the power / heart-rate chart of the last 5 minutes, the bottom row with both panels side by side.
 23. **Lap overlay** (§4): a lap tracker in the recording core (per-lap moving time, average power and heart rate, built incrementally and rebuilt for a restored ride), the lap panel below the effort panel when no workout runs.
 24. **Energy estimate** (§4.2): an energy tracker in the core (kcal from work and gross efficiency, carbs / fat split by intensity over FTP, carbs per hour, built incrementally and rebuilt for a restored ride), two new effort-panel rows, the ERG target moved into the power headline.
+25. **Road surfaces in the 3D world** (§4.3): roads from the vector tiles, matching the route to them, asphalt / gravel and width by road type.
+26. **Bridges in the 3D world** (§4.3): open ground below, deck, railings and piers, the road drawn straight between the ends.
+27. **Tunnels in the 3D world** (§4.3): hill kept above the road, portals, lit tube, camera inside the tube.
 
 ## 12. Licensing
 
