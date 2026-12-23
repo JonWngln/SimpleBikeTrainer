@@ -1,10 +1,10 @@
 {
   "riderMassKg": 75,
   "bikeMassKg": 8,
-  "cdaM2": 0.32,
+  "cdaM2": 0.30,
   "cdaReferenceHeightCm": 180,
   "cdaHeightExponent": 0.4,
-  "crr": 0.004,
+  "crr": 0.003,
   "airDensityKgM3": 1.225,
   "gravityMS2": 9.81,
   "drivetrainEfficiency": 0.975,
