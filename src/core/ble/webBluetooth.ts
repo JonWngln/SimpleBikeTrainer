@@ -28,6 +28,7 @@ class WebBleConnection implements BleConnection {
   ) {
     device.addEventListener('gattserverdisconnected', () => {
       this.cleanup();
+      this.note(this.userDisconnect ? 'disconnected' : 'link lost');
       if (!this.userDisconnect) this.disconnects.emit();
     });
   }
@@ -69,6 +70,7 @@ class WebBleConnection implements BleConnection {
   }
 
   disconnect(): void {
+    if (this.connected) this.note('disconnecting (requested by the app)');
     this.userDisconnect = true;
     this.cleanup();
     this.device.gatt?.disconnect();
@@ -99,6 +101,7 @@ class WebBleConnection implements BleConnection {
   }
 
   async write(service: BleUuid, characteristic: BleUuid, data: Uint8Array): Promise<void> {
+    if (!this.server?.connected) this.note(`write to ${uuidLabel(characteristic)} skipped: not connected`);
     const char = await this.characteristic(service, characteristic);
     this.record('tx', characteristic, new DataView(data.buffer, data.byteOffset, data.byteLength));
     // FTMS needs acknowledged writes; some vendor characteristics only allow unacknowledged ones.
@@ -171,7 +174,7 @@ class WebBleConnection implements BleConnection {
     }
   }
 
-  private note(text: string): void {
+  note(text: string): void {
     this.log?.record({ t: Date.now(), device: this.deviceName, dir: 'info', characteristic: '', hex: '', note: text });
   }
 

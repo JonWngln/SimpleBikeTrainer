@@ -14,6 +14,7 @@
   },
   "zwiftClick": {
     "handshakeGapMs": 100,
-    "idleResetMs": 55000
+    "idleResetMs": 55000,
+    "resetGraceMs": 5000
   }
 }

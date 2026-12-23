@@ -18,6 +18,8 @@ export interface BleConnection {
   forget?(): void;
   /** Fires when the link drops without disconnect() being called. */
   onDisconnected(listener: () => void): Unsubscribe;
+  /** Writes a remark to the BLE log, if there is one. */
+  note?(text: string): void;
   /** Whether the connected device offers this service (one of the requested ones). */
   hasService(service: BleUuid): Promise<boolean>;
   read(service: BleUuid, characteristic: BleUuid): Promise<DataView>;

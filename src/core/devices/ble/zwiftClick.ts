@@ -14,8 +14,10 @@ import { BleDevice, type ReconnectConfig } from './bleDevice';
 export interface ZwiftClickConfig {
   /** Pause between handshake writes. */
   handshakeGapMs: number;
-  /** Silence after which the pod is reset, before its own watchdog drops the link. */
+  /** Time without a button frame after which the pod is reset, before it falls asleep on its own. */
   idleResetMs: number;
+  /** Time a reset pod gets to drop the link itself; after that we drop it and reconnect. */
+  resetGraceMs: number;
   reconnect: ReconnectConfig;
 }
 
@@ -25,6 +27,7 @@ export class ZwiftClick extends BleDevice implements Controller {
   private pressed = new Set<ControllerButton>();
   private link: BleConnection | null = null;
   private service: BleUuid = ZWIFT_CLICK.services[0];
+  /** Pending pod reset, or the reconnect after it. */
   private cancelIdleReset: Unsubscribe | undefined;
 
   constructor(
@@ -72,10 +75,13 @@ export class ZwiftClick extends BleDevice implements Controller {
   }
 
   private handleFrame(value: DataView): void {
-    this.armIdleReset();
     const frame = decodeClickFrame(value);
-    if (frame.kind === 'buttons') this.applyPressed(frame.pressed);
-    else if (frame.kind === 'challenge') this.send(CHALLENGE_ACK);
+    if (frame.kind === 'buttons') {
+      // Only button frames count as life: the pod keeps sending battery status every ~5 s
+      // after its buttons have gone silent (captured 2026-12-22).
+      this.armIdleReset();
+      this.applyPressed(frame.pressed);
+    } else if (frame.kind === 'challenge') this.send(CHALLENGE_ACK);
   }
 
   private applyPressed(next: Set<ControllerButton>): void {
@@ -89,8 +95,13 @@ export class ZwiftClick extends BleDevice implements Controller {
   private armIdleReset(): void {
     this.cancelIdleReset?.();
     this.cancelIdleReset = this.clock.after(this.config.idleResetMs, () => {
-      this.cancelIdleReset = undefined;
       this.send(POD_RESET);
+      // A pod that restarts drops the link. One that doesn't is stuck, or came back without
+      // our subscriptions; either way only a fresh connection brings the buttons back.
+      this.cancelIdleReset = this.clock.after(this.config.resetGraceMs, () => {
+        this.cancelIdleReset = undefined;
+        this.recycleLink('no button frames, and the pod did not restart');
+      });
     });
   }
 

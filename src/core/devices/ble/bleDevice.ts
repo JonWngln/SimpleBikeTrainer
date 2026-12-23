@@ -105,6 +105,14 @@ export abstract class BleDevice implements Device {
     this.errorEmitter.emit(message);
   }
 
+  /** Drops a link that is up but no longer works, and reconnects as after a link loss. */
+  protected recycleLink(reason: string): void {
+    if (this.currentState !== 'connected' || !this.connection) return;
+    this.connection.note?.(`reconnecting: ${reason}`);
+    this.connection.disconnect();
+    this.handleLinkLoss();
+  }
+
   private async establish(connection: BleConnection): Promise<void> {
     await connection.connect();
     await this.setup(connection);
