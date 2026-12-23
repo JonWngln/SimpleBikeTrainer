@@ -1,6 +1,6 @@
 import {
   bleConfig,
-  bleConnectTimeoutMs,
+  bleTimeouts,
   buttonMapping,
   defaultDrivetrainId,
   defaultFtpW,
@@ -88,7 +88,7 @@ export function createSession(shared: SharedDatabase, users: UserRegistry, flags
   const db = new SbtDatabase(user.dbName);
   const routes = new RouteLibrary(shared, { id: user.id, db }, routeConfig);
   const packetLog = new PacketLog();
-  const connector = webBluetoothConnector({ log: packetLog, memory: deviceMemory(db), connectTimeoutMs: bleConnectTimeoutMs });
+  const connector = webBluetoothConnector({ log: packetLog, memory: deviceMemory(db), ...bleTimeouts });
 
   // Built eagerly so a broken preset in drivetrains.json fails at startup.
   const drivetrains = new Map<string, Drivetrain>(drivetrainPresets.map((preset) => [preset.id, buildDrivetrain(preset)]));

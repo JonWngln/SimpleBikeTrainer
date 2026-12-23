@@ -36,6 +36,35 @@ function hasErrors(device: Device): device is Device & ErrorSource {
   return 'onError' in device && typeof (device as Partial<ErrorSource>).onError === 'function';
 }
 
+interface Reselectable extends ErrorSource {
+  readonly reconnecting: boolean;
+  readonly needsReselect: boolean;
+  reselect(): Promise<void>;
+}
+
+function canReselect(device: Device): device is Device & Reselectable {
+  return 'reselect' in device && hasErrors(device);
+}
+
+/** Restoring a lost link; `reselect` is set when the user should choose the device again. Never for simulators. */
+export function useReconnect(device: Device): { reconnecting: boolean; reselect: (() => void) | null } {
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      if (!canReselect(device)) return () => {};
+      const offState = device.onStateChange(onChange);
+      const offError = device.onError(onChange);
+      return () => {
+        offState();
+        offError();
+      };
+    },
+    [device],
+  );
+  const reconnecting = useSyncExternalStore(subscribe, () => canReselect(device) && device.reconnecting);
+  const needed = useSyncExternalStore(subscribe, () => canReselect(device) && device.needsReselect);
+  return { reconnecting, reselect: needed && canReselect(device) ? () => void device.reselect() : null };
+}
+
 /** Last error of a Bluetooth device; always null for simulated devices. */
 export function useDeviceError(device: Device): string | null {
   const subscribe = useCallback((onChange: () => void) => (hasErrors(device) ? device.onError(onChange) : () => {}), [device]);

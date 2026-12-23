@@ -75,7 +75,10 @@ export const profileWindowConfig: ProfileWindowConfig = routeJson;
 export const energyConfig: EnergyConfig = validateEnergyConfig(energyJson as unknown as EnergyConfig);
 export const powerChartConfig: PowerChartConfig = { ...chartsJson, heartRateScaleBpm: chartsJson.heartRateScaleBpm as [number, number] };
 export const bleConfig: FtmsTrainerConfig = bleJson;
-export const bleConnectTimeoutMs: number = bleJson.connectTimeoutMs;
+export const bleTimeouts = {
+  connectTimeoutMs: bleJson.connectTimeoutMs,
+  advertisementTimeoutMs: bleJson.advertisementTimeoutMs,
+};
 export const zwiftClickConfig: ZwiftClickConfig = { ...bleJson.zwiftClick, reconnect: bleJson.reconnect };
 export const wattLockConfig: WattLockConfig = wattLockJson;
 export const mapConfig: MapConfig = mapJson;

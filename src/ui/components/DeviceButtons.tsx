@@ -4,7 +4,7 @@ import { isWebBluetoothAvailable } from '../../core/ble/webBluetooth';
 import { SimController } from '../../core/devices/sim/simController';
 import { SimTrainer } from '../../core/devices/sim/simTrainer';
 import type { ButtonEvent, ConnectionState, Controller, Device } from '../../core/devices/types';
-import { useConnectionState, useDeviceError, useSlot } from '../hooks';
+import { useConnectionState, useDeviceError, useReconnect, useSlot } from '../hooks';
 import { Icon, type IconName } from './Icon';
 import { SimButtons, SimRider, simInstanceKey } from './SimControls';
 
@@ -82,27 +82,37 @@ function DeviceButton<T extends Device>({
   const { device } = useSlot(slot);
   const state = useConnectionState(device);
   const error = useDeviceError(device);
+  const { reconnecting, reselect } = useReconnect(device);
+  const stateLabel = reconnecting ? 'Reconnecting…' : STATE_LABEL[state];
   return (
     <div className="device">
       <button
         type="button"
         className={`device__circle device__circle--${state}${error ? ' device__circle--error' : ''}`}
-        aria-label={`${label}: ${STATE_LABEL[state]}`}
+        aria-label={`${label}: ${stateLabel}`}
         aria-expanded={open}
-        title={`${label}: ${STATE_LABEL[state]}`}
+        title={`${label}: ${stateLabel}`}
         onClick={onToggle}
       >
         <Icon name={icon} />
       </button>
+      {reselect && (
+        <button type="button" className="device__reconnect" aria-label={`Reconnect ${label.toLowerCase()}`} title={`${label}: choose the device again`} onClick={reselect}>
+          Reconnect
+        </button>
+      )}
       {open && (
         <div className="device-pop" role="dialog" aria-label={label}>
           <header>
             <h3>{label}</h3>
-            <span className={`device-pop__state device-pop__state--${state}`}>{STATE_LABEL[state]}</span>
+            <span className={`device-pop__state device-pop__state--${state}`}>{stateLabel}</span>
           </header>
           {simulators && <SourcePicker slot={slot} locked={locked} />}
           <p className="device-pop__detail">{device.name}</p>
           {error && <p className="tile__error">{error}</p>}
+          {reselect && reconnecting && (
+            <p className="device-pop__detail">If it does not come back by itself, click Reconnect and choose the device again.</p>
+          )}
           {children?.(device, state)}
           <button type="button" onClick={() => void (state === 'disconnected' ? device.connect() : device.disconnect())}>
             {state === 'disconnected' ? 'Connect' : state === 'connecting' ? 'Cancel' : 'Disconnect'}

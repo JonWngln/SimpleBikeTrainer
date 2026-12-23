@@ -164,6 +164,58 @@ describe('FtmsTrainer', () => {
     expect(connector.calls).toBe(1);
   });
 
+  describe('choosing a lost trainer again', () => {
+    async function lost(...chooseNext: (FakeBleConnection | Error)[]) {
+      const connector = fakeConnector(conn);
+      connector.chooseNext = chooseNext;
+      trainer = new FtmsTrainer(connector, clock, config);
+      await trainer.connect();
+      await trainer.setResistance(erg(220));
+      conn.failConnects = Number.POSITIVE_INFINITY;
+      conn.dropLink();
+      expect(trainer.reconnecting).toBe(true);
+      expect(trainer.needsReselect).toBe(false); // give the first attempt a chance
+      await clock.advanceAsync(1000);
+      expect(trainer.needsReselect).toBe(true);
+    }
+
+    it('connects the chosen device and re-applies the target', async () => {
+      const chosen = new FakeBleConnection('Avanti');
+      autoRespond(chosen);
+      await lost(chosen);
+      await trainer.reselect();
+      expect(trainer.state).toBe('connected');
+      expect(trainer.name).toBe('Avanti');
+      expect(trainer.needsReselect).toBe(false);
+      expect(trainer.lastError).toBeNull();
+      expect(chosen.writesTo(FTMS.controlPoint).at(-1)).toBe('05 dc 00');
+
+      conn.dropLink(); // the old link no longer matters
+      expect(trainer.state).toBe('connected');
+      chosen.dropLink();
+      await clock.advanceAsync(1000);
+      expect(trainer.state).toBe('connected');
+    });
+
+    it('keeps trying the old device when the chooser is closed', async () => {
+      await lost(new DOMException('cancelled', 'NotFoundError'));
+      await trainer.reselect();
+      expect(trainer.state).toBe('connecting');
+      expect(trainer.needsReselect).toBe(true);
+      conn.failConnects = 0;
+      await clock.advanceAsync(8000);
+      expect(trainer.state).toBe('connected');
+    });
+
+    it('stays disconnected when the rider cancels', async () => {
+      await lost();
+      await trainer.disconnect();
+      await trainer.reselect();
+      await clock.advanceAsync(20_000);
+      expect(trainer.state).toBe('disconnected');
+    });
+  });
+
   it('treats a cancelled device chooser as a silent no-op', async () => {
     const cancelled = Object.assign(
       async () => {

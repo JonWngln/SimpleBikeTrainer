@@ -1,6 +1,7 @@
 {
   "controlPointTimeoutMs": 3000,
   "connectTimeoutMs": 15000,
+  "advertisementTimeoutMs": 15000,
   "reconnect": {
     "initialDelayMs": 1000,
     "maxDelayMs": 10000,
@@ -14,6 +15,7 @@
   },
   "zwiftClick": {
     "handshakeGapMs": 100,
-    "idleResetMs": 55000
+    "idleResetMs": 55000,
+    "resetGraceMs": 5000
   }
 }

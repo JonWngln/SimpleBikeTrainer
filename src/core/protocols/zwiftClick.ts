@@ -64,7 +64,7 @@ export const HANDSHAKE: readonly Uint8Array[] = [
 /** Answer to the left pod's unlock challenge without solving it; the right pod works regardless. */
 export const CHALLENGE_ACK = new Uint8Array([0xff, 0x04, 0x00]);
 
-/** Makes the pod restart before its own idle watchdog (~65 s) drops the link. */
+/** Makes the pod restart, before it falls asleep ~65 s after the last button. */
 export const POD_RESET = new Uint8Array([0x18]);
 
 export type ClickFrame =

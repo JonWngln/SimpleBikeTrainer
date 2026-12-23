@@ -19,15 +19,24 @@ class WebBleConnection implements BleConnection {
   private readonly listeners: { characteristic: BluetoothRemoteGATTCharacteristic; handler: (e: Event) => void }[] = [];
   private readonly disconnects = new Emitter<void>();
   private userDisconnect = false;
+  /** True from connect() until the link is down again; other events belong to a newer connection. */
+  private active = false;
+  /** Cancels a running wait for the device's advertisement. */
+  private search: AbortController | null = null;
 
   constructor(
     private readonly device: BluetoothDevice,
-    private readonly connectTimeoutMs: number,
+    /** False right after the chooser, which has just seen the device advertise. */
+    private mustRediscover: boolean,
+    private readonly timeouts: { connectTimeoutMs: number; advertisementTimeoutMs: number },
     private readonly log?: PacketLog,
-    private readonly onConnectFailed?: () => void,
+    private readonly onForget?: () => void,
   ) {
     device.addEventListener('gattserverdisconnected', () => {
+      if (!this.active) return;
+      this.active = false;
       this.cleanup();
+      this.note(this.userDisconnect ? 'disconnected' : 'link lost');
       if (!this.userDisconnect) this.disconnects.emit();
     });
   }
@@ -40,36 +49,81 @@ class WebBleConnection implements BleConnection {
     return this.device.gatt?.connected ?? false;
   }
 
+  get canRediscover(): boolean {
+    return typeof this.device.watchAdvertisements === 'function';
+  }
+
   async connect(): Promise<void> {
     if (!this.device.gatt) throw new Error('Device has no GATT server');
     this.userDisconnect = false;
     this.cleanup();
+    if (this.mustRediscover && this.canRediscover) await this.awaitAdvertisement();
+    this.mustRediscover = true;
+    this.active = true;
     const gatt = this.device.gatt;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timeout = new Promise<never>((_, reject) => {
       timer = setTimeout(() => {
         gatt.disconnect(); // cancels the pending connect
         reject(new Error(`${this.deviceName} did not respond. Is it on and not connected to another app?`));
-      }, this.connectTimeoutMs);
+      }, this.timeouts.connectTimeoutMs);
     });
     try {
       this.server = await Promise.race([gatt.connect(), timeout]);
       this.note('connected');
     } catch (error) {
+      this.active = false;
       this.note(`connect failed: ${messageOf(error)}`);
-      this.onConnectFailed?.();
       throw error;
     } finally {
       clearTimeout(timer);
     }
   }
 
+  /**
+   * Scans until the device advertises. Chrome on macOS forgets a disconnected device whose last
+   * advertisement is over 3 minutes old, and then rejects gatt.connect() without trying; a scan
+   * makes it known again. Not seeing the device is no error: connecting may work regardless.
+   */
+  private async awaitAdvertisement(): Promise<void> {
+    const search = new AbortController();
+    this.search = search;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let onSeen: (() => void) | undefined;
+    try {
+      const seen = new Promise<boolean>((resolve) => {
+        onSeen = () => resolve(true);
+        this.device.addEventListener('advertisementreceived', onSeen);
+        search.signal.addEventListener('abort', () => resolve(false));
+        timer = setTimeout(() => resolve(false), this.timeouts.advertisementTimeoutMs);
+      });
+      this.note('looking for the device');
+      const failed = this.device.watchAdvertisements({ signal: search.signal }).then(
+        () => new Promise<never>(() => undefined),
+        (error: unknown) => {
+          if (!search.signal.aborted) this.note(`looking for the device failed: ${messageOf(error)}`);
+          return false;
+        },
+      );
+      const found = await Promise.race([seen, failed]);
+      if (search.signal.aborted) throw new Error('Connecting was cancelled');
+      this.note(found ? 'device found' : 'device not found');
+    } finally {
+      clearTimeout(timer);
+      if (onSeen) this.device.removeEventListener('advertisementreceived', onSeen);
+      if (this.search === search) this.search = null;
+      search.abort(); // stops the scan
+    }
+  }
+
   forget(): void {
-    this.onConnectFailed?.();
+    this.onForget?.();
   }
 
   disconnect(): void {
+    if (this.connected) this.note('disconnecting (requested by the app)');
     this.userDisconnect = true;
+    this.search?.abort();
     this.cleanup();
     this.device.gatt?.disconnect();
   }
@@ -99,6 +153,7 @@ class WebBleConnection implements BleConnection {
   }
 
   async write(service: BleUuid, characteristic: BleUuid, data: Uint8Array): Promise<void> {
+    if (!this.server?.connected) this.note(`write to ${uuidLabel(characteristic)} skipped: not connected`);
     const char = await this.characteristic(service, characteristic);
     this.record('tx', characteristic, new DataView(data.buffer, data.byteOffset, data.byteLength));
     // FTMS needs acknowledged writes; some vendor characteristics only allow unacknowledged ones.
@@ -171,7 +226,7 @@ class WebBleConnection implements BleConnection {
     }
   }
 
-  private note(text: string): void {
+  note(text: string): void {
     this.log?.record({ t: Date.now(), device: this.deviceName, dir: 'info', characteristic: '', hex: '', note: text });
   }
 
@@ -202,17 +257,19 @@ export interface WebBluetoothOptions {
   memory?: DeviceMemory;
   /** Give up on a GATT connect after this long. */
   connectTimeoutMs: number;
+  /** Stop looking for a known device's advertisement after this long. */
+  advertisementTimeoutMs: number;
 }
 
 /** Connector backed by navigator.bluetooth. Must be called from a user gesture (click). */
-export function webBluetoothConnector({ log, memory, connectTimeoutMs }: WebBluetoothOptions): BleConnector {
+export function webBluetoothConnector({ log, memory, ...timeouts }: WebBluetoothOptions): BleConnector {
   return async (request: BleDeviceRequest) => {
     if (!isWebBluetoothAvailable()) throw new Error('Web Bluetooth is not available in this browser. Use Chrome or Edge.');
     const role = request.rememberAs;
     // If connecting to a remembered device fails, forget it so the next click shows the chooser.
     const forget = () => void (role && memory?.set(role, null));
-    const known = await rememberedDevice(role, memory).catch(() => null);
-    if (known) return new WebBleConnection(known, connectTimeoutMs, log, forget);
+    const known = request.chooseAgain ? null : await rememberedDevice(role, memory).catch(() => null);
+    if (known) return new WebBleConnection(known, true, timeouts, log, forget);
 
     const services = request.services ?? [];
     const filters: BluetoothLEScanFilter[] = [
@@ -225,7 +282,7 @@ export function webBluetoothConnector({ log, memory, connectTimeoutMs }: WebBlue
       optionalServices: [...services, ...(request.optionalServices ?? [])],
     });
     if (role) await memory?.set(role, device.id).catch(() => undefined);
-    return new WebBleConnection(device, connectTimeoutMs, log, forget);
+    return new WebBleConnection(device, false, timeouts, log, forget);
   };
 }
 

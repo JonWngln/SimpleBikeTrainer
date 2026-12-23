@@ -10,6 +10,11 @@ export type BleUuid = number | string;
 export interface BleConnection {
   readonly deviceName: string;
   readonly connected: boolean;
+  /**
+   * Whether connect() can find the device again after a link loss without the chooser. If not,
+   * the browser may refuse every attempt until the user chooses the device again (SPEC §5.4).
+   */
+  readonly canRediscover: boolean;
   /** (Re)establishes the GATT connection. Subscriptions must be renewed afterwards. */
   connect(): Promise<void>;
   /** User-initiated disconnect. Does not fire onDisconnected listeners. */
@@ -18,6 +23,8 @@ export interface BleConnection {
   forget?(): void;
   /** Fires when the link drops without disconnect() being called. */
   onDisconnected(listener: () => void): Unsubscribe;
+  /** Writes a remark to the BLE log, if there is one. */
+  note?(text: string): void;
   /** Whether the connected device offers this service (one of the requested ones). */
   hasService(service: BleUuid): Promise<boolean>;
   read(service: BleUuid, characteristic: BleUuid): Promise<DataView>;
@@ -41,6 +48,8 @@ export interface BleDeviceRequest {
    * next connect reuses it without the chooser where the browser allows it.
    */
   rememberAs?: string;
+  /** Always open the chooser, even if a remembered device could be reused. */
+  chooseAgain?: boolean;
 }
 
 /** Shows the browser's device chooser and returns a (not yet connected) connection. */

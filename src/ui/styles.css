@@ -159,6 +159,15 @@ button.primary {
 
 .device {
   position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.topbar .device__reconnect {
+  padding: 0.2rem 0.5rem;
+  border-color: var(--warn);
+  font-size: 0.8rem;
 }
 
 .topbar .device__circle {
