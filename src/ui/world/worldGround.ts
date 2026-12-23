@@ -19,9 +19,11 @@ import { TerrainSampler, type TerrainTileLoader } from '../../core/explore/terra
 import type { LatLon } from '../../core/route/geo';
 import type { WorldConfig } from '../../core/world/config';
 import { blocksRoad, buildHouses, isAtBuilding, type BuildingColors, type Rgb, type Triangulate } from '../../core/world/buildings';
-import { Landscape, type MapTileLoader, type Square } from '../../core/world/landscape';
+import { isInSquare, Landscape, type MapTileLoader, type Square } from '../../core/world/landscape';
 import { buildPatch, type PatchGeometry, type PatchOptions } from '../../core/world/patch';
-import type { RoadLine } from '../../core/world/roadLine';
+import type { RoadKind } from '../../core/world/mapTile';
+import { mod, type RoadLine } from '../../core/world/roadLine';
+import { matchRoad, roadWidths } from '../../core/world/roadMatch';
 import { hash2, isForest, scatterTrees, type Tree, type TreeSites } from '../../core/world/scatter';
 import { medianOffset, ShapedTerrain, type HeightFn } from '../../core/world/shapedTerrain';
 import { broadleafGeometry, coniferGeometry, roadTexture } from './assets';
@@ -69,7 +71,9 @@ export class WorldGround {
   private readonly buildingMaterial = new MeshLambertMaterial({ vertexColors: true, flatShading: true, side: DoubleSide, shadowSide: BackSide });
   private readonly treeMaterial = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
   private readonly postMaterial: MeshLambertMaterial;
-  private readonly roadMaterial: MeshLambertMaterial;
+  private readonly roadMaterials: Record<RoadKind, MeshLambertMaterial>;
+  /** Width of the drawn road at every node. */
+  private widths: Float32Array;
   private readonly conifer: BufferGeometry;
   private readonly broadleaf: BufferGeometry;
   private readonly colors: { byElevation: { fromM: number; color: Color }[]; forest: Color; rock: Color; highRock: Color; snow: Color; water: Color };
@@ -98,7 +102,9 @@ export class WorldGround {
       churchRoof: rgb(b.churchRoof),
       window: rgb(b.window),
     };
-    this.roadMaterial = new MeshLambertMaterial({ map: roadTexture(look.road, anisotropy), side: DoubleSide });
+    const roadMaterial = (kind: RoadKind) => new MeshLambertMaterial({ map: roadTexture(look.road, kind, anisotropy), side: DoubleSide });
+    this.roadMaterials = { main: roadMaterial('main'), minor: roadMaterial('minor'), gravel: roadMaterial('gravel') };
+    this.widths = new Float32Array(road.nodeCount).fill(config.road.widthM.main);
     this.postMaterial = new MeshLambertMaterial({ color: look.road.post });
     this.conifer = coniferGeometry(look.trees);
     this.broadleaf = broadleafGeometry(look.trees);
@@ -114,6 +120,13 @@ export class WorldGround {
 
   get ready(): boolean {
     return this.surroundings !== null;
+  }
+
+  /** Width of the drawn road at this distance along the route. */
+  roadWidthAt(distanceM: number): number {
+    const last = this.road.nodeCount - 1;
+    const node = Math.round(distanceM / this.road.stepM);
+    return this.widths[this.road.isLoop ? mod(node, last) : Math.min(last, Math.max(0, node))]!;
   }
 
   /** Ground height; null where nothing is loaded yet. */
@@ -156,8 +169,9 @@ export class WorldGround {
     this.tiles.clear();
     if (this.surroundings) this.drop(this.surroundings);
     this.water.dispose();
-    this.roadMaterial.map?.dispose();
-    for (const m of [this.groundMaterial, this.buildingMaterial, this.treeMaterial, this.postMaterial, this.roadMaterial]) m.dispose();
+    const roadMaterials = Object.values(this.roadMaterials);
+    for (const m of roadMaterials) m.map?.dispose();
+    for (const m of [this.groundMaterial, this.buildingMaterial, this.treeMaterial, this.postMaterial, ...roadMaterials]) m.dispose();
     for (const g of [this.conifer, this.broadleaf, this.post]) g.dispose();
   }
 
@@ -191,13 +205,16 @@ export class WorldGround {
       fresh.set('outer', outer);
       outer.add(await this.patch({ ...midSquare, spacingM: midSpacingM, height: (x, z) => terrain.facetHeight(x, z), hole: nearSquare }));
       outer.add(await this.patch({ ...farSquare, spacingM: farSpacingM, height: (x, z) => farDem(x, z) + this.shiftM, hole: midSquare, color: this.farColor }));
-      this.addRoad(outer, nearSquare);
+      const kinds = matchRoad(this.road, this.land.roads(), nearSquare, this.config.road.match);
+      const widths = roadWidths(kinds, this.road, this.config.road);
+      this.addRoad(outer, nearSquare, kinds, widths);
 
       // Everything is ready: swap in one go.
       this.water.draw(this.land.waterIn(midSquare), midSquare);
       fresh.delete('outer');
       if (this.surroundings) this.drop(this.surroundings);
       this.surroundings = outer;
+      this.widths = widths;
       this.group.add(outer);
       for (const [key, tile] of this.tiles) {
         if (wanted.has(key) && !fresh.has(key)) continue;
@@ -332,17 +349,21 @@ export class WorldGround {
   };
 
   /** Road surface and roadside posts inside the fine tiles. */
-  private addRoad(target: Group, area: { x0: number; z0: number; sizeM: number }): void {
+  private addRoad(target: Group, area: Square, kinds: RoadKind[], widths: Float32Array): void {
     const { road } = this;
-    const inside = (n: number) =>
-      road.x[n]! >= area.x0 && road.x[n]! <= area.x0 + area.sizeM && road.z[n]! >= area.z0 && road.z[n]! <= area.z0 + area.sizeM;
-    const half = this.config.road.widthM / 2;
     const postEvery = Math.max(1, Math.round(this.config.render.postSpacingM / road.stepM));
     const posts: Matrix4[] = [];
     let positions: number[] = [];
     let uvs: number[] = [];
     let start = 0;
-    const finish = () => {
+    const add = (n: number) => {
+      const half = widths[n]! / 2;
+      const { tx, tz } = road.tangent(n);
+      for (const side of [-half, half]) positions.push(road.x[n]! - tz * side - area.x0, road.y[n]!, road.z[n]! + tx * side - area.z0);
+      const v = ((n - start) * road.stepM) / TEXTURE_M;
+      uvs.push(0, v, 1, v);
+    };
+    const finish = (kind: RoadKind) => {
       const rows = positions.length / 6;
       if (rows > 1) {
         const indices: number[] = [];
@@ -352,7 +373,7 @@ export class WorldGround {
         geometry.setAttribute('normal', new BufferAttribute(new Float32Array(rows * 2 * 3).map((_, k) => (k % 3 === 1 ? 1 : 0)), 3));
         geometry.setAttribute('uv', new BufferAttribute(new Float32Array(uvs), 2));
         geometry.setIndex(indices);
-        const mesh = new Mesh(geometry, this.roadMaterial);
+        const mesh = new Mesh(geometry, this.roadMaterials[kind]);
         mesh.position.set(area.x0, 0, area.z0);
         mesh.receiveShadow = true;
         target.add(mesh);
@@ -361,20 +382,26 @@ export class WorldGround {
       uvs = [];
     };
     for (let n = 0; n < road.nodeCount; n++) {
-      if (!inside(n)) {
-        finish();
+      if (!isInSquare(area, road.x[n]!, road.z[n]!)) {
+        if (n > 0) finish(kinds[n - 1]!);
         continue;
       }
-      if (positions.length === 0) start = n;
-      const { tx, tz } = road.tangent(n);
-      for (const side of [-half, half]) positions.push(road.x[n]! - tz * side - area.x0, road.y[n]!, road.z[n]! + tx * side - area.z0);
-      const v = ((n - start) * road.stepM) / TEXTURE_M;
-      uvs.push(0, v, 1, v);
-      if (n % postEvery === 0) {
+      if (positions.length === 0) {
+        start = n;
+      } else if (kinds[n] !== kinds[n - 1]) {
+        // Both kinds share this row, so there is no gap.
+        add(n);
+        finish(kinds[n - 1]!);
+        start = n;
+      }
+      add(n);
+      if (n % postEvery === 0 && kinds[n] !== 'gravel') {
+        const { tx, tz } = road.tangent(n);
+        const half = widths[n]! / 2;
         for (const side of [-half - 0.7, half + 0.7]) posts.push(new Matrix4().makeTranslation(road.x[n]! - tz * side - area.x0, road.y[n]! - 0.4, road.z[n]! + tx * side - area.z0));
       }
     }
-    finish();
+    finish(kinds.at(-1)!);
     if (posts.length === 0) return;
     const mesh = new InstancedMesh(this.post, this.postMaterial, posts.length);
     posts.forEach((m, n) => mesh.setMatrixAt(n, m));

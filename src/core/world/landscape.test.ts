@@ -4,7 +4,7 @@ import worldJson from '../../config/world.json';
 import { tileCoords } from '../explore/terrain';
 import { blocksRoad, buildHouses, buildingFrom, isAtBuilding, type Building, type BuildingColors, type Rgb } from './buildings';
 import { Landscape } from './landscape';
-import { centroid, decodeMapTile, fillPolygon, tileToLatLon } from './mapTile';
+import { centroid, decodeMapTile, fillPolygon, roadKind, tileToLatLon } from './mapTile';
 import { LocalProjection, type GroundPoint } from './projection';
 
 // Grimsel Pass with the lake Totesee. © OpenStreetMap contributors (ODbL), © OpenMapTiles, via OpenFreeMap.
@@ -26,8 +26,25 @@ describe('decodeMapTile', () => {
     expect(tile.water.length).toBeGreaterThanOrEqual(6);
   });
 
+  it('reads the roads of a real tile with their surface', () => {
+    const { roads } = decodeMapTile(bytes);
+    expect(new Set(roads.map((r) => r.kind))).toEqual(new Set(['main', 'minor', 'gravel']));
+    expect(roads.every((r) => r.line.length >= 2)).toBe(true);
+  });
+
+  it('trusts the mapped surface and otherwise goes by the type of road', () => {
+    expect(roadKind({ class: 'primary' })).toBe('main');
+    expect(roadKind({ class: 'tertiary', surface: 'unpaved' })).toBe('gravel');
+    expect(roadKind({ class: 'minor' })).toBe('minor');
+    expect(roadKind({ class: 'track' })).toBe('gravel');
+    expect(roadKind({ class: 'track', surface: 'paved' })).toBe('minor');
+    expect(roadKind({ class: 'path', subclass: 'cycleway' })).toBe('minor');
+    expect(roadKind({ class: 'path', subclass: 'steps' })).toBeNull();
+    for (const type of ['motorway', 'rail', 'aerialway', 'ferry']) expect(roadKind({ class: type })).toBeNull();
+  });
+
   it('treats a missing tile as empty', () => {
-    expect(decodeMapTile(new ArrayBuffer(0))).toEqual({ buildings: [], churches: [], water: [], wood: [] });
+    expect(decodeMapTile(new ArrayBuffer(0))).toEqual({ buildings: [], churches: [], water: [], wood: [], roads: [] });
   });
 });
 

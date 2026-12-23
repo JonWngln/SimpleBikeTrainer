@@ -6,6 +6,12 @@ Versions are `0.MINOR.PATCH`: a milestone or a new feature raises MINOR, a fix o
 
 Format: one `## <version> – <YYYY-MM-DD>` heading per version, newest first, with `### Added`, `### Changed` or `### Fixed` groups of `- ` bullets. The version at the top must match `package.json`; a test checks this.
 
+## 0.28.0 – 2026-12-23
+
+### Added
+
+- 3D world: the road now looks like the real one. Main roads are asphalt with a centre line, minor roads are narrower without one, and unpaved roads and tracks are gravel. The information comes from OpenStreetMap; where it doesn't say what the surface is, the app goes by the type of road. Only the look changes: speed and resistance stay the same.
+
 ## 0.27.1 – 2026-12-23
 
 ### Fixed

@@ -15,6 +15,8 @@ import {
   Vector3,
 } from 'three';
 import type { WorldLook } from '../../core/world/config';
+import type { RoadKind } from '../../core/world/mapTile';
+import { hash2 } from '../../core/world/scatter';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /** Trees one meter tall, scaled per instance. */
@@ -36,8 +38,8 @@ export function broadleafGeometry(look: WorldLook['trees']): BufferGeometry {
   ]);
 }
 
-/** Road across its width (u) and 8 m along it (v): plain surface, light edges, dashed centre line. */
-export function roadTexture(look: WorldLook['road'], anisotropy: number): CanvasTexture {
+/** Road across its width (u) and 8 m along it (v): asphalt with light edges and, on main roads, a dashed centre line; or gravel with two wheel tracks. */
+export function roadTexture(look: WorldLook['road'], kind: RoadKind, anisotropy: number): CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 256;
@@ -47,10 +49,26 @@ export function roadTexture(look: WorldLook['road'], anisotropy: number): Canvas
     c.fillStyle = color;
     c.fillRect(x, 0, width, height);
   };
-  fill(look.surface, 0, 256, 256);
-  fill(look.edge, 0, 11, 256);
-  fill(look.edge, 245, 11, 256);
-  fill(look.line, 123, 10, 110);
+  if (kind === 'gravel') {
+    fill(look.gravel.surface, 0, 256, 256);
+    fill(look.gravel.track, 44, 56, 256);
+    fill(look.gravel.track, 156, 56, 256);
+    c.fillStyle = look.gravel.stone;
+    for (let n = 0; n < 40; n++) {
+      // Clear of the ends, so the pattern repeats without cut stones.
+      const [x, y, size] = [hash2(n, 0, 1) * 256, 10 + hash2(n, 1, 1) * 236, 3 + hash2(n, 2, 1) * 6];
+      c.beginPath();
+      c.moveTo(x - size, y + size / 3);
+      c.lineTo(x + size / 3, y - size / 2);
+      c.lineTo(x + size, y + size / 2);
+      c.fill();
+    }
+  } else {
+    fill(look.surface, 0, 256, 256);
+    fill(look.edge, 0, 11, 256);
+    fill(look.edge, 245, 11, 256);
+    if (kind === 'main') fill(look.line, 123, 10, 110);
+  }
   const texture = new CanvasTexture(canvas);
   texture.wrapT = RepeatWrapping;
   texture.colorSpace = SRGBColorSpace;

@@ -1,6 +1,6 @@
 import { tileCoords } from '../explore/terrain';
 import { buildingFrom, type Building, type BuildingConfig } from './buildings';
-import { decodeMapTile, fillPolygon, tileToLatLon, type Cover, type TilePoint } from './mapTile';
+import { decodeMapTile, fillPolygon, tileToLatLon, type Cover, type RoadKind, type TilePoint } from './mapTile';
 import type { GroundPoint, LocalProjection } from './projection';
 
 /** Bytes of a vector tile; empty if there is nothing in it. */
@@ -23,6 +23,10 @@ export interface Square {
   sizeM: number;
 }
 
+export function isInSquare({ x0, z0, sizeM }: Square, x: number, z: number): boolean {
+  return x >= x0 && x <= x0 + sizeM && z >= z0 && z <= z0 + sizeM;
+}
+
 export interface WaterArea {
   /** Outer ring first, then holes. */
   rings: GroundPoint[][];
@@ -32,10 +36,17 @@ export interface WaterArea {
   maxZ: number;
 }
 
+/** Centreline of a road on the map. */
+export interface MapRoad {
+  kind: RoadKind;
+  line: GroundPoint[];
+}
+
 interface LoadedTile {
   cover: Uint8Array;
   water: WaterArea[];
   buildings: Building[];
+  roads: MapRoad[];
 }
 
 const COVERS: readonly Cover[] = ['open', 'wood', 'water'];
@@ -106,6 +117,11 @@ export class Landscape {
     return found.sort((a, b) => b.areaM2 - a.areaM2);
   }
 
+  /** All roads in the detail tiles loaded so far. */
+  roads(): MapRoad[] {
+    return [...this.levels[0]!.tiles.values()].flatMap((tile) => tile.roads);
+  }
+
   private fetchTile(level: number, x: number, y: number): Promise<void> {
     const { zoom, tiles } = this.levels[level]!;
     const key = `${zoom}/${x}/${y}`;
@@ -157,6 +173,7 @@ export class Landscape {
         if (nearest) nearest.shape = 'church';
       }
     }
-    return { cover, water, buildings };
+    const roads = zoom === detailZoom ? tile.roads.map(({ kind, line }) => ({ kind, line: line.map(ground) })) : [];
+    return { cover, water, buildings, roads };
   }
 }

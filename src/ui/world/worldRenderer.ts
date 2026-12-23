@@ -180,10 +180,11 @@ export class WorldRenderer {
 
     this.riderYaw = easeAngle(this.riderYaw, yawOf(forward.x, forward.z), ease(rid.turnTauS));
     this.cameraYaw = easeAngle(this.cameraYaw, viewYaw, ease(cam.turnTauS), snap ? Infinity : ((cam.maxTurnDegS * Math.PI) / 180) * dtS);
-    // Keep to the right-hand lane.
+    // Keep to the right-hand lane, closer to the middle of a narrow road.
+    const offsetM = (rid.laneOffsetM * this.ground.roadWidthAt(d)) / this.config.road.widthM.main;
     const lane = ease(cam.turnTauS);
-    this.laneX += (-forward.z * rid.laneOffsetM - this.laneX) * lane;
-    this.laneZ += (forward.x * rid.laneOffsetM - this.laneZ) * lane;
+    this.laneX += (-forward.z * offsetM - this.laneX) * lane;
+    this.laneZ += (forward.x * offsetM - this.laneZ) * lane;
     const x = here.x + this.laneX;
     const z = here.z + this.laneZ;
 
