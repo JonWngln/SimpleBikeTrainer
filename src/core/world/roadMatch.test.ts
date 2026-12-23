@@ -16,9 +16,9 @@ const config = worldJson.road;
 
 /** Route along ground points; the first one must be 0, 0. */
 const roadOf = (points: [number, number][]) => new RoadLine(buildRoute({ name: 't', points: points.map(([x, z]) => ({ ...toLatLon.toLatLon(x, z), ele: 500 })) }, routeJson), config);
-const mapRoad = (kind: RoadKind, ...points: [number, number][]): MapRoad => ({ kind, line: points.map(([x, z]) => ({ x, z })) });
+const mapRoad = (kind: RoadKind, ...points: [number, number][]): MapRoad => ({ kind, bridge: false, line: points.map(([x, z]) => ({ x, z })) });
 const match = (road: RoadLine, roads: MapRoad[], area = everywhere) => {
-  const kinds = matchRoad(road, roads, area, config.match);
+  const { kinds } = matchRoad(road, roads, area, config.match);
   expect(kinds).toHaveLength(road.nodeCount);
   return kinds;
 };

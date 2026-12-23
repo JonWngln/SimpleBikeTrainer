@@ -41,7 +41,6 @@ export class WorldRenderer {
   /** Towards the light. */
   private readonly sunDirection: Vector3;
   private readonly rider: RiderModel;
-  private readonly road: RoadLine;
   private readonly motion: RideMotion;
   private readonly ground: WorldGround;
   private readonly resize: ResizeObserver;
@@ -76,8 +75,8 @@ export class WorldRenderer {
     const azimuth = (look.light.azimuthDeg * Math.PI) / 180;
     const elevation = (look.light.elevationDeg * Math.PI) / 180;
     this.sunDirection = new Vector3(Math.sin(azimuth) * Math.cos(elevation), Math.sin(elevation), -Math.cos(azimuth) * Math.cos(elevation));
-    this.road = new RoadLine(route, config.road);
-    this.motion = new RideMotion(this.road, config.motion);
+    const road = new RoadLine(route, config.road);
+    this.motion = new RideMotion(road, config.motion);
     this.renderer = new WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, render.maxPixelRatio));
     this.renderer.shadowMap.enabled = true;
@@ -97,7 +96,7 @@ export class WorldRenderer {
 
     this.rider = new RiderModel(config.rider.wheelRadiusM, look.rider);
     this.scene.add(this.rider.group);
-    this.ground = new WorldGround(this.road, loader, loadMapTile, config, this.renderer.capabilities.getMaxAnisotropy());
+    this.ground = new WorldGround(road, loader, loadMapTile, config, this.renderer.capabilities.getMaxAnisotropy());
     this.scene.add(this.ground.group);
 
     this.resize = new ResizeObserver(() => this.fit());
@@ -164,7 +163,7 @@ export class WorldRenderer {
     const shown = this.motion.sample(performance.now());
     if (!shown) return;
     const { camera: cam, rider: rid } = this.config;
-    const { road } = this;
+    const { road } = this.ground;
     const sign = shown.direction === 'forward' ? 1 : -1;
     const d = shown.distanceM;
     const here = road.at(d);

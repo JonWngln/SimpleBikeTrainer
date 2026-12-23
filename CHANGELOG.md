@@ -6,6 +6,12 @@ Versions are `0.MINOR.PATCH`: a milestone or a new feature raises MINOR, a fix o
 
 Format: one `## <version> – <YYYY-MM-DD>` heading per version, newest first, with `### Added`, `### Changed` or `### Fixed` groups of `- ` bullets. The version at the top must match `package.json`; a test checks this.
 
+## 0.29.0 – 2026-12-23
+
+### Added
+
+- 3D world: bridges. Where your route crosses a real bridge, you now ride over it, with railings, piers under high bridges and the valley or water below you. The road is drawn straight from one end of the bridge to the other, even if the route's elevation dips into the valley; grade and resistance still follow the route. Very short bridges are left out, and tunnels are not shown yet.
+
 ## 0.28.0 – 2026-12-23
 
 ### Added

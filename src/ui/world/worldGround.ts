@@ -18,6 +18,7 @@ import {
 import { TerrainSampler, type TerrainTileLoader } from '../../core/explore/terrain';
 import type { LatLon } from '../../core/route/geo';
 import type { WorldConfig } from '../../core/world/config';
+import { bridgeRanges, bridgeShares, buildBridge, changedRanges, uniteRanges, type BridgeColors, type NodeRange } from '../../core/world/bridges';
 import { blocksRoad, buildHouses, isAtBuilding, type BuildingColors, type Rgb, type Triangulate } from '../../core/world/buildings';
 import { isInSquare, Landscape, type MapTileLoader, type Square } from '../../core/world/landscape';
 import { buildPatch, type PatchGeometry, type PatchOptions } from '../../core/world/patch';
@@ -51,6 +52,9 @@ export class WorldGround {
   private readonly far: TerrainSampler;
   private terrain: ShapedTerrain | null = null;
   private shiftM = 0;
+  /** The road as it is drawn now, straight across the bridges found so far. */
+  private drawnRoad: RoadLine;
+  private bridges: NodeRange[] = [];
   private readonly tiles = new Map<string, Group>();
   /** Middle and far square, road and posts: replaced as a whole. */
   private surroundings: Group | null = null;
@@ -62,6 +66,7 @@ export class WorldGround {
   private readonly land: Landscape;
   private readonly water: WaterMask;
   private readonly buildingColors: BuildingColors;
+  private readonly bridgeColors: BridgeColors;
   /** Real woods, water and buildings: still missing in the current ground, being loaded, or in and waiting to be built. */
   private mapState: 'missing' | 'loading' | 'arrived' | 'built' = 'missing';
   /** Tiles built before their map data was there. */
@@ -80,7 +85,7 @@ export class WorldGround {
   private readonly post = new BoxGeometry(0.12, 1, 0.12).translate(0, 0.5, 0);
 
   constructor(
-    private readonly road: RoadLine,
+    private readonly routeRoad: RoadLine,
     loader: TerrainTileLoader,
     loadMapTile: MapTileLoader,
     private readonly config: WorldConfig,
@@ -89,7 +94,8 @@ export class WorldGround {
     this.near = new TerrainSampler(loader, config.terrain.nearZoom);
     this.far = new TerrainSampler(loader, config.terrain.farZoom);
     const { look } = config;
-    this.land = new Landscape(loadMapTile, road.projection, config.landscape, config.buildings);
+    this.drawnRoad = routeRoad;
+    this.land = new Landscape(loadMapTile, routeRoad.projection, config.landscape, config.buildings);
     this.water = new WaterMask(config.landscape.waterMaskPx, look.water);
     this.water.applyTo(this.groundMaterial);
     const b = look.buildings;
@@ -102,9 +108,10 @@ export class WorldGround {
       churchRoof: rgb(b.churchRoof),
       window: rgb(b.window),
     };
+    this.bridgeColors = { deck: rgb(look.bridge.deck), rail: rgb(look.bridge.rail), pier: rgb(look.bridge.pier) };
     const roadMaterial = (kind: RoadKind) => new MeshLambertMaterial({ map: roadTexture(look.road, kind, anisotropy), side: DoubleSide });
     this.roadMaterials = { main: roadMaterial('main'), minor: roadMaterial('minor'), gravel: roadMaterial('gravel') };
-    this.widths = new Float32Array(road.nodeCount).fill(config.road.widthM.main);
+    this.widths = new Float32Array(routeRoad.nodeCount).fill(config.road.widthM.main);
     this.postMaterial = new MeshLambertMaterial({ color: look.road.post });
     this.conifer = coniferGeometry(look.trees);
     this.broadleaf = broadleafGeometry(look.trees);
@@ -118,15 +125,20 @@ export class WorldGround {
     };
   }
 
+  /** The road to ride on. Changes together with the ground when a bridge comes into view. */
+  get road(): RoadLine {
+    return this.drawnRoad;
+  }
+
   get ready(): boolean {
     return this.surroundings !== null;
   }
 
   /** Width of the drawn road at this distance along the route. */
   roadWidthAt(distanceM: number): number {
-    const last = this.road.nodeCount - 1;
-    const node = Math.round(distanceM / this.road.stepM);
-    return this.widths[this.road.isLoop ? mod(node, last) : Math.min(last, Math.max(0, node))]!;
+    const last = this.routeRoad.nodeCount - 1;
+    const node = Math.round(distanceM / this.routeRoad.stepM);
+    return this.widths[this.routeRoad.isLoop ? mod(node, last) : Math.min(last, Math.max(0, node))]!;
   }
 
   /** Ground height; null where nothing is loaded yet. */
@@ -186,10 +198,19 @@ export class WorldGround {
     if (!this.terrain) {
       // Median over the whole route, so load the coarse tiles along it once.
       await this.far.load(this.roadPoints());
-      this.shiftM = medianOffset(this.road, farDem);
-      this.terrain = new ShapedTerrain(this.road, this.dem(this.near), this.shiftM, this.config.terrain);
+      this.shiftM = medianOffset(this.routeRoad, farDem);
     }
-    const terrain = this.terrain;
+    const { kinds, onBridge } = matchRoad(this.routeRoad, this.land.roads(), nearSquare, this.config.road.match);
+    const widths = roadWidths(kinds, this.routeRoad, this.config.road);
+    // Only a part of the route is matched each time, so bridges found once are kept.
+    const bridges = uniteRanges(this.bridges, bridgeRanges(onBridge, this.routeRoad.stepM, this.config.bridges));
+    const changed = changedRanges(this.bridges, bridges);
+    let [road, terrain] = [this.drawnRoad, this.terrain];
+    if (!terrain || changed.length > 0) {
+      const { abutmentM, clearanceM } = this.config.bridges;
+      road = this.routeRoad.withBridges(bridges);
+      terrain = new ShapedTerrain(road, this.dem(this.near), this.shiftM, this.config.terrain, { shares: bridgeShares(bridges, road, abutmentM), clearanceM });
+    }
 
     const wanted = new Set<string>();
     const fresh = new Map<string, Group>();
@@ -198,16 +219,15 @@ export class WorldGround {
         for (let b = j - nearTiles; b <= j + nearTiles; b++) {
           const key = `${a},${b}`;
           wanted.add(key);
-          if (!this.tiles.has(key) || (hasMap && this.provisional.has(key))) fresh.set(key, await this.buildTile(terrain, a * tileM, b * tileM));
+          if (!this.tiles.has(key) || (hasMap && this.provisional.has(key)) || this.isReshaped(changed, a * tileM, b * tileM)) fresh.set(key, await this.buildTile(terrain, a * tileM, b * tileM));
         }
       }
       const outer = new Group();
       fresh.set('outer', outer);
       outer.add(await this.patch({ ...midSquare, spacingM: midSpacingM, height: (x, z) => terrain.facetHeight(x, z), hole: nearSquare }));
       outer.add(await this.patch({ ...farSquare, spacingM: farSpacingM, height: (x, z) => farDem(x, z) + this.shiftM, hole: midSquare, color: this.farColor }));
-      const kinds = matchRoad(this.road, this.land.roads(), nearSquare, this.config.road.match);
-      const widths = roadWidths(kinds, this.road, this.config.road);
-      this.addRoad(outer, nearSquare, kinds, widths);
+      this.addRoad(outer, road, nearSquare, kinds, widths, bridges);
+      this.addBridges(outer, road, nearSquare, widths, bridges, terrain);
 
       // Everything is ready: swap in one go.
       this.water.draw(this.land.waterIn(midSquare), midSquare);
@@ -215,6 +235,9 @@ export class WorldGround {
       if (this.surroundings) this.drop(this.surroundings);
       this.surroundings = outer;
       this.widths = widths;
+      this.bridges = bridges;
+      this.drawnRoad = road;
+      this.terrain = terrain;
       this.group.add(outer);
       for (const [key, tile] of this.tiles) {
         if (wanted.has(key) && !fresh.has(key)) continue;
@@ -232,6 +255,18 @@ export class WorldGround {
     } finally {
       for (const unused of fresh.values()) this.drop(unused);
     }
+  }
+
+  /** Whether new bridges change the ground of this tile: the ground follows the road even at some distance. */
+  private isReshaped(changed: NodeRange[], x0: number, z0: number): boolean {
+    const { tileM } = this.config.patches;
+    const { offsetReachM, offsetSmoothM, facetM } = this.config.terrain;
+    const reach = offsetReachM + offsetSmoothM + 2 * facetM;
+    const area: Square = { x0: x0 - reach, z0: z0 - reach, sizeM: tileM + 2 * reach };
+    return changed.some(({ from, to }) => {
+      for (let n = from; n <= to; n++) if (isInSquare(area, this.routeRoad.x[n]!, this.routeRoad.z[n]!)) return true;
+      return false;
+    });
   }
 
   private squares(i: number, j: number): [near: Square, mid: Square, far: Square] {
@@ -349,8 +384,7 @@ export class WorldGround {
   };
 
   /** Road surface and roadside posts inside the fine tiles. */
-  private addRoad(target: Group, area: Square, kinds: RoadKind[], widths: Float32Array): void {
-    const { road } = this;
+  private addRoad(target: Group, road: RoadLine, area: Square, kinds: RoadKind[], widths: Float32Array, bridges: NodeRange[]): void {
     const postEvery = Math.max(1, Math.round(this.config.render.postSpacingM / road.stepM));
     const posts: Matrix4[] = [];
     let positions: number[] = [];
@@ -395,7 +429,7 @@ export class WorldGround {
         start = n;
       }
       add(n);
-      if (n % postEvery === 0 && kinds[n] !== 'gravel') {
+      if (n % postEvery === 0 && kinds[n] !== 'gravel' && !bridges.some((b) => n >= b.from && n <= b.to)) {
         const { tx, tz } = road.tangent(n);
         const half = widths[n]! / 2;
         for (const side of [-half - 0.7, half + 0.7]) posts.push(new Matrix4().makeTranslation(road.x[n]! - tz * side - area.x0, road.y[n]! - 0.4, road.z[n]! + tx * side - area.z0));
@@ -410,8 +444,23 @@ export class WorldGround {
     target.add(mesh);
   }
 
+  /** The parts of the bridges that lie inside the fine tiles. */
+  private addBridges(target: Group, road: RoadLine, area: Square, widths: Float32Array, bridges: NodeRange[], terrain: ShapedTerrain): void {
+    const inside = (n: number) => isInSquare(area, road.x[n]!, road.z[n]!);
+    for (const bridge of bridges) {
+      let { from, to } = bridge;
+      while (from < to && !inside(from)) from++;
+      while (to > from && !inside(to)) to--;
+      if (from === to) continue;
+      const data = buildBridge(road, { from, to }, widths, area, (x, z) => terrain.heightAt(x, z), this.bridgeColors, this.config.bridges);
+      const mesh = this.mesh(data, area.x0, area.z0, this.buildingMaterial);
+      mesh.castShadow = true;
+      target.add(mesh);
+    }
+  }
+
   private dem(sampler: TerrainSampler): HeightFn {
-    return (x, z) => sampler.heightAt(this.road.projection.toLatLon(x, z));
+    return (x, z) => sampler.heightAt(this.routeRoad.projection.toLatLon(x, z));
   }
 
   private load(sampler: TerrainSampler, area: { x0: number; z0: number; sizeM: number }, marginM: number): Promise<void> {
@@ -421,7 +470,7 @@ export class WorldGround {
     for (let a = 0; a <= steps; a++) {
       for (let b = 0; b <= steps; b++) {
         const at = (from: number, k: number) => from - marginM + ((area.sizeM + 2 * marginM) * k) / steps;
-        points.push(this.road.projection.toLatLon(at(area.x0, a), at(area.z0, b)));
+        points.push(this.routeRoad.projection.toLatLon(at(area.x0, a), at(area.z0, b)));
       }
     }
     return sampler.load(points);
@@ -429,9 +478,9 @@ export class WorldGround {
 
   private roadPoints(): LatLon[] {
     const points: LatLon[] = [];
-    const step = Math.max(1, Math.round(100 / this.road.stepM));
-    for (let n = 0; n < this.road.nodeCount; n += step) points.push(this.road.projection.toLatLon(this.road.x[n]!, this.road.z[n]!));
-    points.push(this.road.projection.toLatLon(this.road.x.at(-1)!, this.road.z.at(-1)!));
+    const step = Math.max(1, Math.round(100 / this.routeRoad.stepM));
+    for (let n = 0; n < this.routeRoad.nodeCount; n += step) points.push(this.routeRoad.projection.toLatLon(this.routeRoad.x[n]!, this.routeRoad.z[n]!));
+    points.push(this.routeRoad.projection.toLatLon(this.routeRoad.x.at(-1)!, this.routeRoad.z.at(-1)!));
     return points;
   }
 

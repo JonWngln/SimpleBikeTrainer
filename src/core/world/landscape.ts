@@ -39,6 +39,7 @@ export interface WaterArea {
 /** Centreline of a road on the map. */
 export interface MapRoad {
   kind: RoadKind;
+  bridge: boolean;
   line: GroundPoint[];
 }
 
@@ -173,7 +174,7 @@ export class Landscape {
         if (nearest) nearest.shape = 'church';
       }
     }
-    const roads = zoom === detailZoom ? tile.roads.map(({ kind, line }) => ({ kind, line: line.map(ground) })) : [];
+    const roads = zoom === detailZoom ? tile.roads.map(({ line, ...road }) => ({ ...road, line: line.map(ground) })) : [];
     return { cover, water, buildings, roads };
   }
 }

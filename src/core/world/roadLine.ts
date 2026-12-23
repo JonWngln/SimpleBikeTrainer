@@ -31,6 +31,7 @@ export class RoadLine {
   /** Exact node spacing. */
   readonly stepM: number;
   readonly x: Float64Array;
+  /** Height of the drawn road. */
   readonly y: Float64Array;
   readonly z: Float64Array;
 
@@ -58,6 +59,15 @@ export class RoadLine {
       this.y[n] = spline(ys, i, t, route.isLoop);
       this.z[n] = spline(zs, i, t, route.isLoop);
     }
+  }
+
+  /** The same road, but straight from one end of each bridge to the other. */
+  withBridges(bridges: { from: number; to: number }[]): RoadLine {
+    const y = this.y.slice();
+    for (const { from, to } of bridges) {
+      for (let n = from + 1; n < to; n++) y[n] = this.y[from]! + ((this.y[to]! - this.y[from]!) * (n - from)) / (to - from);
+    }
+    return Object.assign(Object.create(RoadLine.prototype) as RoadLine, this, { y });
   }
 
   get nodeCount(): number {
