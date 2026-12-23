@@ -6,6 +6,12 @@ Versions are `0.MINOR.PATCH`: a milestone or a new feature raises MINOR, a fix o
 
 Format: one `## <version> – <YYYY-MM-DD>` heading per version, newest first, with `### Added`, `### Changed` or `### Fixed` groups of `- ` bullets. The version at the top must match `package.json`; a test checks this.
 
+## 0.29.1 – 2026-12-23
+
+### Changed
+
+- You ride a little faster for the same power: the rider sits more aerodynamically and the road is now very smooth asphalt. For example, 300 W on the flat gives about 40 km/h instead of 39 for a rider of 193 cm and 85 kg on an 8 kg bike. With virtual shifting, the same gear and cadence need a little less power than before.
+
 ## 0.29.0 – 2026-12-23
 
 ### Added
