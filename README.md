@@ -5,7 +5,7 @@ A lean, free, open-source indoor cycling app that runs in the browser.
 - Ride real GPX routes on a map or in a stylised 3D world (experimental), with an elevation profile.
 - Free Roam with native virtual shifting, or a watt lock you can toggle anytime.
 - Structured `.zwo` workouts in ERG mode, while riding a route.
-- Bluetooth FTMS smart trainers (tested on Elite Direto XR), heart-rate straps, Zwift Click v2.
+- Bluetooth FTMS smart trainers (ridden on Elite Direto XR and Elite Avanti), heart-rate straps, Zwift Click v2.
 - Export FIT files and upload to Strava; pick your Strava routes when starting a ride. No accounts, no server: everything stays local.
 
 **Status:** all planned milestones are built and ridden on an Elite Direto XR. Known gap: Zwift Click v2 support does not work on real hardware yet. Design and decisions: [`docs/SPEC.md`](docs/SPEC.md).
@@ -36,6 +36,12 @@ URL parameters, removed from the address bar after reading:
 ### Real hardware
 
 Open the app in Chrome or Edge, click the Trainer, Heart rate or Controller circle in the top bar, pick **Bluetooth** and choose the device in the browser's dialog. The dev server on `localhost` counts as a secure context, so Web Bluetooth works without HTTPS. The **BLE log** (profile → Developer) records raw packets; download it to turn real captures into test fixtures (`test/fixtures/`).
+
+#### Automatic reconnect
+
+When a device drops out, the app tries to reconnect. Chrome on macOS forgets a disconnected device about 3 minutes after it was last seen in a scan and then refuses to connect, so the retries fail and a **Reconnect** button appears: click it and choose the device again.
+
+To let the app find the device by itself, open `chrome://flags/#enable-experimental-web-platform-features`, enable the flag and restart Chrome. The flag turns on experimental features for every website, not only this one.
 
 The controller is a Zwift Click v2 (right pod: + / B shift or change watts, A watt lock, Y map orientation, Z lap). Keyboard: ↑/↓ = + / B, W = watt lock, Space = pause. The mapping is in `src/config/buttons.json`.
 

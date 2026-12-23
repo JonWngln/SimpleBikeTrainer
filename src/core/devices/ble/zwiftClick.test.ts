@@ -81,6 +81,25 @@ describe('ZwiftClick', () => {
     expect(edges(events)).toEqual(['plus↓']);
   });
 
+  it('leaves the pod alone and suggests Reconnect when a dropped link could not be restored', async () => {
+    const { clock, link, click } = await connected();
+    link.canRediscover = false;
+    await clock.advanceAsync(120_000);
+    expect(click.state).toBe('connected');
+    expect(link.writesTo(ZWIFT_CLICK.syncRx)).not.toContain('18');
+    expect(click.needsReselect).toBe(true);
+    link.notify(ZWIFT_CLICK.async, PLUS_DOWN);
+    expect(click.needsReselect).toBe(false);
+    expect(click.lastError).toBeNull();
+
+    await clock.advanceAsync(55_000);
+    const reselecting = click.reselect();
+    await clock.advanceAsync(300);
+    await reselecting;
+    expect(click.state).toBe('connected');
+    expect(click.needsReselect).toBe(false);
+  });
+
   it('does not drop the new link when the pod restarts by itself after the reset', async () => {
     const { clock, link, click } = await connected();
     await clock.advanceAsync(55_000);

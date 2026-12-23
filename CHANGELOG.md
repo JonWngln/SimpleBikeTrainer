@@ -6,11 +6,13 @@ Versions are `0.MINOR.PATCH`: a milestone or a new feature raises MINOR, a fix o
 
 Format: one `## <version> – <YYYY-MM-DD>` heading per version, newest first, with `### Added`, `### Changed` or `### Fixed` groups of `- ` bullets. The version at the top must match `package.json`; a test checks this.
 
-## 0.27.1 – 2026-12-22
+## 0.27.1 – 2026-12-23
 
 ### Fixed
 
-- Zwift Click: when its buttons stop responding, the app now notices and reconnects by itself. After about a minute without a button press it restarts the connection, so the Click may be away for a few seconds.
+- When a device loses its connection and doesn't come back at once, a **Reconnect** button appears next to its circle in the top bar. One click opens the device list; the ride and the trainer target carry on.
+- Automatic reconnect now also works long after pairing, if you turn on an experimental Chrome feature (see "Automatic reconnect" in the README). Without it, Chrome on the Mac can't find a device again once it was paired more than about 3 minutes ago.
+- Zwift Click: the app now notices when its buttons may have stopped responding. After about a minute without a button press it restarts the connection, so the Click may be away for a few seconds. Without the Chrome feature above it shows the Reconnect button instead.
 - The BLE log now also records when a device loses its connection, which makes dropouts easier to track down.
 
 ## 0.27.0 – 2026-12-22

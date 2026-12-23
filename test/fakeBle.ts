@@ -1,4 +1,4 @@
-import { fromHex, toHex, uuidLabel, type BleConnection, type BleConnector, type BleUuid } from '../src/core/ble/transport';
+import { fromHex, toHex, uuidLabel, type BleConnection, type BleConnector, type BleDeviceRequest, type BleUuid } from '../src/core/ble/transport';
 import { Emitter, type Unsubscribe } from '../src/core/util/emitter';
 
 /**
@@ -7,6 +7,7 @@ import { Emitter, type Unsubscribe } from '../src/core/util/emitter';
  */
 export class FakeBleConnection implements BleConnection {
   connected = false;
+  canRediscover = true;
   readonly writes: { characteristic: string; hex: string }[] = [];
   readonly reads = new Map<string, string>();
   /** Number of upcoming connect() calls that should fail. */
@@ -101,13 +102,16 @@ export class FakeBleConnection implements BleConnection {
   }
 }
 
-export function fakeConnector(connection: FakeBleConnection): BleConnector & { calls: number } {
+/** Hands out `connection`, or on reselect the devices in `chooseNext` (an Error means the chooser fails). */
+export function fakeConnector(connection: FakeBleConnection): BleConnector & { calls: number; chooseNext: (FakeBleConnection | Error)[] } {
   const connector = Object.assign(
-    async () => {
+    async (request: BleDeviceRequest) => {
       connector.calls++;
-      return connection;
+      const next = request.chooseAgain ? connector.chooseNext.shift() : undefined;
+      if (next instanceof Error) throw next;
+      return next ?? connection;
     },
-    { calls: 0 },
+    { calls: 0, chooseNext: [] as (FakeBleConnection | Error)[] },
   );
   return connector;
 }

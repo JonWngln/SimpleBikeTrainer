@@ -79,6 +79,7 @@ export class ZwiftClick extends BleDevice implements Controller {
     if (frame.kind === 'buttons') {
       // Only button frames count as life: the pod keeps sending battery status every ~5 s
       // after its buttons have gone silent (captured 2026-12-22).
+      this.setStuck(null);
       this.armIdleReset();
       this.applyPressed(frame.pressed);
     } else if (frame.kind === 'challenge') this.send(CHALLENGE_ACK);
@@ -95,6 +96,12 @@ export class ZwiftClick extends BleDevice implements Controller {
   private armIdleReset(): void {
     this.cancelIdleReset?.();
     this.cancelIdleReset = this.clock.after(this.config.idleResetMs, () => {
+      if (!this.canRecycle) {
+        // A restarted pod could not be found again, so leave the link alone: it may still work.
+        this.cancelIdleReset = undefined;
+        this.setStuck('No button pressed for a while. If the buttons no longer respond, click Reconnect.');
+        return;
+      }
       this.send(POD_RESET);
       // A pod that restarts drops the link. One that doesn't is stuck, or came back without
       // our subscriptions; either way only a fresh connection brings the buttons back.

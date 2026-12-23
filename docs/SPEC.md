@@ -224,6 +224,7 @@ The effort panel shows an estimate of the energy burned and how much of it came 
 | Trainer | Control protocol | Priority |
 |---|---|---|
 | Elite Direto XR | Bluetooth **FTMS** (0x1826): ERG target power + indoor bike simulation | first |
+| Elite Avanti (advertises as "AVANTI COG") | same driver, ERG ridden 2026-12-22 | second |
 
 Other FTMS trainers should work with the same driver but are untested. Tacx Neo 2T is out of scope for now (see §1 non-goals).
 
@@ -241,7 +242,7 @@ Standard Bluetooth Heart Rate Service (0x180D).
 - Right pod buttons: **+, A, B, Y, Z**. We still connect via the left pod (it is the BLE endpoint; the right pod relays over a private radio link).
 - Both pods advertise as "Zwift Click", so the chooser can list two identical entries. Decided 2026-12-19: while the Bluetooth controller is not connected, its popover shows a short guide: 1. wake up only the left pod, 2. Connect and choose "Zwift Click", 3. once connected, wake up the right pod and use its buttons.
 - Protocol facts (reverse engineered, no official spec): Zwift service `0xFC82` (the author's Click v2, left pod, captured 2026-12-19; older firmware per zwiftboard: custom service `00000001-19ca-4651-86e5-fa29dcdd09d1`, tried second), characteristics Async `…0002` (notify), SyncRX `…0003` (write), SyncTX `…0004` (indicate). Plaintext "RideOn" handshake; Click v2 button frames type `0x23`, protobuf field 1 bitmap, **0 = pressed**. Manufacturer ID `0x094A`.
-- Implementation (following zwiftboard, MIT): subscribe Async and SyncTX, then write `"RideOn" 02 03`, `00 08 00`, `00 08 10` to SyncRX ~100 ms apart. The left pod's unlock challenge (`ff 03 …`) is acknowledged with `ff 04 00` and not solved. After 55 s without a **button** frame we send `18` (pod reset), before the pod falls asleep on its own; if it hasn't dropped the link 5 s later, the app does, and reconnects either way. Status frames don't count: on a real ride (2026-12-22) the last button frame came 35 s after connecting, while battery status kept arriving every 5 s for another 80 s. zwiftboard documents the same pattern. Right-pod masks: A `0x10`, B `0x20`, Y `0x40`, Z `0x80`, + `0x1000`.
+- Implementation (following zwiftboard, MIT): subscribe Async and SyncTX, then write `"RideOn" 02 03`, `00 08 00`, `00 08 10` to SyncRX ~100 ms apart. The left pod's unlock challenge (`ff 03 …`) is acknowledged with `ff 04 00` and not solved. After 55 s without a **button** frame we send `18` (pod reset), before the pod falls asleep on its own; if it hasn't dropped the link 5 s later, the app does, and reconnects either way. This only happens where the app can find the pod again without the chooser (§5.4); elsewhere it leaves the link alone and suggests Reconnect. Status frames don't count: on a real ride (2026-12-22) the last button frame came 35 s after connecting, while battery status kept arriving every 5 s for another 80 s. zwiftboard documents the same pattern. Right-pod masks: A `0x10`, B `0x20`, Y `0x40`, Z `0x80`, + `0x1000`.
 
 #### Button mapping (in a config file, not editable in UI for v1)
 
@@ -265,6 +266,8 @@ The mapping lives in `src/config/buttons.json` and is validated at startup. Butt
 
 - Three device circles in the top bar (Trainer, Heart rate, Controller) show the status; their popovers connect (see §4). Web Bluetooth requires a user gesture/chooser per device per session.
 - Automatic reconnect during a ride when a connection drops.
+  - Chrome on macOS drops a disconnected device from its cache once its last advertisement is over 3 minutes old; `gatt.connect()` then fails at once with "no longer in range" until something scans (read in the Chromium source, matches the ride of 2026-12-22). So before a reconnect the app waits for the device's advertisement (`watchAdvertisements()`, up to `advertisementTimeoutMs` in `ble.json`). That API needs Chrome's experimental web platform features flag; without it the retries go straight to `gatt.connect()`.
+  - Once a retry has failed, a **Reconnect** button next to the device circle opens the chooser directly (decided 2026-12-23). The ride keeps running and the last resistance is re-applied. Closing the chooser resumes the automatic retries.
 - Reload / closed tab: the page disconnects its devices on `pagehide` (the Direto accepts one connection). Each device remembers its source (simulator / Bluetooth) and the chosen device; where the browser supports `navigator.bluetooth.getDevices()`, Connect reuses that device without the chooser. A first connect that fails or times out (`connectTimeoutMs` in `ble.json`) forgets the device, so the next click opens the chooser.
 - Later experiment: `navigator.bluetooth.getDevices()` (behind a flag) for persistent pairing.
 
