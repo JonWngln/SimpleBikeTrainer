@@ -24,6 +24,13 @@ export interface RoadLookConfig {
   match: RoadMatchConfig;
 }
 
+export interface RoadMatch {
+  /** Kind of road at every node. */
+  kinds: RoadKind[];
+  /** 1 at every node on a bridge. */
+  onBridge: Uint8Array;
+}
+
 /** The last state means "no road on the map". */
 const STATES: readonly (RoadKind | null)[] = ['main', 'minor', 'gravel', null];
 
@@ -32,13 +39,14 @@ const DEFAULT_KIND: RoadKind = 'main';
 
 /**
  * Kind of road at every node of the route inside the square, from the roads on the map; the
- * default elsewhere. A GPX route doesn't know its roads, so this picks the sequence of kinds that
+ * default elsewhere. Also finds the bridges. A GPX route doesn't know its roads, so this picks the sequence of kinds that
  * best fits by distance and direction with few changes (Viterbi). Which of several roads of the
  * same kind it is makes no difference to the picture, so they don't compete.
  */
-export function matchRoad(road: RoadLine, roads: MapRoad[], area: Square, config: RoadMatchConfig): RoadKind[] {
+export function matchRoad(road: RoadLine, roads: MapRoad[], area: Square, config: RoadMatchConfig): RoadMatch {
   const kinds = new Array<RoadKind>(road.nodeCount).fill(DEFAULT_KIND);
-  if (roads.length === 0) return kinds;
+  const onBridge = new Uint8Array(road.nodeCount);
+  if (roads.length === 0) return { kinds, onBridge };
   const index = new SegmentIndex(roads, config.corridorM);
   const step = Math.max(1, Math.round(config.sampleM / road.stepM));
   for (let first = 0; first < road.nodeCount; first++) {
@@ -46,12 +54,17 @@ export function matchRoad(road: RoadLine, roads: MapRoad[], area: Square, config
     let end = first;
     while (end < road.nodeCount && isInSquare(area, road.x[end]!, road.z[end]!)) end++;
     const costs: number[][] = [];
-    for (let n = first; n < end; n += step) costs.push(costsAt(road, n, index, config));
+    for (let n = first; n < end; n += step) costs.push(costsAt(road, n, index, config).kinds);
     const best = cheapestPath(costs, config.switchCost);
     for (let n = first; n < end; n++) kinds[n] = STATES[best[Math.min(best.length - 1, Math.round((n - first) / step))]!] ?? DEFAULT_KIND;
+    // Bridges are often too short to be worth a change of kind, so each node looks for itself.
+    for (let n = first; n < end; n++) {
+      const { bridge, ground } = costsAt(road, n, index, config);
+      if (bridge < ground && bridge < config.noRoadCost) onBridge[n] = 1;
+    }
     first = end;
   }
-  return kinds;
+  return { kinds, onBridge };
 }
 
 /** Width of the drawn road at every node, without steps where the kind changes. */
@@ -64,10 +77,11 @@ export function roadWidths(kinds: RoadKind[], road: Pick<RoadLine, 'stepM'>, con
   });
 }
 
-function costsAt(road: RoadLine, node: number, index: SegmentIndex, config: RoadMatchConfig): number[] {
+function costsAt(road: RoadLine, node: number, index: SegmentIndex, config: RoadMatchConfig): { kinds: number[]; bridge: number; ground: number } {
   const [x, z] = [road.x[node]!, road.z[node]!];
   const { tx, tz } = road.tangent(node);
-  const costs = STATES.map((state) => (state === null ? config.noRoadCost : Infinity));
+  let [bridge, ground] = [Infinity, Infinity];
+  const kinds = STATES.map((state) => (state === null ? config.noRoadCost : Infinity));
   for (const s of index.near(x, z)) {
     const [dx, dz] = [s.bx - s.ax, s.bz - s.az];
     const length2 = dx * dx + dz * dz;
@@ -78,9 +92,11 @@ function costsAt(road: RoadLine, node: number, index: SegmentIndex, config: Road
     // Squared sine of the angle between them: the same for both directions of travel.
     const across = (tx * dz - tz * dx) ** 2 / length2;
     const cost = (distance / config.sigmaM) ** 2 / 2 + config.turnCost * across;
-    costs[s.state] = Math.min(costs[s.state]!, cost);
+    kinds[s.state] = Math.min(kinds[s.state]!, cost);
+    if (s.bridge) bridge = Math.min(bridge, cost);
+    else ground = Math.min(ground, cost);
   }
-  return costs;
+  return { kinds, bridge, ground };
 }
 
 /** State per sample with the lowest total cost. */
@@ -105,6 +121,7 @@ interface Segment {
   bz: number;
   /** Index into `STATES`. */
   state: number;
+  bridge: boolean;
 }
 
 /** Road segments by square cell; a cell lists every segment that may be within reach of a point in it. */
@@ -115,11 +132,11 @@ class SegmentIndex {
   constructor(roads: MapRoad[], reachM: number) {
     this.cellM = 4 * reachM;
     const cell = (v: number) => Math.floor(v / this.cellM);
-    for (const { kind, line } of roads) {
+    for (const { kind, line, bridge } of roads) {
       const state = STATES.indexOf(kind);
       for (let i = 1; i < line.length; i++) {
         const [a, b] = [line[i - 1]!, line[i]!];
-        const segment: Segment = { ax: a.x, az: a.z, bx: b.x, bz: b.z, state };
+        const segment: Segment = { ax: a.x, az: a.z, bx: b.x, bz: b.z, state, bridge };
         for (let u = cell(Math.min(a.x, b.x) - reachM); u <= cell(Math.max(a.x, b.x) + reachM); u++) {
           for (let v = cell(Math.min(a.z, b.z) - reachM); v <= cell(Math.max(a.z, b.z) + reachM); v++) {
             const known = this.cells.get(`${u},${v}`);

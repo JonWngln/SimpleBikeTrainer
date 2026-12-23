@@ -17,6 +17,14 @@ export interface ShapedTerrainConfig {
   offsetReachM: number;
 }
 
+/** Where the ground must stay away from the road. */
+export interface OpenGround {
+  /** Per road node: 0 where the ground carries the road, 1 where it is free below a bridge. */
+  shares: ArrayLike<number>;
+  /** At least this much space is left below the road. */
+  clearanceM: number;
+}
+
 export type HeightFn = (x: number, z: number) => number;
 
 /** One flat triangle of the ground. */
@@ -50,6 +58,7 @@ export class ShapedTerrain {
     private readonly dem: HeightFn,
     private readonly shiftM: number,
     private readonly config: ShapedTerrainConfig,
+    private readonly open?: OpenGround,
   ) {
     this.nodesPerOffset = Math.max(1, Math.round(config.offsetNodeM / road.stepM));
     this.fine = new PointGrid(config.flatM + config.shoulderM, road, 1);
@@ -62,18 +71,31 @@ export class ShapedTerrain {
 
     let nearest = Infinity;
     let sum = 0;
-    let weights = 0;
+    let carrying = 0;
+    let bridging = 0;
     // Weighting by distance (instead of taking the nearest node) avoids cliffs between two
     // hairpin legs, where the nearest leg changes abruptly.
     this.fine.forEachNear(x, z, (node, d2) => {
       nearest = Math.min(nearest, d2);
+      const share = this.openAt(node);
       const w = 1 / (d2 + 1) ** 3;
-      sum += w * this.road.y[node]!;
-      weights += w;
+      sum += w * (1 - share) * this.road.y[node]!;
+      carrying += w * (1 - share);
+      bridging += w * share;
     });
-    if (weights === 0) return height;
-    const ground = sum / weights - sinkM;
-    return ground + (height - ground) * smoothstep(flatM, flatM + shoulderM, Math.sqrt(nearest));
+    if (nearest === Infinity) return height;
+    const near = (d2: number) => 1 - smoothstep(flatM, flatM + shoulderM, Math.sqrt(d2));
+    // Next to a bridge the ground lets go of the road, unless another road runs below.
+    const hold = Math.min(1, (2 * carrying) / (carrying + bridging));
+    const shaped = carrying === 0 ? height : height + (sum / carrying - sinkM - height) * hold * near(nearest);
+    if (hold === 1) return shaped;
+    let lowest = shaped;
+    this.fine.forEachNear(x, z, (node, d2) => {
+      const share = this.openAt(node);
+      const limit = this.road.y[node]! - sinkM - this.open!.clearanceM;
+      if (share > 0 && limit < shaped) lowest = Math.min(lowest, shaped + (limit - shaped) * share * near(d2) * (1 - hold));
+    });
+    return lowest;
   }
 
   /** Ground without the cut for the road: the plain facets. */
@@ -122,6 +144,10 @@ export class ShapedTerrain {
     return this.fine.anyIn(x0, z0, sizeM);
   }
 
+  private openAt(node: number): number {
+    return this.open?.shares[node] ?? 0;
+  }
+
   private corner(i: number, j: number): number {
     const key = i * 0x100000 + j;
     const known = this.corners.get(key);
@@ -152,16 +178,22 @@ export class ShapedTerrain {
   private offset(node: number): number {
     const known = this.offsets.get(node);
     if (known !== undefined) return known;
-    const reach = Math.round(this.config.offsetSmoothM / this.config.offsetNodeM);
+    let reach = Math.round(this.config.offsetSmoothM / this.config.offsetNodeM);
     let sum = 0;
     let count = 0;
-    for (let k = -reach; k <= reach; k++) {
-      const n = node + k * this.nodesPerOffset;
-      if (n < 0 || n >= this.road.nodeCount) continue;
+    const add = (n: number) => {
+      // On a bridge the road is not where the ground is.
+      if (n < 0 || n >= this.road.nodeCount || this.openAt(n) > 0) return;
       sum += this.road.y[n]! - this.dem(this.road.x[n]!, this.road.z[n]!) - this.shiftM;
       count++;
+    };
+    for (let k = -reach; k <= reach; k++) add(node + k * this.nodesPerOffset);
+    // In the middle of a long bridge: the nearest solid ground decides.
+    while (count === 0 && ++reach * this.nodesPerOffset < this.road.nodeCount) {
+      add(node - reach * this.nodesPerOffset);
+      add(node + reach * this.nodesPerOffset);
     }
-    const value = sum / count;
+    const value = count === 0 ? 0 : sum / count;
     this.offsets.set(node, value);
     return value;
   }

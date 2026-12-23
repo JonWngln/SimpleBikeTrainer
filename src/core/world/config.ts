@@ -1,3 +1,4 @@
+import type { BridgeConfig } from './bridges';
 import type { BuildingConfig } from './buildings';
 import type { LandscapeConfig } from './landscape';
 import type { MotionConfig } from './rideMotion';
@@ -52,6 +53,7 @@ export interface WorldLook {
   buildings: { walls: string[]; roofs: string[]; blocks: string[]; blockRoof: string; church: string; churchRoof: string; window: string };
   trees: { trunk: string; conifer: { bottom: string; middle: string; top: string }; broadleaf: { large: string; small: string } };
   road: { surface: string; edge: string; line: string; post: string; gravel: { surface: string; track: string; stone: string } };
+  bridge: { deck: string; rail: string; pier: string };
   rider: {
     jersey: string;
     /** Hem, collar and cuffs of the jersey. */
@@ -75,6 +77,7 @@ export interface WorldLook {
 /** Tunables of the experimental 3D world (`src/config/world.json`). */
 export interface WorldConfig {
   road: RoadLineConfig & RoadLookConfig;
+  bridges: BridgeConfig;
   terrain: ShapedTerrainConfig & {
     /** Elevation tile zoom for the ground around the rider and for the horizon. */
     nearZoom: number;

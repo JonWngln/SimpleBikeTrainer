@@ -15,6 +15,18 @@
       "switchCost": 8
     }
   },
+  "bridges": {
+    "minLengthM": 12,
+    "mergeGapM": 8,
+    "abutmentM": 6,
+    "clearanceM": 3,
+    "deckM": 0.8,
+    "ledgeM": 0.6,
+    "railHeightM": 1.1,
+    "railPostM": 4,
+    "pierSpacingM": 28,
+    "pierMinHeightM": 5
+  },
   "terrain": {
     "facetM": 32,
     "nearZoom": 13,
@@ -169,6 +181,7 @@
       "post": "#fff3e6",
       "gravel": { "surface": "#c79f86", "track": "#dcbb9f", "stone": "#a67f73" }
     },
+    "bridge": { "deck": "#b9b0cf", "rail": "#fff3e6", "pier": "#a39abf" },
     "rider": {
       "jersey": "#9a4fe0",
       "trim": "#c79bf5",

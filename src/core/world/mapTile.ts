@@ -22,7 +22,7 @@ export interface MapTile {
   churches: TilePoint[];
   water: TilePolygon[];
   wood: TilePolygon[];
-  roads: { line: TilePoint[]; kind: RoadKind }[];
+  roads: { line: TilePoint[]; kind: RoadKind; bridge: boolean }[];
 }
 
 /** Height given to buildings without one. */
@@ -65,7 +65,8 @@ export function decodeMapTile(bytes: ArrayBuffer): MapTile {
     const feature = roads.feature(i);
     const kind = feature.type === LINE ? roadKind(feature.properties) : null;
     if (!kind) continue;
-    for (const line of feature.loadGeometry()) tile.roads.push({ line: line.map((p) => ({ x: p.x / roads.extent, y: p.y / roads.extent })), kind });
+    const bridge = feature.properties.brunnel === 'bridge';
+    for (const line of feature.loadGeometry()) tile.roads.push({ line: line.map((p) => ({ x: p.x / roads.extent, y: p.y / roads.extent })), kind, bridge });
   }
   const places = layers.poi;
   for (let i = 0; places && i < places.length; i++) {
