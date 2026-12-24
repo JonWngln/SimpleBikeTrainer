@@ -190,8 +190,8 @@ export function App({ session }: { session: Session }) {
             {!workoutTarget && (
               <FreeRideControls freeRide={freeRide} wattLock={wattLock} shifting={shifting} trainerControl={trainerControl} settings={settings} />
             )}
-            <PowerChart samples={engine.getSamples()} sampleCount={ride.sampleCount} ftpW={rider.ftpW} config={powerChartConfig} />
           </div>
+          <PowerChart samples={engine.getSamples()} sampleCount={ride.sampleCount} ftpW={rider.ftpW} config={powerChartConfig} />
         </div>
         {profileOpen && (
           <ProfileOverlay

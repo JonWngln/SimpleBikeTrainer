@@ -1,5 +1,5 @@
 import type { Feature, FeatureCollection, LineString, Point } from 'geojson';
-import { Map as MapLibreMap, Marker, type GeoJSONSource, type LngLatBoundsLike } from 'maplibre-gl';
+import { AttributionControl, Map as MapLibreMap, Marker, type GeoJSONSource, type LngLatBoundsLike } from 'maplibre-gl';
 import { osmStyle } from '../mapStyle';
 import { useEffect, useRef, useState } from 'react';
 import type { MapConfig } from '../../config';
@@ -93,8 +93,17 @@ export function MapView({ config, route, progress, follow, headingUp, segments, 
       container,
       style: osmStyle(config),
       ...startRef.current,
-      attributionControl: { compact: true },
+      attributionControl: false,
     });
+    const mobileLayout = window.matchMedia('(max-width: 960px)');
+    let attribution = new AttributionControl({ compact: !mobileLayout.matches });
+    map.addControl(attribution);
+    const updateAttribution = () => {
+      map.removeControl(attribution);
+      attribution = new AttributionControl({ compact: !mobileLayout.matches });
+      map.addControl(attribution);
+    };
+    mobileLayout.addEventListener('change', updateAttribution);
     const el = document.createElement('div');
     el.className = 'rider-marker';
     const marker = new Marker({ element: el });
@@ -177,6 +186,7 @@ export function MapView({ config, route, progress, follow, headingUp, segments, 
     mapRef.current = map;
     markerRef.current = marker;
     return () => {
+      mobileLayout.removeEventListener('change', updateAttribution);
       marker.remove();
       map.remove();
       mapRef.current = null;

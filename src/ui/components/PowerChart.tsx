@@ -57,6 +57,7 @@ export function PowerChart({
   const minutes = Math.round(windowS / 60);
   return (
     <div className="power-chart" role="img" aria-label={`Power and heart rate, last ${minutes} minutes, FTP ${Math.round(ftpW)} W`}>
+      <span className="power-chart__window" aria-hidden="true">Power/HR · last {minutes} min</span>
       {chart.n === 0 ? (
         <div className="power-chart__empty">Starts when you ride</div>
       ) : (
