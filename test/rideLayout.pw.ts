@@ -87,6 +87,16 @@ for (const viewport of [
       const controls = await page.locator('.free-ride').boundingBox();
       expect(controls).not.toBeNull();
       expect(controls!.x + controls!.width <= attributionBounds!.x || controls!.y + controls!.height <= attributionBounds!.y || attributionBounds!.y + attributionBounds!.height <= controls!.y).toBe(true);
+      if (viewport.width > viewport.height) {
+        expect(controls!.x + controls!.width).toBeLessThanOrEqual(profileBounds!.x);
+        expect(Math.abs(controls!.y + controls!.height - (profileBounds!.y + profileBounds!.height))).toBeLessThanOrEqual(2);
+        expect(controls!.x).toBeGreaterThanOrEqual(stage!.x);
+        expect(profileBounds!.width).toBeGreaterThanOrEqual(180);
+        for (const button of await page.locator('.free-ride button').all()) {
+          await expect(button).toBeInViewport();
+          await button.tap({ trial: true });
+        }
+      }
       for (const column of await page.locator('.hud-column').all()) {
         const bounds = await column.boundingBox();
         expect(bounds).not.toBeNull();
@@ -135,6 +145,12 @@ for (const viewport of [
     });
     expect(heartRateTextRight).toBeLessThanOrEqual((await heartRate.locator('..').locator('.metric__value').boundingBox())!.x);
     await page.getByRole('button', { name: /switch to the 3D world/ }).tap({ trial: true });
+    const activeMapToggles = await page.locator('.map-toggles').boundingBox();
+    expect(activeMapToggles!.y + activeMapToggles!.height <= profileBounds!.y
+      || activeMapToggles!.x + activeMapToggles!.width <= profileBounds!.x
+      || profileBounds!.x + profileBounds!.width <= activeMapToggles!.x).toBe(true);
+    await page.getByRole('button', { name: 'North up (switch to heading up)' }).tap({ trial: true });
+    await profile.tap({ trial: true });
     expect((await page.locator('.topbar').boundingBox())!.height).toBeLessThanOrEqual(72);
     const pause = page.getByRole('button', { name: 'Pause', exact: true });
     const stop = page.getByRole('button', { name: 'Stop', exact: true });
@@ -177,9 +193,11 @@ test('segment scrolling keeps the combined chart aligned and interactive', async
   expect(await segment.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
   const profileBounds = await profile.boundingBox();
   const chartBounds = await chart.boundingBox();
+  const controlsBounds = await page.locator('.free-ride').boundingBox();
   expect(chartBounds!.x).toBeCloseTo(profileBounds!.x, 0);
   expect(chartBounds!.y).toBeGreaterThanOrEqual(profileBounds!.y);
   expect(chartBounds!.y + chartBounds!.height).toBeLessThanOrEqual(profileBounds!.y + profileBounds!.height);
+  expect(controlsBounds!.x + controlsBounds!.width).toBeLessThanOrEqual(profileBounds!.x);
   await profile.tap();
   await expect(page.getByRole('button', { name: /Elevation profile. Click to show the next/ })).toBeVisible();
 });
