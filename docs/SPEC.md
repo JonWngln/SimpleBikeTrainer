@@ -27,6 +27,7 @@ All data stays local in the browser.
 
 - Web app, **Chrome / Edge on desktop** (macOS first), using **Web Bluetooth**.
 - **Hosted on GitHub Pages** (decided 2026-12-19, replaces the clone-and-run-locally plan of 2026-12-16), so people who are not technical only need a link. A GitHub Actions workflow tests, builds and deploys every push to `main`. Pages serves HTTPS, so Web Bluetooth works. The app is a **PWA**: installable from Chrome / Edge as its own window, and a service worker caches the app's own files so it also opens offline (map tiles, Strava and Overpass still need the network). A new deploy shows on the next open. Data stays in each user's browser; there is still no backend. Development runs locally with `npm run dev`.
+- **Local production distribution** (issue #19): a multi-stage Docker image builds the same app and serves its static files on the local computer. The documented host binding is loopback-only, using `http://localhost:8080` as a secure browser context for Web Bluetooth. Local and hosted origins have separate browser storage; maps, Explore and Strava still need their external services. The hosted deployment remains unchanged.
 - Vite + TypeScript + React for UI.
 - **MapLibre GL** with OpenStreetMap raster tiles (chosen over Leaflet because the map must rotate to heading).
 - **Dexie** (IndexedDB) for persistence.

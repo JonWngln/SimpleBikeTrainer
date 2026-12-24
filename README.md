@@ -16,6 +16,46 @@ A lean, free, open-source indoor cycling app that runs in the browser.
 
 **Hosting:** every push to `main` is tested, built and deployed to GitHub Pages by `.github/workflows/pages.yml` (repo settings → Pages → Source: *GitHub Actions*).
 
+## Run locally with Docker
+
+The production app can also run on your own computer without GitHub Pages. Install and start [Docker Desktop](https://www.docker.com/products/docker-desktop/) (or Docker Engine), and use Chrome or Edge on the same computer. Git and an internet connection are needed to obtain the source and build the image; no Node.js installation is needed on the host.
+
+```bash
+git clone https://github.com/JonWngln/SimpleBikeTrainer.git
+cd SimpleBikeTrainer
+docker build -t simplebiketrainer:local .
+docker run -d --name simplebiketrainer-local -p 127.0.0.1:8080:8080 simplebiketrainer:local
+```
+
+Open **http://localhost:8080/** in Chrome or Edge. The port is bound only to this computer. Keep this exact address and port: browser storage and Bluetooth permissions are tied to the origin, so `127.0.0.1`, another port and the hosted site each have separate data and device permissions. Existing hosted rides, routes and settings are not automatically copied. The container does not hold your rides: they stay in the browser's IndexedDB and remain when the container is stopped or replaced. Clearing browser data deletes them.
+
+To pair a trainer, open **Trainer** in the top bar, click **Connect**, and select the FTMS trainer in the browser's Bluetooth chooser. `localhost` is a secure context, so HTTPS is not needed for Web Bluetooth. Bluetooth must be enabled on the host; Docker does not need access to the Bluetooth adapter. Heart-rate monitors and controllers connect in the same way. If the trainer is already connected elsewhere, disconnect it there first.
+
+For a real-device check, save a rider setting, reload the page and confirm it is retained; then connect a trainer, start a ride and confirm that power and cadence appear. Physical trainer pairing has not yet been verified for this distribution.
+
+Stop and restart the existing container with:
+
+```bash
+docker stop simplebiketrainer-local
+docker start simplebiketrainer-local
+```
+
+To update, finish the ride and close all tabs running the local app, then pull the desired version and replace the container:
+
+```bash
+git pull --ff-only
+docker build -t simplebiketrainer:local .
+docker stop simplebiketrainer-local
+docker rm simplebiketrainer-local
+docker run -d --name simplebiketrainer-local -p 127.0.0.1:8080:8080 simplebiketrainer:local
+```
+
+Open the same `http://localhost:8080/` address again. If port 8080 is already in use, choose another loopback port consistently; that creates a separate browser origin. Removing the container does not remove browser data.
+
+The app shell is local, but map tiles require OpenStreetMap, the 3D world uses OpenFreeMap and Terrain Tiles, Explore uses Overpass and Terrain Tiles, and Strava features need Strava's services. Their availability and network access are not provided by the container; this is not a fully offline distribution. For Strava, set the API application's **Authorization Callback Domain** to `localhost` and connect it again from the local origin.
+
+Electron and Linux AppImage are separate future options, not part of this distribution. Electron would bundle a browser and require desktop packaging, updates and Bluetooth permission handling; an AppImage would address Linux only, which is not currently a supported runtime. Both need their own compatibility and hardware testing before adoption.
+
 ## Development
 
 ```bash
@@ -25,6 +65,8 @@ npm test           # unit tests (Vitest)
 npm run typecheck
 npm run build
 ```
+
+To test the production container, start Docker and run `SBT_TEST_DOCKER=1 npm test -- test/localDistribution.test.ts`. This builds a temporary image and starts a loopback-only container for the test.
 
 ### Flags
 
@@ -58,7 +100,7 @@ Choose a workout in the **Start ride** dialog next to the route, or import your 
 SimpleBikeTrainer has no server, so it talks to Strava with **your own Strava API application**:
 
 1. Open [strava.com/settings/api](https://www.strava.com/settings/api) and create an application. Name, website and icon are up to you.
-2. Set **Authorization Callback Domain** to `jonwngln.github.io` (or `localhost` if you run the app locally with `npm run dev`).
+2. Set **Authorization Callback Domain** to `jonwngln.github.io` (or `localhost` if you run the app locally).
 3. In the app, open the profile (top right) → **Connections** and enter the application's **Client ID** and **Client Secret**. Both are stored only in this browser's IndexedDB.
 4. Click **Connect with Strava** (not during a ride: it leaves the page) and keep all permissions ticked: "upload your activities" is required, the others let the app read your private routes (and, later, your starred segments).
 
