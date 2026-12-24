@@ -1,7 +1,7 @@
 {
   "name": "simple-bike-trainer",
   "private": true,
-  "version": "0.29.1",
+  "version": "0.29.2",
   "description": "Lean browser-based indoor cycling app: GPX routes on a map, ERG workouts, virtual shifting.",
   "license": "MIT",
   "type": "module",
@@ -13,6 +13,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
+    "test:ui": "playwright test",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit"
   },
@@ -29,6 +30,7 @@
     "three": "^0.188.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/geojson": "^7946.0.16",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",

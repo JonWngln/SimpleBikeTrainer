@@ -2687,3 +2687,268 @@ button.primary {
   border-radius: 6px;
   padding: 0.4rem 0.55rem;
 }
+
+@media (max-width: 960px) {
+  .app {
+    height: 100dvh;
+  }
+
+  .topbar {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 0.35rem 0.5rem;
+    height: auto;
+    padding: 0.4rem 0.5rem;
+  }
+
+  .topbar__name,
+  .topbar__spacer,
+  .topbar__divider {
+    display: none;
+  }
+
+  .devices {
+    min-width: 0;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .topbar .topbar__profile,
+  .topbar .device__circle {
+    width: 40px;
+    height: 40px;
+  }
+
+  .ride-controls {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .topbar .ride-controls button,
+  .topbar .device__reconnect {
+    min-height: 40px;
+  }
+
+  .device-pop {
+    position: fixed;
+    top: 3.5rem;
+    left: 0.5rem;
+    right: 0.5rem;
+    width: auto;
+    max-height: calc(100dvh - 4rem);
+    overflow-y: auto;
+  }
+
+  .stage__overlays {
+    --overlay-scale: 1;
+    --profile-height: 56px;
+    --top-centre: 38%;
+  }
+
+  .hud-column {
+    top: 0.5rem;
+    width: calc(50% - 0.75rem);
+    max-height: 35%;
+    gap: 0.35rem;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+  }
+
+  .hud-column--left {
+    left: 0.5rem;
+  }
+
+  .hud-column--right {
+    right: 0.5rem;
+  }
+
+  .hud-column .hud-panel {
+    flex: none;
+    width: 100%;
+    padding: 0.5rem 0.6rem;
+  }
+
+  .hud-column--right {
+    overflow: visible;
+  }
+
+  .hud-column--right .hud-panel {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .hud-panel__big {
+    font-size: 1.8rem;
+  }
+
+  .hud-panel__aside {
+    font-size: 0.75rem;
+  }
+
+  .metric {
+    gap: 0.25rem;
+    padding: 0.2rem 0;
+  }
+
+  .metric__label {
+    min-width: 0;
+    font-size: 0.7rem;
+  }
+
+  .metric__value {
+    font-size: 0.95rem;
+  }
+
+  .map-toggles {
+    flex: none;
+  }
+
+  .map-toggle {
+    width: 40px;
+    height: 40px;
+  }
+
+  .stage__top {
+    top: 38%;
+    left: 0.5rem;
+    right: 0.5rem;
+    max-height: 20%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .profile,
+  .segment-overlay {
+    flex: 1 0 100%;
+  }
+
+  .segment-overlay {
+    height: auto;
+    min-height: 76px;
+  }
+
+  .stage__bottom {
+    gap: 0.25rem;
+  }
+
+  .free-ride {
+    max-width: calc(100% - 1rem);
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .free-ride__modes {
+    width: 100%;
+    justify-content: center;
+    padding: 0 0 0.25rem;
+    margin: 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--glass-border);
+  }
+
+  .free-ride button,
+  .workout-current__controls button {
+    min-height: 40px;
+  }
+
+  .power-chart {
+    height: 36px;
+  }
+
+  .junction-overlay {
+    max-width: calc(100% - 1rem);
+    min-width: 0;
+  }
+
+  .junction-overlay__options {
+    max-width: calc(100vw - 3rem);
+    overflow-x: auto;
+  }
+
+  .junction-option {
+    min-height: 44px;
+  }
+
+  .profile-overlay__panel {
+    flex-direction: column;
+  }
+
+  .profile-overlay__tabs {
+    width: 100%;
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 0;
+    border-right: 0;
+    border-bottom: 1px solid #262d36;
+  }
+
+  .profile-overlay__tabs button,
+  .profile-overlay__tabs .profile-overlay__switch {
+    flex: none;
+    min-height: 44px;
+    margin: 0;
+    padding: 0.5rem 0.75rem;
+    border: 0;
+    border-bottom: 2px solid transparent;
+  }
+
+  .profile-overlay__tabs button[aria-pressed='true'] {
+    border-bottom-color: var(--accent);
+  }
+
+  .route-dialog__columns,
+  .route-dialog__columns--explore {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .explore__map {
+    min-height: 12rem;
+  }
+}
+
+@media (max-width: 960px) and (orientation: landscape) {
+  .topbar {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
+  .topbar__spacer {
+    display: block;
+  }
+
+  .ride-controls {
+    justify-content: flex-end;
+  }
+
+  .hud-column {
+    width: min(12rem, 24%);
+    max-height: calc(100% - 9.5rem);
+  }
+
+  .stage__top {
+    top: 0.5rem;
+    left: 26%;
+    right: 26%;
+    max-height: 30%;
+  }
+
+  .stage__overlays {
+    --top-centre: 34%;
+  }
+
+  .free-ride {
+    flex-wrap: nowrap;
+  }
+
+  .free-ride__modes {
+    width: auto;
+    padding: 0 0.35rem 0 0;
+    border-right: 1px solid var(--glass-border);
+    border-bottom: 0;
+  }
+}

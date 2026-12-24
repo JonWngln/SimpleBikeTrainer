@@ -12,7 +12,7 @@ A lean, free, open-source indoor cycling app that runs in the browser.
 
 **Getting it:** open **https://jonwngln.github.io/SimpleBikeTrainer/** in Chrome or Edge. Nothing to install. To get it as an app with its own icon and window, click the install icon at the right of the address bar (or menu → *Install SimpleBikeTrainer*). Updates arrive by themselves the next time you open it. Your rides, routes and settings stay in this browser on this computer; clearing the browser's site data deletes them.
 
-**Requirements:** Chrome or Edge on desktop (Web Bluetooth).
+**Requirements:** Chrome or Edge on desktop (Web Bluetooth). The ride layout also adapts to small portrait and landscape screens; mobile browser and hardware support have not been verified.
 
 **Hosting:** every push to `main` is tested, built and deployed to GitHub Pages by `.github/workflows/pages.yml` (repo settings → Pages → Source: *GitHub Actions*).
 
@@ -22,6 +22,8 @@ A lean, free, open-source indoor cycling app that runs in the browser.
 npm install
 npm run dev        # http://localhost:5173, simulated devices (debug mode)
 npm test           # unit tests (Vitest)
+npx playwright install chromium  # once, for the browser tests
+npm run test:ui    # responsive ride layout (Playwright)
 npm run typecheck
 npm run build
 ```

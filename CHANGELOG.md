@@ -6,6 +6,12 @@ Versions are `0.MINOR.PATCH`: a milestone or a new feature raises MINOR, a fix o
 
 Format: one `## <version> – <YYYY-MM-DD>` heading per version, newest first, with `### Added`, `### Changed` or `### Fixed` groups of `- ` bullets. The version at the top must match `package.json`; a test checks this.
 
+## 0.29.2 – 2026-12-24
+
+### Fixed
+
+- The ride screen now fits smaller portrait and landscape displays. Statistics can be scrolled, and ride controls, device controls and the map remain accessible.
+
 ## 0.29.1 – 2026-12-23
 
 ### Changed
