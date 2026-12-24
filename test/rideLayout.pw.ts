@@ -22,9 +22,26 @@ for (const viewport of [
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
     const effort = await page.getByRole('region', { name: 'Effort' }).boundingBox();
     const progress = await page.getByRole('region', { name: 'Progress' }).boundingBox();
+    const stage = await page.locator('.stage').boundingBox();
     expect(effort).not.toBeNull();
     expect(progress).not.toBeNull();
+    expect(stage).not.toBeNull();
     expect(effort!.x + effort!.width).toBeLessThanOrEqual(progress!.x);
+    expect((effort!.width * effort!.height + progress!.width * progress!.height) / (stage!.width * stage!.height)).toBeLessThan(0.23);
+    for (const [region, labels] of [
+      ['Effort', ['Heart rate', 'Cadence']],
+      ['Progress', ['Distance', 'Grade']],
+    ] as const) {
+      const panel = page.getByRole('region', { name: region });
+      const panelBounds = await panel.boundingBox();
+      const columnBounds = await panel.locator('..').boundingBox();
+      for (const label of labels) {
+        const row = await panel.getByText(label, { exact: true }).locator('..').boundingBox();
+        expect(row!.y + row!.height).toBeLessThanOrEqual(Math.min(panelBounds!.y + panelBounds!.height, columnBounds!.y + columnBounds!.height));
+      }
+      await panel.getByRole('button', { name: `Show more ${region.toLowerCase()} statistics` }).tap();
+      await panel.getByRole('button', { name: `Show fewer ${region.toLowerCase()} statistics` }).tap();
+    }
     for (const column of await page.locator('.hud-column').all()) {
       const bounds = await column.boundingBox();
       const controls = await page.locator('.free-ride').boundingBox();
@@ -42,28 +59,59 @@ for (const viewport of [
     const progressPanel = await page.getByRole('region', { name: 'Progress' }).boundingBox();
     const mapToggles = await page.locator('.map-toggles').boundingBox();
     expect(progressPanel!.y + progressPanel!.height).toBeLessThanOrEqual(mapToggles!.y);
-    await page.getByText('Moving time', { exact: true }).scrollIntoViewIfNeeded();
-    await expect(page.getByText('Moving time', { exact: true })).toBeInViewport();
+    await expect(page.getByText('Grade', { exact: true })).toBeInViewport();
 
-    const mapIsAccessible = await page.locator('.stage').evaluate((stage) => {
+    const mapArea = await page.locator('.stage').evaluate((stage) => {
       const rect = stage.getBoundingClientRect();
-      return [0.35, 0.4, 0.5, 0.6].some((fraction) => {
-        const point = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height * fraction);
-        return Boolean(point?.closest('.map'));
-      });
+      let available = 0;
+      const samples = 40;
+      for (let x = 0; x < samples; x++) {
+        for (let y = 0; y < samples; y++) {
+          const point = document.elementFromPoint(rect.left + rect.width * (x + 0.5) / samples, rect.top + rect.height * (y + 0.5) / samples);
+          if (point?.closest('.map')) available++;
+        }
+      }
+      return available / (samples * samples);
     });
-    expect(mapIsAccessible).toBe(true);
+    expect(mapArea).toBeGreaterThanOrEqual(0.44);
 
     await page.getByRole('button', { name: 'Start ride', exact: true }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
     await dialog.getByRole('button', { name: 'Start ride', exact: true }).click();
+    await page.getByRole('button', { name: /switch to the 3D world/ }).tap({ trial: true });
     await page.getByRole('button', { name: 'Pause', exact: true }).click();
     await expect(page.getByRole('button', { name: 'Resume', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Stop', exact: true }).click();
     await expect(page.getByRole('button', { name: 'New ride' })).toBeVisible();
   });
 }
+
+test('mobile statistics show key figures with the remaining details on demand', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openRideScreen(page);
+  const effort = page.getByRole('region', { name: 'Effort' });
+  const progress = page.getByRole('region', { name: 'Progress' });
+
+  await expect(effort.getByText('Heart rate')).toBeVisible();
+  await expect(effort.getByText('Cadence')).toBeVisible();
+  await expect(progress.getByText('Distance')).toBeVisible();
+  await expect(progress.getByText('Grade')).toBeVisible();
+  await expect(effort.getByText('Avg power')).toBeHidden();
+  await expect(progress.getByText('Elevation gain')).toBeHidden();
+
+  await effort.getByRole('button', { name: 'Show more effort statistics' }).tap();
+  await expect(effort.getByText('Avg power')).toBeVisible();
+  await effort.getByText('Carbs · Fat').scrollIntoViewIfNeeded();
+  await expect(effort.getByText('Carbs · Fat')).toBeInViewport();
+  await effort.getByRole('button', { name: 'Show fewer effort statistics' }).tap();
+  await expect(effort.getByText('Avg power')).toBeHidden();
+
+  await progress.getByRole('button', { name: 'Show more progress statistics' }).tap();
+  await expect(progress.getByText('Elevation gain')).toBeVisible();
+  await progress.getByRole('button', { name: 'Show fewer progress statistics' }).tap();
+  await expect(progress.getByText('Elevation gain')).toBeHidden();
+});
 
 test('profile navigation and device popovers fit a portrait screen', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -97,6 +145,9 @@ test('desktop layout keeps its original top bar and overlay scale', async ({ pag
   await page.setViewportSize({ width: 1440, height: 900 });
   await openRideScreen(page);
   await expect(page.getByRole('heading', { name: 'SimpleBikeTrainer' })).toBeVisible();
+  await expect(page.getByText('Avg power')).toBeVisible();
+  await expect(page.getByText('Elevation gain')).toBeVisible();
+  await expect(page.getByRole('button', { name: /statistics/ })).toHaveCount(0);
   expect(await page.locator('.topbar').evaluate((el) => getComputedStyle(el).display)).toBe('flex');
   expect(await page.locator('.stage__overlays').evaluate((el) => getComputedStyle(el).zoom)).toBe('1.2');
 });

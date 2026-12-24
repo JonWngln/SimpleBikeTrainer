@@ -369,6 +369,10 @@ button.primary {
   white-space: nowrap;
 }
 
+.hud-panel__details {
+  display: none;
+}
+
 .hud-panel__big {
   font-size: 2.6rem;
   line-height: 1.05;
@@ -2749,7 +2753,7 @@ button.primary {
 
   .hud-column {
     top: 0.5rem;
-    width: calc(50% - 0.75rem);
+    width: min(8.5rem, calc(50% - 0.75rem));
     max-height: 35%;
     gap: 0.35rem;
     overflow-y: auto;
@@ -2766,6 +2770,8 @@ button.primary {
   }
 
   .hud-column .hud-panel {
+    position: relative;
+    top: auto;
     flex: none;
     width: 100%;
     padding: 0.5rem 0.6rem;
@@ -2783,11 +2789,48 @@ button.primary {
   }
 
   .hud-panel__big {
-    font-size: 1.8rem;
+    font-size: 1.5rem;
+  }
+
+  .hud-panel__head {
+    padding-right: 2.75rem;
+  }
+
+  .hud-panel__head-row {
+    display: contents;
+  }
+
+  .hud-panel__head-row > .metric__label {
+    order: 0;
+  }
+
+  .hud-panel__big {
+    order: 1;
   }
 
   .hud-panel__aside {
+    order: 2;
+    margin-right: -2.75rem;
     font-size: 0.75rem;
+  }
+
+  .hud-panel:not(.hud-panel--expanded) .hud-panel__aside,
+  .hud-panel:not(.hud-panel--expanded) .metric:not(.metric--primary) {
+    display: none;
+  }
+
+  .hud-panel__details {
+    position: absolute;
+    top: 0.2rem;
+    right: 0.2rem;
+    display: flex;
+    width: 40px;
+    min-height: 40px;
+    padding: 0.2rem;
+    font-size: 0.7rem;
+    color: var(--text);
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--glass-border);
   }
 
   .metric {
@@ -2854,6 +2897,20 @@ button.primary {
   .free-ride button,
   .workout-current__controls button {
     min-height: 40px;
+  }
+
+  .free-ride--virtual .free-ride__modes button {
+    padding-inline: 0.4rem;
+    font-size: 0.75rem;
+  }
+
+  .free-ride--virtual .gears__row:not(.gears__row--rings) {
+    grid-template-columns: repeat(3, 2.5rem);
+  }
+
+  .free-ride--virtual .gears__ring,
+  .free-ride--virtual .gears__neighbour {
+    min-width: 2.5rem;
   }
 
   .power-chart {
@@ -2926,18 +2983,26 @@ button.primary {
   }
 
   .hud-column {
-    width: min(12rem, 24%);
+    width: min(8.5rem, 24%);
     max-height: calc(100% - 9.5rem);
+  }
+
+  .map-toggles {
+    position: absolute;
+    top: calc(100% + 0.35rem);
+    right: 0;
+    flex-direction: column;
   }
 
   .stage__top {
     top: 0.5rem;
-    left: 26%;
-    right: 26%;
+    left: 30%;
+    right: 30%;
     max-height: 30%;
   }
 
   .stage__overlays {
+    --profile-height: 48px;
     --top-centre: 34%;
   }
 
@@ -2950,5 +3015,39 @@ button.primary {
     padding: 0 0.35rem 0 0;
     border-right: 1px solid var(--glass-border);
     border-bottom: 0;
+  }
+}
+
+@media (max-width: 960px) and (orientation: portrait) {
+  .free-ride--virtual {
+    flex-wrap: nowrap;
+  }
+
+  .free-ride--virtual .free-ride__modes {
+    width: auto;
+    padding: 0 0.35rem 0 0;
+    border-right: 1px solid var(--glass-border);
+    border-bottom: 0;
+  }
+}
+
+@media (max-width: 380px) and (orientation: portrait) {
+  .stage__top:not(:has(.segment-overlay)) {
+    left: 18%;
+    right: 18%;
+  }
+
+  .free-ride--virtual .free-ride__modes {
+    gap: 0.1rem;
+  }
+
+  .free-ride--virtual .free-ride__modes button {
+    padding-inline: 0.15rem;
+    font-size: 0.7rem;
+    white-space: nowrap;
+  }
+
+  .free-ride--virtual .gears__row {
+    gap: 0.125rem;
   }
 }

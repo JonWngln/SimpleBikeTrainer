@@ -1,13 +1,13 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import type { TrainerControlState } from '../../core/control/trainerControl';
 import type { ShiftingState } from '../../core/control/virtualShifting';
 import type { RideSnapshot } from '../../core/engine/rideEngine';
 import type { EnergyState } from '../../core/physiology/energy';
 import { formatDuration, formatKm, formatKmh } from '../format';
 
-function Metric({ label, value, unit, note }: { label: string; value: string; unit?: string; note?: string }) {
+function Metric({ label, value, unit, note, primary = false }: { label: string; value: string; unit?: string; note?: string; primary?: boolean }) {
   return (
-    <div className="metric">
+    <div className={`metric${primary ? ' metric--primary' : ''}`}>
       <span className="metric__label">{label}</span>
       <span className="metric__value">
         {note && <span className="metric__note">{note}</span>}
@@ -74,6 +74,8 @@ export function Hud({
   belowEffort?: ReactNode;
   belowProgress?: ReactNode;
 }) {
+  const [effortExpanded, setEffortExpanded] = useState(false);
+  const [progressExpanded, setProgressExpanded] = useState(false);
   const target = control.targetW === null ? '–' : control.targetW.toString();
   // The ERG target sits small beside the power (SPEC §4); manual shifting shows the simulated grade there.
   const aside =
@@ -84,11 +86,11 @@ export function Hud({
   return (
     <>
       <div className="hud-column hud-column--left">
-        <section className="hud-panel hud-panel--left" aria-label="Effort">
+        <section className={`hud-panel hud-panel--left${effortExpanded ? ' hud-panel--expanded' : ''}`} aria-label="Effort">
           <Headline label="Power 3 s" value={Math.round(ride.powerAvgW).toString()} unit="W" accent aside={aside} />
           <Metric label="Avg power" value={Math.round(ride.averagePowerW).toString()} unit="W" />
-          <Metric label="Heart rate" value={ride.heartRateBpm === null ? '–' : ride.heartRateBpm.toString()} unit="bpm" />
-          <Metric label="Cadence" value={Math.round(ride.cadenceRpm).toString()} unit="rpm" />
+          <Metric label="Heart rate" value={ride.heartRateBpm === null ? '–' : ride.heartRateBpm.toString()} unit="bpm" primary />
+          <Metric label="Cadence" value={Math.round(ride.cadenceRpm).toString()} unit="rpm" primary />
           {control.mode === 'wattLock' ? (
             <Metric label="Watt lock" value={target} unit="W" />
           ) : control.mode === 'workout' ? (
@@ -103,17 +105,35 @@ export function Hud({
             unit="g"
             note={carbsPerHour}
           />
+          <button
+            type="button"
+            className="hud-panel__details"
+            aria-label={`${effortExpanded ? 'Show fewer' : 'Show more'} effort statistics`}
+            aria-expanded={effortExpanded}
+            onClick={() => setEffortExpanded(!effortExpanded)}
+          >
+            {effortExpanded ? 'Less' : 'More'}
+          </button>
         </section>
         {belowEffort}
       </div>
       <div className="hud-column hud-column--right">
-        <section className="hud-panel hud-panel--right" aria-label="Progress">
+        <section className={`hud-panel hud-panel--right${progressExpanded ? ' hud-panel--expanded' : ''}`} aria-label="Progress">
           <Headline label="Speed" value={formatKmh(ride.speedMps)} unit="km/h" />
           <Metric label="Avg speed" value={formatKmh(ride.averageSpeedMps)} unit="km/h" />
-          <Metric label="Distance" value={formatKm(ride.distanceM)} unit="km" />
+          <Metric label="Distance" value={formatKm(ride.distanceM)} unit="km" primary />
           <Metric label="Elevation gain" value={Math.round(ride.elevationGainM).toString()} unit="m" />
-          <Metric label="Grade" value={ride.route ? ride.route.gradePct.toFixed(1) : '–'} unit="%" />
+          <Metric label="Grade" value={ride.route ? ride.route.gradePct.toFixed(1) : '–'} unit="%" primary />
           <Metric label="Moving time" value={formatDuration(ride.movingTimeS)} />
+          <button
+            type="button"
+            className="hud-panel__details"
+            aria-label={`${progressExpanded ? 'Show fewer' : 'Show more'} progress statistics`}
+            aria-expanded={progressExpanded}
+            onClick={() => setProgressExpanded(!progressExpanded)}
+          >
+            {progressExpanded ? 'Less' : 'More'}
+          </button>
         </section>
         {belowProgress}
       </div>

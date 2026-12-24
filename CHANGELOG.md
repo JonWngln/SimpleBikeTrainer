@@ -10,7 +10,7 @@ Format: one `## <version> – <YYYY-MM-DD>` heading per version, newest first, w
 
 ### Fixed
 
-- The ride screen now fits smaller portrait and landscape displays. Statistics can be scrolled, and ride controls, device controls and the map remain accessible.
+- The ride screen now fits smaller portrait and landscape displays. Compact panels show the main statistics and expand for more detail, leaving more room for the map.
 
 ## 0.29.1 – 2026-12-23
 
