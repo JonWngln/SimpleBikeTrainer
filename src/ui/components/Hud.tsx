@@ -112,7 +112,7 @@ export function Hud({
             aria-expanded={effortExpanded}
             onClick={() => setEffortExpanded(!effortExpanded)}
           >
-            {effortExpanded ? 'Less' : 'More'}
+            <span aria-hidden="true">{effortExpanded ? '▴' : '▾'}</span>
           </button>
         </section>
         {belowEffort}
@@ -132,7 +132,7 @@ export function Hud({
             aria-expanded={progressExpanded}
             onClick={() => setProgressExpanded(!progressExpanded)}
           >
-            {progressExpanded ? 'Less' : 'More'}
+            <span aria-hidden="true">{progressExpanded ? '▴' : '▾'}</span>
           </button>
         </section>
         {belowProgress}

@@ -10,7 +10,7 @@ Format: one `## <version> – <YYYY-MM-DD>` heading per version, newest first, w
 
 ### Fixed
 
-- The ride screen now fits smaller portrait and landscape displays. Compact panels show the main statistics and expand for more detail, leaving more room for the map.
+- The ride screen now fits smaller portrait and landscape displays. A compact header and panels leave more room for the map; power and heart-rate history share a chart with the elevation profile at the bottom, the map credit sits at the right edge, and the panels expand for more statistics.
 
 ## 0.29.1 – 2026-12-23
 
